@@ -41,7 +41,7 @@ class InstantFilmFrame:
             "required": {
                 "image": ("IMAGE",),
                 "style_preset": (list(STYLE_PRESETS.keys()), {"default": "Classic 70s Square (SX-70)"}),
-                "frame_aspect": (list(FRAME_ASPECTS.keys()), {"default": "Square (1:1)"}),
+                "frame_aspect": (FRAME_ASPECTS, {"default": "Square (1:1)"}),
                 "paper_tone": (list(PAPER_TONES.keys()), {"default": "Warm Ivory"}),
                 "emulation_strength": ("INT", {"default": 65, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 "paper_texture": ("INT", {"default": 70, "min": 0, "max": 100, "step": 1, "display": "slider"}),
@@ -59,8 +59,8 @@ class InstantFilmFrame:
             },
         }
 
-    RETURN_TYPES = ("IMAGE", "MASK", "STRING")
-    RETURN_NAMES = ("image", "window_mask", "caption_out")
+    RETURN_TYPES = ("IMAGE", "MASK", "MASK", "STRING")
+    RETURN_NAMES = ("image", "window_mask", "card_mask", "caption_out")
     FUNCTION = "apply_frame"
     CATEGORY = "image/film"
 
@@ -109,16 +109,81 @@ class InstantFilmFrame:
         batch_size = image.shape[0]
         out_images = []
         out_masks = []
-        last_text = ""
+        out_card_masks = []
+        rendered_texts = []
 
         for i in range(batch_size):
             img_np = image[i].detach().cpu().numpy().astype(np.float32)
-            rendered_img, window_mask, rendered_text = render_instant_film_frame(img_np, config)
+            # バッチ内の各画像に固有のシード微小オフセットを与えて個体差・ランダム性を自然に演出
+            cur_config = InstantFrameConfig(
+                style_preset=config.style_preset,
+                frame_aspect=config.frame_aspect,
+                paper_tone=config.paper_tone,
+                emulation_strength=config.emulation_strength,
+                paper_texture=config.paper_texture,
+                caption_text=config.caption_text,
+                date_string=config.date_string,
+                handwriting_style=config.handwriting_style,
+                ink_color=config.ink_color,
+                layout_mode=config.layout_mode,
+                font_scale=config.font_scale,
+                pan_x=config.pan_x,
+                pan_y=config.pan_y,
+                seed=config.seed + i,
+            )
+            rendered_img, window_mask, card_mask, rendered_text = render_instant_film_frame(img_np, cur_config)
             out_images.append(torch.from_numpy(rendered_img))
             out_masks.append(torch.from_numpy(window_mask))
-            last_text = rendered_text
+            out_card_masks.append(torch.from_numpy(card_mask))
+            rendered_texts.append(rendered_text)
 
-        return (torch.stack(out_images, dim=0), torch.stack(out_masks, dim=0), last_text)
+        # バッチ安全ガード: 出力寸法が不一致の場合、最大寸法へスキャナー背景でパディングして torch.stack 破綻を完全防止
+        shapes = [img.shape[:2] for img in out_images]
+        if not all(s == shapes[0] for s in shapes):
+            max_h = max(s[0] for s in shapes)
+            max_w = max(s[1] for s in shapes)
+            scanner_bg = torch.tensor([22 / 255.0, 23 / 255.0, 26 / 255.0], dtype=torch.float32)
+
+            padded_images = []
+            padded_masks = []
+            padded_card_masks = []
+            for img, mask, cmask in zip(out_images, out_masks, out_card_masks):
+                cur_h, cur_w, _ = img.shape
+                if cur_h == max_h and cur_w == max_w:
+                    padded_images.append(img)
+                    padded_masks.append(mask)
+                    padded_card_masks.append(cmask)
+                    continue
+
+                canvas_img = scanner_bg.view(1, 1, 3).repeat(max_h, max_w, 1)
+                canvas_mask = torch.zeros((max_h, max_w), dtype=torch.float32)
+                canvas_cmask = torch.zeros((max_h, max_w), dtype=torch.float32)
+
+                off_y = (max_h - cur_h) // 2
+                off_x = (max_w - cur_w) // 2
+
+                canvas_img[off_y : off_y + cur_h, off_x : off_x + cur_w, :] = img
+                canvas_mask[off_y : off_y + cur_h, off_x : off_x + cur_w] = mask
+                canvas_cmask[off_y : off_y + cur_h, off_x : off_x + cur_w] = cmask
+
+                padded_images.append(canvas_img)
+                padded_masks.append(canvas_mask)
+                padded_card_masks.append(canvas_cmask)
+
+            out_images = padded_images
+            out_masks = padded_masks
+            out_card_masks = padded_card_masks
+
+        # テキスト出力: 重複排除または改行結合
+        unique_texts = list(dict.fromkeys(filter(None, rendered_texts)))
+        caption_out = "\n".join(unique_texts) if unique_texts else (rendered_texts[0] if rendered_texts else "")
+
+        return (
+            torch.stack(out_images, dim=0),
+            torch.stack(out_masks, dim=0),
+            torch.stack(out_card_masks, dim=0),
+            caption_out,
+        )
 
 
 NODE_CLASS_MAPPINGS = {

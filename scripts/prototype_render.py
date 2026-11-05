@@ -102,7 +102,7 @@ def main():
             date_string=date_str,
             seed=42,
         )
-        out_np, mask_np, text_out = render_instant_film_frame(input_np, cfg)
+        out_np, mask_np, card_mask_np, text_out = render_instant_film_frame(input_np, cfg)
         pil_img = Image.fromarray((out_np * 255.0).astype(np.uint8))
         rendered_items.append((preset_name, pil_img, text_out))
 
@@ -142,7 +142,7 @@ def main():
             date_string=c["date"],
             seed=42,
         )
-        out_np, _, text_out = render_instant_film_frame(single_img_np, cfg)
+        out_np, _, _, text_out = render_instant_film_frame(single_img_np, cfg)
         comp_items.append((preset_name, Image.fromarray((out_np * 255.0).astype(np.uint8))))
 
     comp_grid = Image.new("RGB", (cols * cell_w + 60, rows * cell_h + 60), (32, 34, 38))
@@ -174,7 +174,7 @@ def main():
             date_string="'78 08 14",
             seed=42,
         )
-        out_np, _, text_out = render_instant_film_frame(single_img_np, cfg)
+        out_np, _, _, text_out = render_instant_film_frame(single_img_np, cfg)
         step_items.append((s, Image.fromarray((out_np * 255.0).astype(np.uint8))))
 
     step_cols = 5

@@ -2,6 +2,39 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.4.0] - 2026-11-05
+### Added
+- **ポラロイドカード本体マスク (`card_mask`) の出力スロット新設**:
+  - 外枠のダイカット角丸（四隅が外側 0.0、カード本体が 1.0）を反映したアンチエイリアスマスクを出力スロット第3段（`image`, `window_mask`, `card_mask`, `caption_out`）に追加。
+  - 後段の `Image Composite Masked` 等と組み合わせることで、ポラロイドカード全体を透明背景PNGとして書き出したり、机や壁のテクスチャの上に自然に重ねる合成が可能に。
+  - バッチパディングにも追従し、単体テスト（`test_card_mask_properties`）を追加。
+  - 公式ワークフロー JSON (`workflows/instant_film_frame_workflow.json`) および `SPEC.md` を更新。
+- **手書きテキストの自動スケーリング ＆ 衝突回避 (Auto-fit & Conflict Avoidance)**:
+  - 長文キャプション入力時における左右枠外オーバーフローおよび右下日付との物理的衝突（文字の重なり）を完全解消。
+  - `_auto_fit_font_and_text` によるリアルタイム文字幅計測・プロポーショナルフォント縮小。
+  - 最小フォントサイズでも収まらない極端な超長文に対する安全な末尾省略（`…`）フォールバック。
+  - `Center Caption + Right Date` における上下段の幾何学的分離センタリング配置により、日付の存在下でもキャプションが横幅を目一杯自然に活用可能に。
+  - 長文キャプション・複数レイアウトモードでのテストケース (`test_text_auto_fit_and_collision_avoidance`) を追加。
+- **ComfyUI バッチ処理の安全性ガード (Batch Safety Guard & Max-Canvas Padding)**:
+  - バッチ入力（`[B, H, W, 3]`）処理時に、万が一画像間で出力サイズ（`H, W`）の不一致が生じた場合、バッチ内の最大寸法（`max_h, max_w`）へスキャナー背景色（`#16171a`）で安全に中央パディングを行い、`torch.stack` クラッシュを恒久防止。
+  - バッチ内の全画像が同一サイズの場合は追加コピーなし（ゼロオーバーヘッド）で高速処理。
+  - バッチ画像ごとに `seed + i` の微小オフセットを与え、同一バッチ内でも紙の繊維・テクスチャや手書きインクの揺らぎが自然に変化する演出を追加。
+  - バッチ内テキストの重複排除・改行結合出力。
+  - ノード層専用の単体テストスイート (`tests/test_nodes.py`) を追加。
+- **Mod-8 解像度アライメント (`_align_dimension`, 切り上げ安全マージン方式)**:
+  - 出力画像およびマスクの寸法（`canvas_w, canvas_h`）が常に 8 の倍数（VAE エンコードおよび ControlNet 完全互換）になるよう自動整列。
+  - 左右対称マージンを崩さず、下余白（顎・Chin）の微細ピクセル調整で端数を安全に吸収。
+  - 奇数解像度や極小画像でもマージン下限を割り込まない切り上げ（ceil）安全方式を採用。
+  - 様々なサイズ・アスペクト比に対する網羅的単体テスト（`test_mod8_alignment_for_various_dimensions`）を追加。
+
+### Changed & Fixed
+- **フレーミング方式の集約 (`Crop (Fill)` ＆ `Keep Aspect` の2択化)**:
+  - レターボックス（黒帯/余白パディング）を伴う `Fit (Pad)` を廃止し、実在規格の窓いっぱいに切り抜く **`Crop (Fill)`** と、元画像構図を完全維持した外枠を自動生成する **`Keep Aspect`** の2択に体験を集約。
+  - `FRAME_SPECS` および `FRAME_ASPECTS` に `Keep Aspect` を正式追加（既存 `Keep Original` との完全互換を維持）。
+- **プリセット選択時の個別パラメータ上書きバグ解消**:
+  - `style_preset != "Custom"` の際に、引数で渡された `frame_aspect`、`paper_tone`、`handwriting_style`、`ink_color`、`layout_mode` がプリセット固定値で潰されていた問題を修正。ユーザーの明示的指定が常に最優先される仕様に是正。
+  - ComfyUI ノード (`nodes.py`) の `frame_aspect` 選択肢一覧定義を修正。
+
 ## [0.3.0] - 2026-11-05
 ### Added
 - **印画紙物理スキャン質感エンジン (`paper_texture: 0〜100` 独立スライダ新設)**:

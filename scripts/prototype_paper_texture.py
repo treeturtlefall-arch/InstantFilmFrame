@@ -586,10 +586,10 @@ def main():
     )
 
     # 1. Before (現行) vs After (新・スキャン印画紙) の生成
-    before_ivory_np, _, _ = render_instant_film_frame(img_np, cfg_ivory)
+    before_ivory_np, _, _, _ = render_instant_film_frame(img_np, cfg_ivory)
     after_ivory_np = render_with_new_paper(img_np, cfg_ivory, paper_texture_strength=0.80)
 
-    before_white_np, _, _ = render_instant_film_frame(img_np, cfg_white)
+    before_white_np, _, _, _ = render_instant_film_frame(img_np, cfg_white)
     after_white_np = render_with_new_paper(img_np, cfg_white, paper_texture_strength=0.80)
 
     pil_before_ivory = Image.fromarray((before_ivory_np * 255.0).astype(np.uint8))

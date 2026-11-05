@@ -13,8 +13,9 @@
          │
          ▼
 [ Stage 1: 窓トリミング & アスペクト適合 (Window Cropping / Aspect Fit) ]
-  ・正方形 (1:1) / ミニチェキ縦 (3:4) / ワイド (4:3) / 比率維持
-  ・pan_x / pan_y による構図微調整
+  ・Crop (Fill): 実在フィルム規格の窓いっぱいに切り抜き (正方形 1:1 / ミニチェキ縦 3:4 / ワイド 4:3)
+  ・Keep Aspect: 元画像比率を100%維持し、最適な専用外枠 (Smart Margin) を自動付与
+  ・pan_x / pan_y による構図微調整 (Crop 選択時)
          │
          ▼
 [ Stage 2: 0〜100 光学・化学現像エミュレーション (Optical & Chemical Pipeline) ]
@@ -80,7 +81,7 @@
 ### 入力パラメータ
 - `image` (`IMAGE`): 入力画像テンソル `[B, H, W, C]`
 - `style_preset` (`COMBO`): `Custom` + 5大プリセット
-- `frame_aspect` (`COMBO`): `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Original`
+- `frame_aspect` (`COMBO`): `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Aspect` (または `Keep Original`)
 - `paper_tone` (`COMBO`): `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black`
 - `emulation_strength` (`INT` / Slider `0`〜`100`, default `65`):
   - `0`: 写真の色調は完全非破壊バイパス（元画像ピクセル完全維持）
@@ -102,4 +103,5 @@
 ### 出力スロット
 - `image` (`IMAGE`): フレーム・現像・手書き文字が合成された完成画像テンソル `[B, H, W, C]`
 - `window_mask` (`MASK`): ダイカット角丸を反映した写真窓領域の高精度マスク `[B, H, W]`
+- `card_mask` (`MASK`): 外枠ダイカット角丸を反映したポラロイドカード本体の高精度マスク `[B, H, W]`
 - `caption_out` (`STRING`): 実際に描画されたテキスト情報（キャプション ＋ 日付）

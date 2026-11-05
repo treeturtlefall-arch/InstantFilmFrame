@@ -80,10 +80,11 @@ class TestInstantFilmFrame(unittest.TestCase):
                 date_string="'95 08 24",
                 seed=123,
             )
-            out_img, mask, text = render_instant_film_frame(self.dummy_img, cfg)
+            out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
             self.assertEqual(len(out_img.shape), 3)
             self.assertEqual(out_img.shape[2], 3)
-            self.assertEqual(mask.shape, out_img.shape[:2])
+            self.assertEqual(win_mask.shape, out_img.shape[:2])
+            self.assertEqual(card_mask.shape, out_img.shape[:2])
             self.assertIn("テスト短文", text)
             self.assertIn("'95 08 24", text)
 
@@ -95,8 +96,9 @@ class TestInstantFilmFrame(unittest.TestCase):
                 ink_color=ink_name,
                 seed=42,
             )
-            out_img, mask, text = render_instant_film_frame(self.dummy_img, cfg)
+            out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
             self.assertEqual(len(out_img.shape), 3)
+            self.assertEqual(card_mask.shape, out_img.shape[:2])
             self.assertIn("Ink Test", text)
 
     def test_custom_options(self):
@@ -112,18 +114,102 @@ class TestInstantFilmFrame(unittest.TestCase):
             ink_color="Metallic Silver",
             layout_mode="Left Stacked (Caption & Date)",
         )
-        out_img, mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
         self.assertGreater(out_img.shape[0], out_img.shape[1])  # 縦長フレーム
+        self.assertEqual(card_mask.shape, out_img.shape[:2])
         self.assertIn("Custom Noir Memo", text)
 
     def test_paper_texture_zero_vs_hundred(self):
         cfg_zero = InstantFrameConfig(paper_texture=0, seed=42)
         cfg_hundred = InstantFrameConfig(paper_texture=100, seed=42)
-        out_0, _, _ = render_instant_film_frame(self.dummy_img, cfg_zero)
-        out_100, _, _ = render_instant_film_frame(self.dummy_img, cfg_hundred)
+        out_0, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_zero)
+        out_100, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_hundred)
         # 0% と 100% でフレーム部分に有意な質感・色調差異が存在すること
         diff = np.abs(out_0 - out_100)
         self.assertGreater(float(np.max(diff)), 0.10)
+
+
+    def test_preset_override_with_custom_frame_aspect(self):
+        # プリセットが "Classic 70s Square (SX-70)" (標準は正方形 1:1) であっても、
+        # frame_aspect="Wide (4:3)" を指定した場合は横長フレームが優先されること
+        cfg = InstantFrameConfig(
+            style_preset="Classic 70s Square (SX-70)",
+            frame_aspect="Wide (4:3)",
+            seed=42,
+        )
+        out_img, _, _, _ = render_instant_film_frame(self.dummy_img, cfg)
+        # 横長フレームなので幅 > 高さ
+        self.assertGreater(out_img.shape[1], out_img.shape[0])
+
+    def test_keep_aspect_naming_compatibility(self):
+        # "Keep Aspect" と "Keep Original" の双方が動作すること
+        cfg1 = InstantFrameConfig(frame_aspect="Keep Aspect")
+        cfg2 = InstantFrameConfig(frame_aspect="Keep Original")
+        out1, _, _, _ = render_instant_film_frame(self.dummy_img, cfg1)
+        out2, _, _, _ = render_instant_film_frame(self.dummy_img, cfg2)
+        self.assertEqual(out1.shape, out2.shape)
+
+
+    def test_mod8_alignment_for_various_dimensions(self):
+        # 奇数・半端な解像度を含む様々な入力画像に対して、
+        # 出力画像およびマスクの (H, W) が必ず 8 の倍数になること
+        test_shapes = [
+            (128, 128),
+            (135, 203),  # 奇数解像度
+            (256, 191),
+            (300, 300),
+            (500, 750),
+        ]
+        for h, w in test_shapes:
+            img = np.full((h, w, 3), 0.5, dtype=np.float32)
+            for aspect in ["Square (1:1)", "Mini Vertical (3:4)", "Wide (4:3)", "Keep Aspect"]:
+                cfg = InstantFrameConfig(frame_aspect=aspect, seed=42)
+                out_img, win_mask, card_mask, _ = render_instant_film_frame(img, cfg)
+                out_h, out_w, _ = out_img.shape
+                self.assertEqual(out_h % 8, 0, f"Height {out_h} not divisible by 8 for input ({h}, {w}) in {aspect}")
+                self.assertEqual(out_w % 8, 0, f"Width {out_w} not divisible by 8 for input ({h}, {w}) in {aspect}")
+                self.assertEqual(win_mask.shape, (out_h, out_w))
+                self.assertEqual(card_mask.shape, (out_h, out_w))
+
+
+    def test_card_mask_properties(self):
+        # card_mask が外枠角丸（四隅が外側 0.0、中央が 1.0）を正しく表現していること
+        cfg = InstantFrameConfig(frame_aspect="Square (1:1)", paper_texture=70, seed=42)
+        out_img, win_mask, card_mask, _ = render_instant_film_frame(self.dummy_img, cfg)
+        h, w = card_mask.shape
+        # 中央部分は確実に 1.0
+        self.assertEqual(card_mask[h // 2, w // 2], 1.0)
+        # 最外縁の四隅 (0, 0) はダイカット角丸により 0.0 または 1.0 未満
+        self.assertLess(card_mask[0, 0], 0.90)
+        self.assertLess(card_mask[0, w - 1], 0.90)
+        self.assertLess(card_mask[h - 1, 0], 0.90)
+        self.assertLess(card_mask[h - 1, w - 1], 0.90)
+
+    def test_text_auto_fit_and_collision_avoidance(self):
+        # 1. 極めて長いキャプションを渡してもエラーにならず描画が完遂すること
+        long_caption = "2026年11月5日 友達と一緒に行った喫茶店のマスターが作ってくれた特別なクリームソーダの味が今でも忘れられない素晴らしい思い出"
+        cfg = InstantFrameConfig(
+            caption_text=long_caption,
+            date_string="'26 11 05",
+            layout_mode="Center Caption + Right Date",
+            seed=42,
+        )
+        out_img, win_mask, card_mask, rendered_text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(len(out_img.shape), 3)
+        self.assertIn("'26 11 05", rendered_text)
+        self.assertEqual(card_mask.shape, out_img.shape[:2])
+        self.assertTrue(len(rendered_text) > 0)
+
+        # 2. Left Stacked モードでの長文テスト
+        cfg_stacked = InstantFrameConfig(
+            caption_text=long_caption,
+            date_string="'26 11 05",
+            layout_mode="Left Stacked (Caption & Date)",
+            seed=42,
+        )
+        out_stacked, _, _, text_stacked = render_instant_film_frame(self.dummy_img, cfg_stacked)
+        self.assertEqual(len(out_stacked.shape), 3)
+        self.assertIn("'26 11 05", text_stacked)
 
 
 if __name__ == "__main__":

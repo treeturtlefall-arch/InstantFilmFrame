@@ -37,6 +37,13 @@ except (ImportError, ValueError):
     )
 
 
+def _align_dimension(val: int, multiple: int = 8) -> int:
+    """指定倍数 (default: 8) に切り上げて丸める（余白の安全マージンを確保）"""
+    if multiple <= 1:
+        return val
+    return ((val + multiple - 1) // multiple) * multiple
+
+
 def _crop_and_fit_window(
     img_np: np.ndarray,
     target_aspect: Optional[float],
@@ -56,13 +63,15 @@ def _crop_and_fit_window(
         return img_np
 
     if current_aspect > target_aspect:
-        new_w = int(round(h * target_aspect))
+        new_w = max(2, int(round(h * target_aspect)))
+        new_w = new_w - (new_w % 2)  # 左右対称マージンのため偶数化
         max_offset_x = (w - new_w) / 2.0
         shift_x = int(round(pan_x * max_offset_x))
         start_x = max(0, min(w - new_w, int(round((w - new_w) / 2.0 + shift_x))))
         return img_np[:, start_x : start_x + new_w, :]
     else:
-        new_h = int(round(w / target_aspect))
+        new_h = max(2, int(round(w / target_aspect)))
+        new_h = new_h - (new_h % 2)  # 上下対称マージンのため偶数化
         max_offset_y = (h - new_h) / 2.0
         shift_y = int(round(pan_y * max_offset_y))
         start_y = max(0, min(h - new_h, int(round((h - new_h) / 2.0 + shift_y))))
@@ -515,6 +524,65 @@ def _get_font(style_name: str, font_size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
+def _measure_text_width(text: str, font: ImageFont.FreeTypeFont) -> float:
+    """テキストの横幅（px）を計測"""
+    try:
+        return font.getlength(text)
+    except Exception:
+        bbox = font.getbbox(text)
+        return float(bbox[2] - bbox[0]) if bbox else float(len(text) * font.size * 0.6)
+
+
+def _auto_fit_font_and_text(
+    text: str,
+    style_name: str,
+    base_font_size: int,
+    max_w: float,
+    max_h: float,
+    min_size: int = 7,
+) -> Tuple[ImageFont.FreeTypeFont, str]:
+    """
+    指定の矩形 (max_w, max_h) に収まるよう、
+    フォントサイズを自動縮小 (Auto-fit) し、最小サイズでも溢れる場合は安全に末尾省略する。
+    """
+    clean_text = text.strip()
+    if not clean_text or max_w <= 0 or max_h <= 0:
+        return _get_font(style_name, base_font_size), clean_text
+
+    cur_size = base_font_size
+    font = _get_font(style_name, cur_size)
+
+    # 余裕（回転・ジッター・パディング）を見込んだ推定幅
+    pad_extra = max(6, int(cur_size * 0.35))
+    text_w = _measure_text_width(clean_text, font) + pad_extra
+
+    # 幅オーバー時の縮小
+    if text_w > max_w:
+        scale_w = max(0.05, (max_w - pad_extra) / max(1.0, _measure_text_width(clean_text, font)))
+        cur_size = max(min_size, int(cur_size * scale_w))
+        font = _get_font(style_name, cur_size)
+
+    # 高さオーバー時の縮小
+    line_h = cur_size * 1.30
+    if line_h > max_h:
+        scale_h = max(0.05, max_h / max(1.0, line_h))
+        cur_size = max(min_size, int(cur_size * scale_h))
+        font = _get_font(style_name, cur_size)
+
+    # 最小サイズでも max_w を超える超長文の場合は末尾省略（Ellipsis）
+    pad_extra = max(4, int(cur_size * 0.25))
+    available_text_w = max_w - pad_extra
+    if _measure_text_width(clean_text, font) > available_text_w:
+        ell = "…"
+        ell_w = _measure_text_width(ell, font)
+        trimmed = clean_text
+        while len(trimmed) > 1 and (_measure_text_width(trimmed, font) + ell_w) > available_text_w:
+            trimmed = trimmed[:-1]
+        clean_text = trimmed + ell
+
+    return font, clean_text
+
+
 def _render_handwritten_text_layer(
     text: str,
     font: ImageFont.FreeTypeFont,
@@ -653,6 +721,7 @@ def render_instant_film_frame(
     Returns:
         out_img: (H_out, W_out, 3) float32 [0.0, 1.0]
         window_mask: (H_out, W_out) float32 [0.0, 1.0] (写真窓領域のマスク)
+        card_mask: (H_out, W_out) float32 [0.0, 1.0] (外枠角丸を含むカード本体のマスク)
         rendered_text: 実際に描画されたテキスト (caption + date)
     """
     preset_data = STYLE_PRESETS.get(config.style_preset, {})
@@ -660,11 +729,12 @@ def render_instant_film_frame(
     emulation_val = config.emulation_strength
     paper_texture_val = config.paper_texture
 
-    frame_aspect = config.frame_aspect if config.style_preset == "Custom" else preset_data.get("frame_aspect", config.frame_aspect)
-    paper_tone_key = config.paper_tone if config.style_preset == "Custom" else preset_data.get("paper_tone", config.paper_tone)
-    handwriting_style = config.handwriting_style if config.style_preset == "Custom" else preset_data.get("handwriting_style", config.handwriting_style)
-    ink_color_key = config.ink_color if config.style_preset == "Custom" else preset_data.get("ink_color", config.ink_color)
-    layout_mode = config.layout_mode if config.style_preset == "Custom" else preset_data.get("layout_mode", config.layout_mode)
+    # ユーザー指定値を最優先。未指定時のみプリセットのデフォルト値を fallback として使用
+    frame_aspect = config.frame_aspect or preset_data.get("frame_aspect", "Square (1:1)")
+    paper_tone_key = config.paper_tone or preset_data.get("paper_tone", "Warm Ivory")
+    handwriting_style = config.handwriting_style or preset_data.get("handwriting_style", "Traveler Marker (無造作な油性マジック)")
+    ink_color_key = config.ink_color or preset_data.get("ink_color", "Marker Black")
+    layout_mode = config.layout_mode or preset_data.get("layout_mode", "Center Caption + Right Date")
 
     spec = FRAME_SPECS.get(frame_aspect, FRAME_SPECS["Square (1:1)"])
     tone_profile = preset_data.get("tone_profile", STYLE_PRESETS["Classic 70s Square (SX-70)"]["tone_profile"])
@@ -683,13 +753,21 @@ def render_instant_film_frame(
     # Stage 3: フレーム寸法と新・物理スキャン印画紙キャンバスの構築
     s_ref = min(win_w, win_h)
     m_top = max(12, int(round(s_ref * spec["margin_top"])))
-    m_bottom = max(36, int(round(s_ref * spec["margin_bottom"])))
-    m_side = max(10, int(round(s_ref * spec["margin_sides"])))
+    m_bottom_raw = max(36, int(round(s_ref * spec["margin_bottom"])))
+    m_side_raw = max(10, int(round(s_ref * spec["margin_sides"])))
 
-    canvas_w = win_w + 2 * m_side
-    canvas_h = win_h + m_top + m_bottom
+    # Mod-8 アライメント (VAE / 下流ノード互換性のため幅・高さを8の倍数に整列)
+    raw_w = win_w + 2 * m_side_raw
+    canvas_w = _align_dimension(raw_w, 8)
+    total_side = canvas_w - win_w
+    m_side_l = total_side // 2
+    m_side_r = total_side - m_side_l
 
-    win_x0 = m_side
+    raw_h = win_h + m_top + m_bottom_raw
+    canvas_h = _align_dimension(raw_h, 8)
+    m_bottom = canvas_h - win_h - m_top
+
+    win_x0 = m_side_l
     win_y0 = m_top
     win_x1 = win_x0 + win_w
     win_y1 = win_y0 + win_h
@@ -737,16 +815,20 @@ def render_instant_film_frame(
         + emulated_shadowed * alpha_win
     )
 
-    # 外枠のダイカット角丸処理
+    # 外枠のダイカット角丸処理 & カード本体マスクの生成
     outer_r = max(3, int(round(s_ref * spec.get("corner_radius", 0.018))))
-    if outer_r > 0 and texture_strength > 0:
+    if outer_r > 0:
         outer_mask = Image.new("L", (canvas_w * 2, canvas_h * 2), 0)
         draw_outer = ImageDraw.Draw(outer_mask)
         draw_outer.rounded_rectangle([0, 0, canvas_w * 2 - 1, canvas_h * 2 - 1], radius=outer_r * 2, fill=255)
         outer_mask = outer_mask.resize((canvas_w, canvas_h), Image.Resampling.LANCZOS)
-        outer_arr = np.array(outer_mask, dtype=np.float32) / 255.0
+        card_mask = np.array(outer_mask, dtype=np.float32) / 255.0
+    else:
+        card_mask = np.ones((canvas_h, canvas_w), dtype=np.float32)
+
+    if texture_strength > 0 and outer_r > 0:
         scanner_bg = np.array([22 / 255.0, 23 / 255.0, 26 / 255.0], dtype=np.float32)
-        canvas_np = canvas_np * outer_arr[:, :, None] + scanner_bg * (1.0 - outer_arr[:, :, None])
+        canvas_np = canvas_np * card_mask[:, :, None] + scanner_bg * (1.0 - card_mask[:, :, None])
 
     # 窓マスクの作成 (1.0 = 写真領域, 0.0 = フレーム余白)
     window_mask = np.zeros((canvas_h, canvas_w), dtype=np.float32)
@@ -755,7 +837,6 @@ def render_instant_film_frame(
     # Stage 4: 余白の短文 & 日付の手書き描画
     resolved_date = resolve_date_string(config.date_string, config.seed)
     caption = config.caption_text.strip()
-    rendered_text = " | ".join(filter(None, [caption, resolved_date]))
 
     canvas_uint8 = (canvas_np * 255.0).astype(np.uint8)
     pil_canvas = Image.fromarray(canvas_uint8, mode="RGB").convert("RGBA")
@@ -765,43 +846,103 @@ def render_instant_film_frame(
     chin_h = chin_y1 - chin_y0
     chin_w = canvas_w
 
+    safe_pad_x = max(8, int(round(s_ref * 0.02)))
+    safe_pad_y = max(6, int(round(chin_h * 0.08)))
+    max_avail_w = max(40, canvas_w - m_side_l - m_side_r - 2 * safe_pad_x)
+    max_avail_h = max(20, chin_h - 2 * safe_pad_y)
+
     font_norm = FONT_NORM_FACTORS.get(handwriting_style, 1.0)
     base_font_size = max(14, int(round(chin_h * 0.25 * config.font_scale * font_norm)))
     date_font_size = max(11, int(round(base_font_size * 0.78)))
 
-    font_caption = _get_font(handwriting_style, base_font_size)
-    font_date = _get_font(handwriting_style, date_font_size)
-
-    layer_caption = None
-    if caption:
-        layer_caption = _render_handwritten_text_layer(
-            caption, font_caption, ink_rgb, ink_profile, seed=config.seed + 11
-        )
-
+    # 1. 日付レイヤーの先行生成（サイズ・位置把握のため）
     layer_date = None
+    date_w = 0
+    date_h = 0
     if resolved_date:
-        layer_date = _render_handwritten_text_layer(
-            resolved_date, font_date, ink_rgb, ink_profile, seed=config.seed + 37
+        font_date, clean_date = _auto_fit_font_and_text(
+            resolved_date,
+            handwriting_style,
+            date_font_size,
+            max_w=max_avail_w * 0.45,
+            max_h=max_avail_h * 0.60,
+            min_size=9,
         )
-
-    # 余白内への配置レイアウト & 印画紙シボ連動合成
-    if layout_mode == "Center Caption + Right Date":
-        if layer_caption:
-            tx = int(round((chin_w - layer_caption.width) / 2.0))
-            ty = int(round(chin_y0 + (chin_h * 0.38) - (layer_caption.height / 2.0)))
-            _composite_text_with_paper_grain(pil_canvas, layer_caption, (tx, ty), emboss_height, texture_strength)
-
+        layer_date = _render_handwritten_text_layer(
+            clean_date, font_date, ink_rgb, ink_profile, seed=config.seed + 37
+        )
         if layer_date:
-            dx = int(round(canvas_w - m_side - layer_date.width - max(4, int(s_ref * 0.02))))
-            dy = int(round(chin_y1 - max(8, int(chin_h * 0.24)) - layer_date.height))
-            _composite_text_with_paper_grain(pil_canvas, layer_date, (dx, dy), emboss_height, texture_strength)
+            date_w = layer_date.width
+            date_h = layer_date.height
+
+    # 2. レイアウトモード別のキャプション最大寸法と衝突回避計算
+    if layout_mode == "Center Caption + Right Date":
+        max_caption_w = max_avail_w
+        if layer_date:
+            dy_relative = chin_h - max(6, int(chin_h * 0.20)) - date_h
+            max_caption_h = max(12, int(dy_relative - safe_pad_y))
+        else:
+            max_caption_h = max_avail_h * 0.85
 
     elif layout_mode == "Left Stacked (Caption & Date)":
-        start_x = int(round(m_side + max(6, int(s_ref * 0.02))))
-        curr_y = int(round(chin_y0 + (chin_h * 0.20)))
+        max_caption_w = max_avail_w
+        if layer_date:
+            max_caption_h = max(12, int(max_avail_h * 0.55))
+        else:
+            max_caption_h = max_avail_h * 0.85
+
+    elif layout_mode == "Caption Only (Centered)":
+        max_caption_w = max_avail_w
+        max_caption_h = max_avail_h * 0.85
+
+    elif layout_mode == "Date Only (Bottom Right)":
+        max_caption_w = 0
+        max_caption_h = 0
+    else:
+        max_caption_w = max_avail_w
+        max_caption_h = max_avail_h * 0.85
+
+    # 3. キャプションレイヤーの自動縮小・生成
+    layer_caption = None
+    final_caption_str = caption
+    if caption and max_caption_w > 0:
+        font_caption, final_caption_str = _auto_fit_font_and_text(
+            caption,
+            handwriting_style,
+            base_font_size,
+            max_w=max_caption_w,
+            max_h=max_caption_h,
+            min_size=7,
+        )
+        layer_caption = _render_handwritten_text_layer(
+            final_caption_str, font_caption, ink_rgb, ink_profile, seed=config.seed + 11
+        )
+
+    rendered_text = " | ".join(filter(None, [final_caption_str, resolved_date]))
+
+    # 4. 余白内への配置レイアウト & 印画紙シボ連動合成
+    if layout_mode == "Center Caption + Right Date":
+        if layer_date:
+            dx = int(round(canvas_w - m_side_r - layer_date.width - safe_pad_x))
+            dy = int(round(chin_y1 - max(6, int(chin_h * 0.20)) - layer_date.height))
+            _composite_text_with_paper_grain(pil_canvas, layer_date, (dx, dy), emboss_height, texture_strength)
+
+        if layer_caption:
+            tx = int(round((chin_w - layer_caption.width) / 2.0))
+            if layer_date:
+                available_top = chin_y0 + safe_pad_y
+                center_y = (available_top + dy) / 2.0
+                ty = int(round(center_y - (layer_caption.height / 2.0)))
+            else:
+                ty = int(round(chin_y0 + (chin_h * 0.40) - (layer_caption.height / 2.0)))
+            _composite_text_with_paper_grain(pil_canvas, layer_caption, (tx, ty), emboss_height, texture_strength)
+
+    elif layout_mode == "Left Stacked (Caption & Date)":
+        start_x = int(round(m_side_l + safe_pad_x))
+        curr_y = int(round(chin_y0 + (chin_h * 0.18)))
         if layer_caption:
             _composite_text_with_paper_grain(pil_canvas, layer_caption, (start_x, curr_y), emboss_height, texture_strength)
-            curr_y += layer_caption.height + max(4, int(chin_h * 0.08))
+            curr_y += layer_caption.height + max(4, int(chin_h * 0.06))
         if layer_date:
             _composite_text_with_paper_grain(pil_canvas, layer_date, (start_x, curr_y), emboss_height, texture_strength)
 
@@ -813,10 +954,10 @@ def render_instant_film_frame(
 
     elif layout_mode == "Date Only (Bottom Right)":
         if layer_date:
-            dx = int(round(canvas_w - m_side - layer_date.width - max(4, int(s_ref * 0.02))))
+            dx = int(round(canvas_w - m_side_r - layer_date.width - safe_pad_x))
             dy = int(round(chin_y0 + (chin_h / 2.0) - (layer_date.height / 2.0)))
             _composite_text_with_paper_grain(pil_canvas, layer_date, (dx, dy), emboss_height, texture_strength)
 
     final_rgb = pil_canvas.convert("RGB")
     final_np = np.array(final_rgb, dtype=np.float32) / 255.0
-    return final_np, window_mask, rendered_text
+    return final_np, window_mask, card_mask, rendered_text

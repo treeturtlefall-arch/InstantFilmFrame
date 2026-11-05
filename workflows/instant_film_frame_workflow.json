@@ -108,9 +108,16 @@
           "localized_name": "window_mask"
         },
         {
+          "name": "card_mask",
+          "type": "MASK",
+          "slot_index": 2,
+          "links": null,
+          "localized_name": "card_mask"
+        },
+        {
           "name": "caption_out",
           "type": "STRING",
-          "slot_index": 2,
+          "slot_index": 3,
           "links": null,
           "localized_name": "caption_out"
         }

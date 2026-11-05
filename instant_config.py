@@ -37,8 +37,24 @@ FRAME_SPECS: Dict[str, Dict[str, Any]] = {
         "corner_radius": 0.02,
         "inner_radius": 0.005,
     },
+    "Keep Aspect": {
+        "aspect_ratio": None,        # 元画像比率を維持 (Smart Margin)
+        "margin_top": 0.08,
+        "margin_bottom": 0.28,
+        "margin_sides": 0.06,
+        "corner_radius": 0.02,
+        "inner_radius": 0.005,
+    },
     "Keep Original": {
-        "aspect_ratio": None,        # 元画像比率を維持
+        "aspect_ratio": None,        # 互換用エイリアス
+        "margin_top": 0.08,
+        "margin_bottom": 0.28,
+        "margin_sides": 0.06,
+        "corner_radius": 0.02,
+        "inner_radius": 0.005,
+    },
+    "Keep Aspect (Original)": {
+        "aspect_ratio": None,        # 互換用エイリアス
         "margin_top": 0.08,
         "margin_bottom": 0.28,
         "margin_sides": 0.06,
@@ -47,7 +63,12 @@ FRAME_SPECS: Dict[str, Dict[str, Any]] = {
     },
 }
 
-FRAME_ASPECTS = list(FRAME_SPECS.keys())
+FRAME_ASPECTS = [
+    "Square (1:1)",
+    "Mini Vertical (3:4)",
+    "Wide (4:3)",
+    "Keep Aspect",
+]
 
 # 紙面カラー・質感定義
 PAPER_TONES: Dict[str, Dict[str, Any]] = {
