@@ -108,7 +108,7 @@ class TestInstantFilmFrame(unittest.TestCase):
             paper_tone="Matte Black",
             emulation_strength=0,
             paper_texture=85,
-            caption_text="Custom Noir Memo",
+            caption_text="Noir Memo",
             date_string="auto",
             handwriting_style="Cinema Monologue (繊細な独白スクリプト)",
             ink_color="Metallic Silver",
@@ -117,7 +117,7 @@ class TestInstantFilmFrame(unittest.TestCase):
         out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
         self.assertGreater(out_img.shape[0], out_img.shape[1])  # 縦長フレーム
         self.assertEqual(card_mask.shape, out_img.shape[:2])
-        self.assertIn("Custom Noir Memo", text)
+        self.assertIn("Noir Memo", text)
 
     def test_paper_texture_zero_vs_hundred(self):
         cfg_zero = InstantFrameConfig(paper_texture=0, seed=42)
@@ -210,6 +210,61 @@ class TestInstantFilmFrame(unittest.TestCase):
         out_stacked, _, _, text_stacked = render_instant_film_frame(self.dummy_img, cfg_stacked)
         self.assertEqual(len(out_stacked.shape), 3)
         self.assertIn("'26 11 05", text_stacked)
+
+    def test_crop_positions_and_zoom(self):
+        # 4隅および中央のアンカー位置とズームのテスト
+        # グラデーション画像を作成して四隅の値が正しく反映されるか検証
+        h, w = 120, 240  # 横長 2:1
+        y, x = np.mgrid[0:h, 0:w]
+        grad_img = np.zeros((h, w, 3), dtype=np.float32)
+        grad_img[:, :, 0] = x / float(w)  # 水平グラデーション (左0 -> 右1)
+        grad_img[:, :, 1] = y / float(h)  # 垂直グラデーション (上0 -> 下1)
+
+        from instant_frame import _crop_and_fit_window
+
+        # 1. ズーム 1.0 (横長画像を 1:1 正方形にクロップ)
+        # Left: x の平均値は小さい（左寄り）
+        left_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Left", crop_zoom=1.0)
+        self.assertEqual(left_crop.shape[0], 120)
+        self.assertEqual(left_crop.shape[1], 120)
+        self.assertLess(float(np.mean(left_crop[:, :, 0])), 0.35)
+
+        # Right: x の平均値は大きい（右寄り）
+        right_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Right", crop_zoom=1.0)
+        self.assertEqual(right_crop.shape[0], 120)
+        self.assertEqual(right_crop.shape[1], 120)
+        self.assertGreater(float(np.mean(right_crop[:, :, 0])), 0.65)
+
+        # 2. ズーム 2.0 (拡大により上下・左右双方に余白が生じる)
+        # Top-Right: x は右寄り (高)、y は上寄り (低)
+        tr_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Top-Right", crop_zoom=2.0)
+        self.assertEqual(tr_crop.shape[0], 60)
+        self.assertEqual(tr_crop.shape[1], 60)
+        self.assertGreater(float(np.mean(tr_crop[:, :, 0])), 0.70)
+        self.assertLess(float(np.mean(tr_crop[:, :, 1])), 0.30)
+
+        # Bottom-Left: x は左寄り (低)、y は下寄り (高)
+        bl_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Bottom-Left", crop_zoom=2.0)
+        self.assertEqual(bl_crop.shape[0], 60)
+        self.assertEqual(bl_crop.shape[1], 60)
+        self.assertLess(float(np.mean(bl_crop[:, :, 0])), 0.30)
+        self.assertGreater(float(np.mean(bl_crop[:, :, 1])), 0.70)
+
+        # 3. 総合レンダリングテスト (InstantFrameConfig 経由)
+        cfg = InstantFrameConfig(
+            frame_aspect="Square (1:1)",
+            crop_position="Top-Right",
+            crop_zoom=1.5,
+            pan_x=-0.1,
+            pan_y=0.1,
+            seed=42,
+        )
+        out_img, win_mask, card_mask, _ = render_instant_film_frame(grad_img, cfg)
+        self.assertEqual(len(out_img.shape), 3)
+        # ポラロイド枠は写真窓が 1:1 正方形でも、下部余白（Chin）があるため外枠は縦長になる
+        self.assertGreater(out_img.shape[0], out_img.shape[1])
+        self.assertEqual(out_img.shape[0] % 8, 0)
+        self.assertEqual(out_img.shape[1] % 8, 0)
 
 
 if __name__ == "__main__":

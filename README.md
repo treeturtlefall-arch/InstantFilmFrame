@@ -47,21 +47,25 @@ The caption and date fields are designed for both human manual input and AI agen
 | Parameter | Type / Options | Default | Description |
 |---|---|---|---|
 | `style_preset` | Combo (5 Presets + `Custom`) | `Classic 70s Square (SX-70)` | One-click preset configuration |
-| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Original` | `Square (1:1)` | Photo window aspect ratio |
+| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Aspect` | `Square (1:1)` | Photo window aspect ratio |
 | `paper_tone` | `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black` | `Warm Ivory` | Frame paper color and texture |
-| `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive, `100` = full chemical film look |
+| `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive bypass, `100` = full chemical film look |
+| `paper_texture` | INT Slider (`0` to `100`) | `70` | Paper physical texture (surface curve, fiber, shadow, aging) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin |
 | `date_string` | STRING | `'98 12 24` | Date text (`auto`, `today`, `random`, or custom string) |
 | `handwriting_style` | Combo (6 Fonts) | `Traveler Marker` | Handwriting personality & typography |
-| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | Ink color |
+| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | Pen ink color and physical bleeding/texture |
 | `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning |
 | `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |
-| `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`) | `0.0` | Cropping position offset |
-| `seed` | INT | `0` | Reproducible seed for random date and organic jitter |
+| `crop_position` | Combo (9 directions, optional) | `Center` | Framing anchor (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |
+| `crop_zoom` | FLOAT (`1.0` to `3.0`, optional) | `1.0` | Crop zoom multiplier (enables framing corner & edge subjects) |
+| `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`, optional) | `0.0` | Fine position offset from the anchor |
+| `seed` | INT (optional) | `0` | Reproducible seed for random date and organic jitter |
 
 ### Outputs
 - `image` (`IMAGE`): Rendered instant photo tensor `[B, H, W, C]`.
 - `window_mask` (`MASK`): High-precision mask of the photo window area `[B, H, W]`.
+- `card_mask` (`MASK`): High-precision mask of the outer rounded instant card `[B, H, W]`.
 - `caption_out` (`STRING`): The resolved caption and date text.
 
 ---

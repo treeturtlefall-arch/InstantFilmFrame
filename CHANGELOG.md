@@ -2,6 +2,16 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.5.0] - 2026-11-05
+### Added
+- **構図自由度を最大化する「9方向クロップアンカー」＆「ズーム拡大スライダー」**:
+  - 設定の煩雑さを防ぎつつ「写真の端や四隅の被写体を切り抜きたい」というリクエストを直感的に達成するため、`crop_position`（9方向アンカー）と `crop_zoom`（ズーム倍率 1.0〜3.0）をノードの `optional` スロットに新設。
+  - **`crop_position` (9方向)**: `Center`（デフォルト）, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right` を選択可能。
+  - **`crop_zoom` (1.0〜3.0x)**: ズームを適用することで短辺側にもスラック（余白）が生まれ、横長・縦長画像を問わず四隅の被写体（例: 右上の人物の顔、左下の小物等）を自由自在にクローズアップしてフレーム窓に配置可能に。
+  - **アンカー連動パン微調整 (`pan_x`, `pan_y`)**: アンカー位置を基準としたまま、±1.0 の範囲で自然に微調整スライドが可能。
+  - `Keep Aspect` モードでもズーム倍率とアンカー指定が機能し、元画像比率を維持したまま特定エリアをクローズアップ可能。
+  - 単体テストスイート (`test_crop_positions_and_zoom`, `test_crop_position_and_zoom_node`) を追加。
+
 ## [0.4.0] - 2026-11-05
 ### Added
 - **ポラロイドカード本体マスク (`card_mask`) の出力スロット新設**:

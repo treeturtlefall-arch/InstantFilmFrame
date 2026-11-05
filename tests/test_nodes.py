@@ -41,6 +41,28 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.assertEqual(out_img.shape[2] % 8, 0)
         self.assertIn("Single Test", out_text)
 
+    def test_crop_position_and_zoom_node(self):
+        # crop_position と crop_zoom を指定して問題なく動作すること
+        tensor_in = torch.full((1, 160, 240, 3), 0.6, dtype=torch.float32)
+        out_img, win_mask, card_mask, out_text = self.node.apply_frame(
+            image=tensor_in,
+            style_preset="Classic 70s Square (SX-70)",
+            frame_aspect="Square (1:1)",
+            paper_tone="Warm Ivory",
+            emulation_strength=50,
+            crop_position="Top-Right",
+            crop_zoom=1.4,
+            pan_x=-0.05,
+            pan_y=0.05,
+            caption_text="Zoom Test",
+        )
+        self.assertEqual(out_img.shape[0], 1)
+        self.assertEqual(win_mask.shape[0], 1)
+        self.assertEqual(card_mask.shape[0], 1)
+        self.assertEqual(out_img.shape[1] % 8, 0)
+        self.assertEqual(out_img.shape[2] % 8, 0)
+        self.assertIn("Zoom Test", out_text)
+
     def test_multi_image_batch_same_size(self):
         # 3枚の同一サイズバッチ [3, 128, 128, 3]
         tensor_in = torch.full((3, 128, 128, 3), 0.5, dtype=torch.float32)

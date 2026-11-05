@@ -70,6 +70,19 @@ FRAME_ASPECTS = [
     "Keep Aspect",
 ]
 
+# クロップ位置アンカー定義 (9方向)
+CROP_POSITIONS = [
+    "Center",
+    "Top",
+    "Bottom",
+    "Left",
+    "Right",
+    "Top-Left",
+    "Top-Right",
+    "Bottom-Left",
+    "Bottom-Right",
+]
+
 # 紙面カラー・質感定義
 PAPER_TONES: Dict[str, Dict[str, Any]] = {
     "Pure White": {
@@ -293,8 +306,10 @@ class InstantFrameConfig:
     ink_color: str = "Marker Black"
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
-    pan_x: float = 0.0
-    pan_y: float = 0.0
+    crop_position: str = "Center" # 9方向アンカー ("Center", "Top", "Top-Right", etc.)
+    crop_zoom: float = 1.0        # クロップズーム倍率 (1.0〜3.0)
+    pan_x: float = 0.0            # 水平微調整 (-1.0〜1.0)
+    pan_y: float = 0.0            # 垂直微調整 (-1.0〜1.0)
     seed: int = 0
 
 

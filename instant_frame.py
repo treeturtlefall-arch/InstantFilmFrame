@@ -44,38 +44,77 @@ def _align_dimension(val: int, multiple: int = 8) -> int:
     return ((val + multiple - 1) // multiple) * multiple
 
 
+# 9方向アンカーマッピング (rel_x, rel_y)
+CROP_ANCHOR_OFFSETS: Dict[str, Tuple[float, float]] = {
+    "Center": (0.5, 0.5),
+    "Top": (0.5, 0.0),
+    "Bottom": (0.5, 1.0),
+    "Left": (0.0, 0.5),
+    "Right": (1.0, 0.5),
+    "Top-Left": (0.0, 0.0),
+    "Top-Right": (1.0, 0.0),
+    "Bottom-Left": (0.0, 1.0),
+    "Bottom-Right": (1.0, 1.0),
+}
+
+
 def _crop_and_fit_window(
     img_np: np.ndarray,
     target_aspect: Optional[float],
+    crop_position: str = "Center",
+    crop_zoom: float = 1.0,
     pan_x: float = 0.0,
     pan_y: float = 0.0,
 ) -> np.ndarray:
     """
-    指定アスペクト比 (w / h) に合わせて入力画像を中央＋パン位置でクロップ。
-    target_aspect が None の場合は元画像をそのまま返す。
+    指定アスペクト比 (w / h)、アンカー位置、ズーム倍率、パンオフセットに基づいて入力画像を切り抜く。
+    - target_aspect が None または <= 0 の場合は、元画像のアスペクト比を維持。
+    - crop_zoom: 1.0 (最大領域フィット) 〜 3.0 (3倍拡大トリミング)
+    - crop_position: 9方向 ("Center", "Top", "Top-Right", etc.)
+    - pan_x, pan_y: アンカー位置からの微調整 (-1.0 〜 1.0)
     """
     h, w, c = img_np.shape
-    if target_aspect is None or target_aspect <= 0:
-        return img_np
-
     current_aspect = w / h
-    if math.isclose(current_aspect, target_aspect, rel_tol=1e-3):
-        return img_np
 
-    if current_aspect > target_aspect:
-        new_w = max(2, int(round(h * target_aspect)))
-        new_w = new_w - (new_w % 2)  # 左右対称マージンのため偶数化
-        max_offset_x = (w - new_w) / 2.0
-        shift_x = int(round(pan_x * max_offset_x))
-        start_x = max(0, min(w - new_w, int(round((w - new_w) / 2.0 + shift_x))))
-        return img_np[:, start_x : start_x + new_w, :]
+    # 目標アスペクト比（None または <= 0 の場合は元画像比率を維持）
+    eff_aspect = target_aspect if (target_aspect is not None and target_aspect > 0) else current_aspect
+
+    # ズーム倍率 1.0 における基本切り抜きサイズ（短辺100%基準）
+    if current_aspect > eff_aspect:
+        base_h = h
+        base_w = max(2, int(round(h * eff_aspect)))
     else:
-        new_h = max(2, int(round(w / target_aspect)))
-        new_h = new_h - (new_h % 2)  # 上下対称マージンのため偶数化
-        max_offset_y = (h - new_h) / 2.0
-        shift_y = int(round(pan_y * max_offset_y))
-        start_y = max(0, min(h - new_h, int(round((h - new_h) / 2.0 + shift_y))))
-        return img_np[start_y : start_y + new_h, :, :]
+        base_w = w
+        base_h = max(2, int(round(w / eff_aspect)))
+
+    # ズーム倍率の適用 (>= 1.0)
+    zoom = max(1.0, float(crop_zoom))
+    crop_w = max(2, int(round(base_w / zoom)))
+    crop_h = max(2, int(round(base_h / zoom)))
+
+    # 偶数化（Mod-2 アライメント）＆画像境界クリップ
+    crop_w = crop_w - (crop_w % 2)
+    crop_h = crop_h - (crop_h % 2)
+    crop_w = max(2, min(w, crop_w))
+    crop_h = max(2, min(h, crop_h))
+
+    # 可動域（スラック）
+    slack_x = w - crop_w
+    slack_y = h - crop_h
+
+    # 9方向アンカー位置 (0.0〜1.0)
+    rel_x, rel_y = CROP_ANCHOR_OFFSETS.get(crop_position, (0.5, 0.5))
+    base_x = rel_x * slack_x
+    base_y = rel_y * slack_y
+
+    # パン微調整 (-1.0〜1.0)
+    shift_x = pan_x * (slack_x / 2.0)
+    shift_y = pan_y * (slack_y / 2.0)
+
+    start_x = int(round(np.clip(base_x + shift_x, 0, max(0, slack_x))))
+    start_y = int(round(np.clip(base_y + shift_y, 0, max(0, slack_y))))
+
+    return img_np[start_y : start_y + crop_h, start_x : start_x + crop_w, :]
 
 
 def _apply_instant_emulation(
@@ -743,7 +782,14 @@ def render_instant_film_frame(
     ink_profile = INK_PHYSICS.get(ink_color_key, INK_PHYSICS["Marker Black"])
 
     # Stage 1: 窓トリミング & アスペクト適合
-    cropped_np = _crop_and_fit_window(img_np, spec["aspect_ratio"], config.pan_x, config.pan_y)
+    cropped_np = _crop_and_fit_window(
+        img_np,
+        spec["aspect_ratio"],
+        crop_position=config.crop_position,
+        crop_zoom=config.crop_zoom,
+        pan_x=config.pan_x,
+        pan_y=config.pan_y,
+    )
     win_h, win_w, _ = cropped_np.shape
 
     # Stage 2: 現像エミュレーション (0〜100)

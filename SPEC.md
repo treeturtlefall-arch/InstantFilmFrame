@@ -15,6 +15,7 @@
 [ Stage 1: 窓トリミング & アスペクト適合 (Window Cropping / Aspect Fit) ]
   ・Crop (Fill): 実在フィルム規格の窓いっぱいに切り抜き (正方形 1:1 / ミニチェキ縦 3:4 / ワイド 4:3)
   ・Keep Aspect: 元画像比率を100%維持し、最適な専用外枠 (Smart Margin) を自動付与
+  ・9方向アンカー (Center / 四隅 / 上下左右) とズーム倍率 (crop_zoom: 1.0〜3.0) による端・四隅の自由切り抜き
   ・pan_x / pan_y による構図微調整 (Crop 選択時)
          │
          ▼
@@ -97,8 +98,10 @@
 - `ink_color` (`COMBO`): ペンのインク色と物理特性 (6種)
 - `layout_mode` (`COMBO`): 配置レイアウト (4種)
 - `font_scale` (`FLOAT`, `0.5`〜`2.0`, default `1.0`): フォント拡大縮小率
-- `pan_x` / `pan_y` (`FLOAT`, `-1.0`〜`1.0`): クロップ位置オフセット
-- `seed` (`INT`): 手書き微小ゆらぎ・ランダム日付再現用シード
+- `crop_position` (`COMBO`, optional): 9方向クロップアンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right`, default `Center`)
+- `crop_zoom` (`FLOAT`, `1.0`〜`3.0`, default `1.0`, optional): クロップズーム倍率（拡大して四隅や端の被写体をクローズアップ）
+- `pan_x` / `pan_y` (`FLOAT`, `-1.0`〜`1.0`, default `0.0`, optional): アンカー位置からの微調整オフセット
+- `seed` (`INT`, optional): 手書き微小ゆらぎ・ランダム日付再現用シード
 
 ### 出力スロット
 - `image` (`IMAGE`): フレーム・現像・手書き文字が合成された完成画像テンソル `[B, H, W, C]`

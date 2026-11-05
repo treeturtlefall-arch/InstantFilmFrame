@@ -47,21 +47,25 @@
 | パラメータ名 | 型 / 選択肢 | デフォルト | 説明 |
 |---|---|---|---|
 | `style_preset` | ドロップダウン (5種 + `Custom`) | `Classic 70s Square (SX-70)` | スタイル一括プリセット（最上段） |
-| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Original` | `Square (1:1)` | 写真窓のアスペクト比 |
+| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Aspect` | `Square (1:1)` | 写真窓のアスペクト比 |
 | `paper_tone` | `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black` | `Warm Ivory` | 紙面の色とテクスチャ |
 | `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊、`100`で本格現像エミュレート |
+| `paper_texture` | INT スライダー (`0`〜`100`) | `70` | 印画紙スキャン質感（紙の反り、立体陰影、繊維、経年劣化） |
 | `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語対応） |
 | `date_string` | STRING | `'98 12 24` | 日付文字列（`auto`, `today`, `random`, または任意文字） |
 | `handwriting_style` | ドロップダウン (6種) | `Traveler Marker` | 書き手のパーソナリティとフォント |
-| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | ペンのインク色 |
+| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | ペンのインク色と物理質感 |
 | `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
-| `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`) | `0.0` | クロップ位置の微調整オフセット |
-| `seed` | INT | `0` | ランダム日付や手書き微小ゆらぎの再現用シード |
+| `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |
+| `crop_zoom` | FLOAT (`1.0`〜`3.0`, optional) | `1.0` | クロップ拡大率（端や四隅の被写体をクローズアップ） |
+| `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`, optional) | `0.0` | アンカー位置からの微調整オフセット |
+| `seed` | INT (optional) | `0` | ランダム日付や手書き微小ゆらぎの再現用シード |
 
 ### 📤 出力スロット
 - **`image`** (`IMAGE`): フレーム・現像・手書き文字が合成された画像テンソル `[B, H, W, C]`
-- **`window_mask`** (`MASK`): 写真窓領域の高精度マスク `[B, H, W]`
+- **`window_mask`** (`MASK`): 内窓ダイカット角丸を反映した写真領域の高精度マスク `[B, H, W]`
+- **`card_mask`** (`MASK`): 外枠ダイカット角丸を反映したポラロイドカード本体の高精度マスク `[B, H, W]`
 - **`caption_out`** (`STRING`): 実際に描画されたキャプションおよび日付文字列
 
 ---
