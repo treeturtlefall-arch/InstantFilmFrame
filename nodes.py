@@ -56,7 +56,7 @@ class InstantFilmFrame:
                 "emulation_strength": ("INT", {"default": 65, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 4: 印画紙マテリアル
                 "paper_tone": (list(PAPER_TONES.keys()), {"default": "Pure White"}),
-                "paper_texture": ("INT", {"default": 70, "min": 0, "max": 100, "step": 1, "display": "slider"}),
+                "paper_texture": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 5: 手書きタイポグラフィ & インク
                 "caption_text": ("STRING", {"default": "", "multiline": False}),
                 "date_string": ("STRING", {"default": "'98 12 24"}),
@@ -97,7 +97,7 @@ class InstantFilmFrame:
         fit_mode: str = "Crop to Window",
         emulation_strength: int = 65,
         paper_tone: str = "Pure White",
-        paper_texture: int = 70,
+        paper_texture: int = 50,
         caption_text: str = "",
         date_string: str = "'98 12 24",
         handwriting_style: str = "Diary Pen (丁寧な日常ボールペン)",

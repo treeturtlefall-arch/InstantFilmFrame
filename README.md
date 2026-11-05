@@ -46,15 +46,15 @@ The caption and date fields are designed for both human manual input and AI agen
 
 | Parameter | Type / Options | Default | Description |
 |---|---|---|---|
-| `style_preset` | Combo (5 Presets + `Custom`) | `Classic 70s Square (SX-70)` | One-click preset configuration |
-| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Aspect` | `Square (1:1)` | Photo window aspect ratio |
-| `paper_tone` | `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black` | `Warm Ivory` | Frame paper color and texture |
-| `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive bypass, `100` = full chemical film look |
-| `paper_texture` | INT Slider (`0` to `100`) | `70` | Paper physical texture (surface curve, fiber, shadow, aging) |
+| `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | Composition format (instax mini / Polaroid / WIDE) |
+| `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | Window fit mode (Fill / Auto detect / Keep ratio) |
+| `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive bypass, `1-100` = chemical film look |
+| `paper_tone` | `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Pure White` | Frame paper color |
+| `paper_texture` | INT Slider (`0` to `100`) | `50` | Paper physical texture (Material & Aging separated engine) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin |
 | `date_string` | STRING | `'98 12 24` | Date text (`auto`, `today`, `random`, or custom string) |
-| `handwriting_style` | Combo (6 Fonts) | `Traveler Marker` | Handwriting personality & typography |
-| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | Pen ink color and physical bleeding/texture |
+| `handwriting_style` | Combo (6 Fonts) | `Diary Pen (丁寧な日常ボールペン)` | Handwriting personality & typography |
+| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | Pen ink color and physical bleeding/texture |
 | `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning |
 | `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |
 | `crop_position` | Combo (9 directions, optional) | `Center` | Framing anchor (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |

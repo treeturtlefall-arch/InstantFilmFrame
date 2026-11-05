@@ -46,15 +46,15 @@
 
 | パラメータ名 | 型 / 選択肢 | デフォルト | 説明 |
 |---|---|---|---|
-| `style_preset` | ドロップダウン (5種 + `Custom`) | `Classic 70s Square (SX-70)` | スタイル一括プリセット（最上段） |
-| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Aspect` | `Square (1:1)` | 写真窓のアスペクト比 |
-| `paper_tone` | `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black` | `Warm Ivory` | 紙面の色とテクスチャ |
-| `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊、`100`で本格現像エミュレート |
-| `paper_texture` | INT スライダー (`0`〜`100`) | `70` | 印画紙スキャン質感（紙の反り、立体陰影、繊維、経年劣化） |
+| `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | 最適な実在フィルム構図（チェキ / ポラロイド / ワイド） |
+| `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | アスペクト適合方式（窓いっぱい / 自動判別 / 原画比率維持） |
+| `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊、`1〜100`で構図連動化学現像エミュレート |
+| `paper_tone` | `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Pure White` | 印画紙カードの用紙カラー |
+| `paper_texture` | INT スライダー (`0`〜`100`) | `50` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
 | `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語対応） |
 | `date_string` | STRING | `'98 12 24` | 日付文字列（`auto`, `today`, `random`, または任意文字） |
-| `handwriting_style` | ドロップダウン (6種) | `Traveler Marker` | 書き手のパーソナリティとフォント |
-| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | ペンのインク色と物理質感 |
+| `handwriting_style` | ドロップダウン (6種) | `Diary Pen (丁寧な日常ボールペン)` | 書き手のパーソナリティとフォント |
+| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | ペンのインク色と物理質感 |
 | `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
 | `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |

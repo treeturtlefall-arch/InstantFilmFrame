@@ -397,7 +397,7 @@ class InstantFrameConfig:
     emulation_strength: int = 65  # 0 to 100
     # Level 4: 印画紙マテリアル
     paper_tone: Optional[str] = None
-    paper_texture: int = 70       # 0 to 100
+    paper_texture: int = 50       # 0 to 100 (default: 50, Clean & Smooth Semi-Gloss Card)
     # Level 5: 手書きタイポグラフィ
     caption_text: str = ""
     date_string: str = "'98 12 24"

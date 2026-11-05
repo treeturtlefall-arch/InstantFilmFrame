@@ -141,6 +141,12 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.assertEqual(stacked_img.shape, (2, 160, 144, 3))
         self.assertEqual(stacked_mask.shape, (2, 160, 144))
 
+    def test_node_input_types_defaults(self):
+        # paper_texture のデフォルト値が 50 に設定されていること
+        input_types = self.node.INPUT_TYPES()
+        req = input_types["required"]
+        self.assertEqual(req["paper_texture"][1]["default"], 50)
+
 
 if __name__ == "__main__":
     unittest.main()

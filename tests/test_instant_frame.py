@@ -128,6 +128,30 @@ class TestInstantFilmFrame(unittest.TestCase):
         diff = np.abs(out_0 - out_100)
         self.assertGreater(float(np.max(diff)), 0.10)
 
+    def test_smooth_paper_texture_default_and_curve(self):
+        # 1. デフォルト値が 50 であること
+        cfg_default = InstantFrameConfig()
+        self.assertEqual(cfg_default.paper_texture, 50)
+
+        # 2. paper_texture=50（新デフォルト）で白枠純度が維持されていること（暗化が極微小）
+        out_def, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_default)
+        h, w, _ = out_def.shape
+        # 左余白パッチ
+        side_patch = out_def[int(h * 0.4):int(h * 0.6), 2:int(w * 0.05), :]
+        mean_rgb = side_patch.mean(axis=(0, 1)) * 255.0
+        # Pure White (248, 248, 246) に対し、平均明度が 240 以上を維持していること
+        self.assertGreater(float(mean_rgb[0]), 244.0)
+        self.assertGreater(float(mean_rgb[1]), 244.0)
+        self.assertGreater(float(mean_rgb[2]), 240.0)
+
+        # 3. paper_texture=100 では有意に酸化黄ばみ劣化（明度低下）が起きること
+        cfg_vintage = InstantFrameConfig(paper_texture=100, seed=42)
+        out_vin, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_vintage)
+        vin_patch = out_vin[int(h * 0.4):int(h * 0.6), 2:int(w * 0.05), :]
+        vin_rgb = vin_patch.mean(axis=(0, 1)) * 255.0
+        self.assertLess(float(vin_rgb[0]), 230.0)
+        self.assertLess(float(vin_rgb[2]), 220.0)
+
 
     def test_preset_override_with_custom_frame_aspect(self):
         # プリセットが "Classic 70s Square (SX-70)" (標準は正方形 1:1) であっても、
