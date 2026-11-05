@@ -1,0 +1,74 @@
+# InstantFilmFrame (ComfyUI Custom Node)
+
+[English](README.md) | [日本語](README_ja.md)
+
+![Hero Showcase](assets/prototype_test.png)
+
+A specialized ComfyUI custom node package that authentically simulates **instant film frames (Polaroid & instax styles)**, customizable **chemical development tone emulation (0-100 slider)**, and **expressive handwritten margin captions** that convey the personality of the writer.
+
+---
+
+## 🌟 Key Features
+
+### 1. Seamless 0–100 Emulation Slider (`emulation_strength`)
+- **`0` (Non-Destructive Bypass)**: Preserves the input image pixels 100% untouched. Perfect if you prefer doing color grading in separate ComfyUI nodes or want pure physical framing.
+- **`1–100` (Chemical Development Emulation)**: Progressively applies authentic instant photography characteristics:
+  - **Lifted Blacks (Toe)**: Cyan/purple or teal shadows typical of instant chemistry.
+  - **Cream Highlight Roll-Off (Shoulder)**: Soft, warm highlight roll-off.
+  - **Plastic Lens Vignetting**: Natural peripheral illumination fall-off.
+  - **Inner Recess Shadow**: Subtle drop shadow cast by the thick paper frame onto the photo surface.
+  - **Paper & Emulsion Grain**: Microscopic silver halide and paper texture.
+
+### 2. 5 Distinct Worldview Presets
+Switch between iconic eras and cultural styles in one click:
+- `Classic 70s Square (SX-70)`: 1:1 Square, Warm Ivory paper, warm creamy highlights, Traveler Marker (`RocknRoll One`).
+- `Nostalgic 90s Snap (600)`: 1:1 Square, Pure White paper, 90s teal/blue tones, Diary Pen (`Zen Kurenaido`).
+- `Heisei Cheki Mini (Pop)`: 3:4 Vertical, Pure White paper, bright high-key tones, Heisei Cheki Pop (`Hachi Maru Pop`) with Posca pink ink.
+- `Archival Field Note (Doc)`: 4:3 Wide, Aged Vintage paper, desaturated archival tones, Archivist Pen (`Klee One`) with stamp navy ink.
+- `Midnight Dark Frame (Noir)`: 1:1 Square, Matte Black frame, cinematic cool contrast, Cinema Monologue (`Yomogi`) with metallic silver ink.
+
+### 3. Expressive Character Handwriting (Japanese & English)
+Margin captions aren't just text; they convey who took the picture. Comes bundled with curated SIL OFL open-source fonts representing different handwriting personalities:
+- **Traveler Marker** (`RocknRoll One`): Bold, spontaneous permanent marker.
+- **Diary Pen** (`Zen Kurenaido`): Warm, natural everyday ballpoint handwriting.
+- **Heisei Pop** (`Hachi Maru Pop`): Authentic Japanese Heisei-era cute round handwriting for cheki/purikura vibes.
+- **Archivist Note** (`Klee One`): Meticulous fountain pen / hard-pen calligraphy for field observation notes.
+- **Cinema Monologue** (`Yomogi`): Delicate, poetic handwritten script.
+- **English Brush** (`Caveat Brush`): Expressive Western cursive brush script.
+
+### 4. Human & AI Agent Friendly
+The caption and date fields are designed for both human manual input and AI agents (Muse / Claude / Gemini / Antigravity) generating witty, contextual handwritten notes.
+
+---
+
+## ⚙️ Parameters
+
+| Parameter | Type / Options | Default | Description |
+|---|---|---|---|
+| `style_preset` | Combo (5 Presets + `Custom`) | `Classic 70s Square (SX-70)` | One-click preset configuration |
+| `frame_aspect` | `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Original` | `Square (1:1)` | Photo window aspect ratio |
+| `paper_tone` | `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black` | `Warm Ivory` | Frame paper color and texture |
+| `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive, `100` = full chemical film look |
+| `caption_text` | STRING | `""` | Handwritten text on bottom margin |
+| `date_string` | STRING | `'98 12 24` | Date text (`auto`, `today`, `random`, or custom string) |
+| `handwriting_style` | Combo (6 Fonts) | `Traveler Marker` | Handwriting personality & typography |
+| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Marker Black` | Ink color |
+| `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning |
+| `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |
+| `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`) | `0.0` | Cropping position offset |
+| `seed` | INT | `0` | Reproducible seed for random date and organic jitter |
+
+### Outputs
+- `image` (`IMAGE`): Rendered instant photo tensor `[B, H, W, C]`.
+- `window_mask` (`MASK`): High-precision mask of the photo window area `[B, H, W]`.
+- `caption_out` (`STRING`): The resolved caption and date text.
+
+---
+
+## 📦 Installation
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/treeturtlefall-arch/InstantFilmFrame.git
+```
+Restart ComfyUI and find the node under **`image` > `film` > `Instant Film Frame (Caption & Emulation)`**.

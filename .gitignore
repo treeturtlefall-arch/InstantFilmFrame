@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.pytest_cache/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Temporary tests, local photo candidates, and builds
+candidate/
+tests/temp_fonts/
+build/
+dist/
+*.egg-info/
+.venv/

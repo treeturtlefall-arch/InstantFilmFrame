@@ -1,0 +1,197 @@
+{
+  "id": "instant-film-frame-workflow",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Note",
+      "pos": [
+        -380,
+        50
+      ],
+      "size": [
+        360,
+        580
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "Note"
+      },
+      "widgets_values": [
+        "【InstantFilmFrame Official Workflow】\n\nSimulates authentic instant film frames (Polaroid / instax style), chemical development emulation (0-100 slider), and expressive handwritten margin captions & dates.\n\n■ Quick Start:\n1. Choose a preset from `style_preset` (SX-70, 600, Heisei Cheki Mini, Archival Field Note, Midnight Dark Frame) to automatically set frame aspect, paper tone, emulation tone, and handwriting character.\n2. Enter your custom text in `caption_text` (e.g. \"Summer Memories\", \"放課後スタバで語り合い★\").\n3. Set `date_string` to \"today\", \"random\", or any custom date string like \"'98 12 24\".\n\n■ Emulation Strength (0 - 100):\n- 0: Non-destructive bypass (applies only physical frame & margin text, preserving original image pixels 100%).\n- 1-100: Chemical instant film emulation (black lift, highlight cream roll-off, vignette, paper grain, and inner recess shadow).\n\n■ Character Handwriting:\nEach preset features a distinct handwriting personality (Traveler Marker, Diary Pen, Heisei Pop, Archivist Note, Cinema Monologue) supporting Japanese & English."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    },
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [
+        20,
+        50
+      ],
+      "size": [
+        340,
+        540
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            1
+          ],
+          "localized_name": "IMAGE"
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null,
+          "localized_name": "MASK"
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "example.png",
+        "image"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "InstantFilmFrame",
+      "pos": [
+        400,
+        50
+      ],
+      "size": [
+        400,
+        580
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "slot_index": 0,
+          "links": [
+            2
+          ],
+          "localized_name": "image"
+        },
+        {
+          "name": "window_mask",
+          "type": "MASK",
+          "slot_index": 1,
+          "links": null,
+          "localized_name": "window_mask"
+        },
+        {
+          "name": "caption_out",
+          "type": "STRING",
+          "slot_index": 2,
+          "links": null,
+          "localized_name": "caption_out"
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "InstantFilmFrame"
+      },
+      "widgets_values": [
+        "Classic 70s Square (SX-70)",
+        "Square (1:1)",
+        "Warm Ivory",
+        65,
+        "Summer Memories",
+        "'78 08 14",
+        "Traveler Marker (無造作な油性マジック)",
+        "Marker Black",
+        "Center Caption + Right Date",
+        1.0,
+        0.0,
+        0.0,
+        0
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [
+        840,
+        50
+      ],
+      "size": [
+        420,
+        580
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 2
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "InstantFilmFrame"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      2,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.9,
+      "offset": [
+        420,
+        80
+      ]
+    }
+  },
+  "version": 0.4
+}
