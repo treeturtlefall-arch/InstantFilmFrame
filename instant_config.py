@@ -93,6 +93,62 @@ HANDWRITING_FONTS: Dict[str, str] = {
     "English Script (流麗な英字ブラシ)": "CaveatBrush-Regular.ttf",
 }
 
+# フォントごとの視覚サイズ自動正規化係数 (Visual Size Normalization)
+FONT_NORM_FACTORS: Dict[str, float] = {
+    "Traveler Marker (無造作な油性マジック)": 0.95,
+    "Diary Pen (丁寧な日常ボールペン)": 1.05,
+    "Heisei Pop (放課後・チェキ丸文字)": 0.98,
+    "Archivist Note (几帳面な記録・万年筆)": 1.06,
+    "Cinema Monologue (繊細な独白スクリプト)": 1.10,
+    "English Script (流麗な英字ブラシ)": 1.15,
+}
+
+# インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
+INK_PHYSICS: Dict[str, Dict[str, Any]] = {
+    "Marker Black": {
+        "pen_type": "marker",
+        "bleed_radius": 0.6,          # エッジの微細滲み
+        "unevenness": 0.12,           # インク濃度ムラ
+        "opacity": 0.96,              # 透過度
+        "glitter": 0.0,
+    },
+    "Ballpoint Blue": {
+        "pen_type": "ballpoint",
+        "bleed_radius": 0.2,
+        "unevenness": 0.22,           # 筆圧によるかすれ
+        "opacity": 0.88,
+        "glitter": 0.0,
+    },
+    "Sharpie Red": {
+        "pen_type": "marker",
+        "bleed_radius": 0.7,
+        "unevenness": 0.15,
+        "opacity": 0.94,
+        "glitter": 0.0,
+    },
+    "Posca Pink": {
+        "pen_type": "posca",
+        "bleed_radius": 0.3,
+        "unevenness": 0.08,           # マットで均一な顔料インク
+        "opacity": 0.99,
+        "glitter": 0.0,
+    },
+    "Metallic Silver": {
+        "pen_type": "metallic",
+        "bleed_radius": 0.1,
+        "unevenness": 0.25,
+        "opacity": 0.92,
+        "glitter": 0.40,              # 微細な金属ラメ反射
+    },
+    "Stamp Navy": {
+        "pen_type": "stamp",
+        "bleed_radius": 0.5,
+        "unevenness": 0.30,           # ゴム印・万年筆特有のインク抜け・掠れ
+        "opacity": 0.89,
+        "glitter": 0.0,
+    },
+}
+
 HANDWRITING_STYLES = list(HANDWRITING_FONTS.keys())
 
 LAYOUT_MODES = [
@@ -113,12 +169,15 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "ink_color": "Marker Black",
         "layout_mode": "Center Caption + Right Date",
         "tone_profile": {
-            "black_lift": (0.09, 0.07, 0.11),     # 暗部の浮き（わずかなシアン・パープル）
-            "highlight_tint": (1.00, 0.96, 0.88), # クリーム色ハイライト
-            "saturation": 0.90,
-            "contrast": 1.08,
-            "vignette": 0.40,
-            "grain": 1.8,
+            "black_lift": (0.22, 0.17, 0.26),     # クラシックな濃厚青紫黒浮き
+            "highlight_tint": (1.00, 0.88, 0.72), # 濃厚な夕暮れクリームハイライト
+            "saturation": 0.82,
+            "contrast": 1.22,
+            "vignette": 0.68,                     # 深い周辺減光
+            "grain": 3.0,
+            "softness": 0.75,                     # プラスチックレンズの明確な柔らかさ
+            "chroma_aberration": 3.0,             # 存在感のある周辺色収差 (px)
+            "roller_unevenness": 0.08,            # ローラー薬液展開ムラ
         },
     },
     "Nostalgic 90s Snap (600)": {
@@ -129,12 +188,15 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "ink_color": "Ballpoint Blue",
         "layout_mode": "Center Caption + Right Date",
         "tone_profile": {
-            "black_lift": (0.06, 0.09, 0.10),     # 青緑がかった黒浮き
-            "highlight_tint": (0.98, 0.99, 0.95),
-            "saturation": 0.94,
-            "contrast": 1.05,
-            "vignette": 0.28,
-            "grain": 1.4,
+            "black_lift": (0.15, 0.22, 0.25),     # 90年代ポラ特有の青緑黒浮き
+            "highlight_tint": (0.94, 0.98, 0.88),
+            "saturation": 0.88,
+            "contrast": 1.16,
+            "vignette": 0.55,
+            "grain": 2.4,
+            "softness": 0.60,
+            "chroma_aberration": 2.4,
+            "roller_unevenness": 0.06,
         },
     },
     "Heisei Cheki Mini (Pop)": {
@@ -145,12 +207,15 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "ink_color": "Posca Pink",
         "layout_mode": "Left Stacked (Caption & Date)",
         "tone_profile": {
-            "black_lift": (0.08, 0.06, 0.10),     # ややマゼンタ寄り
-            "highlight_tint": (1.00, 0.97, 0.99), # 明るいハイキー
-            "saturation": 1.06,
-            "contrast": 1.02,
-            "vignette": 0.20,
-            "grain": 1.1,
+            "black_lift": (0.18, 0.12, 0.22),     # マゼンタ黒浮き
+            "highlight_tint": (1.00, 0.92, 0.96), # 明るいハイキー
+            "saturation": 1.18,
+            "contrast": 1.08,
+            "vignette": 0.40,
+            "grain": 1.8,
+            "softness": 0.50,
+            "chroma_aberration": 1.8,
+            "roller_unevenness": 0.04,
         },
     },
     "Archival Field Note (Doc)": {
@@ -161,12 +226,15 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "ink_color": "Stamp Navy",
         "layout_mode": "Left Stacked (Caption & Date)",
         "tone_profile": {
-            "black_lift": (0.10, 0.09, 0.07),     # ウォームセピア浮き
-            "highlight_tint": (0.97, 0.94, 0.88),
-            "saturation": 0.78,
-            "contrast": 1.10,
-            "vignette": 0.35,
-            "grain": 2.2,
+            "black_lift": (0.26, 0.22, 0.15),     # 濃厚なセピア・アンバー黒浮き
+            "highlight_tint": (0.92, 0.86, 0.72),
+            "saturation": 0.60,                   # 退色した彩度
+            "contrast": 1.28,
+            "vignette": 0.65,
+            "grain": 3.8,                         # 粗い銀塩粒子
+            "softness": 0.65,
+            "chroma_aberration": 2.6,
+            "roller_unevenness": 0.10,
         },
     },
     "Midnight Dark Frame (Noir)": {
@@ -177,12 +245,15 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "ink_color": "Metallic Silver",
         "layout_mode": "Center Caption + Right Date",
         "tone_profile": {
-            "black_lift": (0.05, 0.07, 0.10),     # クールダーク
-            "highlight_tint": (0.94, 0.96, 1.00),
-            "saturation": 0.82,
-            "contrast": 1.18,
-            "vignette": 0.48,
-            "grain": 1.6,
+            "black_lift": (0.08, 0.14, 0.25),     # クールダーク
+            "highlight_tint": (0.84, 0.90, 1.00), # 青白いシネマティックハイライト
+            "saturation": 0.68,
+            "contrast": 1.40,
+            "vignette": 0.78,                     # 強烈なトンネル減光
+            "grain": 2.8,
+            "softness": 0.75,
+            "chroma_aberration": 3.2,
+            "roller_unevenness": 0.08,
         },
     },
 }

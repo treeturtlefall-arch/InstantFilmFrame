@@ -3,6 +3,7 @@
 [English](README.md) | [日本語](README_ja.md)
 
 ![Hero Showcase](assets/prototype_test.png)
+![Emulation Steps](assets/emulation_strength_steps.png)
 
 A specialized ComfyUI custom node package that authentically simulates **instant film frames (Polaroid & instax styles)**, customizable **chemical development tone emulation (0-100 slider)**, and **expressive handwritten margin captions** that convey the personality of the writer.
 

@@ -87,6 +87,18 @@ class TestInstantFilmFrame(unittest.TestCase):
             self.assertIn("テスト短文", text)
             self.assertIn("'95 08 24", text)
 
+    def test_all_ink_colors_render_successfully(self):
+        for ink_name in INK_COLORS.keys():
+            cfg = InstantFrameConfig(
+                caption_text="Ink Test " + ink_name,
+                date_string="'99 01 01",
+                ink_color=ink_name,
+                seed=42,
+            )
+            out_img, mask, text = render_instant_film_frame(self.dummy_img, cfg)
+            self.assertEqual(len(out_img.shape), 3)
+            self.assertIn("Ink Test", text)
+
     def test_custom_options(self):
         cfg = InstantFrameConfig(
             style_preset="Custom",

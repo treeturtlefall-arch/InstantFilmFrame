@@ -163,6 +163,37 @@ def main():
     comp_grid.save(comp_out_path, quality=95)
     print(f"Saved single subject comparison to: {comp_out_path}")
 
+    # --- emulation_strength 段階比較シート (assets/emulation_strength_steps.png) ---
+    steps = [0, 25, 50, 75, 100]
+    step_items = []
+    for s in steps:
+        cfg = InstantFrameConfig(
+            style_preset="Classic 70s Square (SX-70)",
+            emulation_strength=s,
+            caption_text=f"Strength: {s}%",
+            date_string="'78 08 14",
+            seed=42,
+        )
+        out_np, _, text_out = render_instant_film_frame(single_img_np, cfg)
+        step_items.append((s, Image.fromarray((out_np * 255.0).astype(np.uint8))))
+
+    step_cols = 5
+    step_grid = Image.new("RGB", (step_cols * cell_w + 60, cell_h + 60), (32, 34, 38))
+    draw_step = ImageDraw.Draw(step_grid)
+    for idx, (s_val, img) in enumerate(step_items):
+        thumb = img.copy()
+        thumb.thumbnail((cell_w - 40, cell_h - 40), Image.Resampling.LANCZOS)
+        x = 30 + idx * cell_w + (cell_w - thumb.width) // 2
+        y = 30 + (cell_h - thumb.height) // 2
+
+        shadow_box = [x - 4, y - 4, x + thumb.width + 4, y + thumb.height + 4]
+        draw_step.rectangle(shadow_box, fill=(20, 22, 24))
+        step_grid.paste(thumb, (x, y))
+
+    step_out_path = os.path.join(assets_dir, "emulation_strength_steps.png")
+    step_grid.save(step_out_path, quality=95)
+    print(f"Saved emulation strength comparison to: {step_out_path}")
+
 
 if __name__ == "__main__":
     main()

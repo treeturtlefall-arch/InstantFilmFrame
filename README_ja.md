@@ -3,6 +3,7 @@
 [English](README.md) | **日本語**
 
 ![Hero Showcase](assets/prototype_test.png)
+![Emulation Steps](assets/emulation_strength_steps.png)
 
 インスタント写真（ポラロイド / チェキ等）の**物理フレーム質感**、`0〜100` スライダーで非破壊から本格ヴィンテージ現像まで自在に調整できる**化学現像トーンエミュレーション**、そして**書き手の人物像（パーソナリティ）が滲み出る余白の手書き短文・日付記入**を再現する ComfyUI 専用カスタムノードパッケージです。
 
