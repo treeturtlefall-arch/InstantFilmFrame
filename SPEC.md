@@ -83,8 +83,13 @@
 - `frame_aspect` (`COMBO`): `Square (1:1)`, `Mini Vertical (3:4)`, `Wide (4:3)`, `Keep Original`
 - `paper_tone` (`COMBO`): `Warm Ivory`, `Pure White`, `Aged Vintage`, `Matte Black`
 - `emulation_strength` (`INT` / Slider `0`〜`100`, default `65`):
-  - `0`: 完全非破壊バイパス（元画像ピクセル完全維持）
-  - `1〜100`: 光学ソフトネス・色収差・トーン・薬液ムラ・輝度連動粒子を連続付与
+  - `0`: 写真の色調は完全非破壊バイパス（元画像ピクセル完全維持）
+  - `1〜100`: 光学ソフトネス・色収差・現像トーン・薬液ムラ・輝度連動粒子を連続付与
+- `paper_texture` (`INT` / Slider `0`〜`100`, default `70`):
+  - `0`: 完全デジタルフラット白枠（テクスチャ無効）
+  - `35`: 清潔な新品スキャン印画紙（微細ポリマーシボ・薬液ポッド立体感・ダイカット角丸）
+  - `70`: リアルな標準保管スキャン（適度な紙の反り・立体陰影・微細繊維・文字インク馴染み）
+  - `100`: 極限ヴィンテージ経年劣化（数十年の酸化・強い日焼け飴色変色・薬液浸透染み・フォクシング斑点）
 - `caption_text` (`STRING`): 余白に書き込む短文（日本語・英語対応）
 - `date_string` (`STRING`): 日付文字列（`auto`, `today`, `random`, または任意文字）
 - `handwriting_style` (`COMBO`): 書き手の人物像とフォント選択 (6種)

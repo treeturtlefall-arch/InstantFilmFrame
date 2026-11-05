@@ -105,6 +105,7 @@ class TestInstantFilmFrame(unittest.TestCase):
             frame_aspect="Mini Vertical (3:4)",
             paper_tone="Matte Black",
             emulation_strength=0,
+            paper_texture=85,
             caption_text="Custom Noir Memo",
             date_string="auto",
             handwriting_style="Cinema Monologue (繊細な独白スクリプト)",
@@ -114,6 +115,15 @@ class TestInstantFilmFrame(unittest.TestCase):
         out_img, mask, text = render_instant_film_frame(self.dummy_img, cfg)
         self.assertGreater(out_img.shape[0], out_img.shape[1])  # 縦長フレーム
         self.assertIn("Custom Noir Memo", text)
+
+    def test_paper_texture_zero_vs_hundred(self):
+        cfg_zero = InstantFrameConfig(paper_texture=0, seed=42)
+        cfg_hundred = InstantFrameConfig(paper_texture=100, seed=42)
+        out_0, _, _ = render_instant_film_frame(self.dummy_img, cfg_zero)
+        out_100, _, _ = render_instant_film_frame(self.dummy_img, cfg_hundred)
+        # 0% と 100% でフレーム部分に有意な質感・色調差異が存在すること
+        diff = np.abs(out_0 - out_100)
+        self.assertGreater(float(np.max(diff)), 0.10)
 
 
 if __name__ == "__main__":

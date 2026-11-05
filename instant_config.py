@@ -264,7 +264,8 @@ class InstantFrameConfig:
     style_preset: str = "Classic 70s Square (SX-70)"
     frame_aspect: str = "Square (1:1)"
     paper_tone: str = "Warm Ivory"
-    emulation_strength: int = 65  # 0 to 100
+    emulation_strength: int = 65  # 0 to 100 (現像エミュレーション)
+    paper_texture: int = 70       # 0 to 100 (印画紙物理スキャン質感・経年劣化)
     caption_text: str = ""
     date_string: str = "'98 12 24"
     handwriting_style: str = "Traveler Marker (無造作な油性マジック)"

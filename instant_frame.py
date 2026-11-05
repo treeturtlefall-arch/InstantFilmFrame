@@ -56,18 +56,14 @@ def _crop_and_fit_window(
         return img_np
 
     if current_aspect > target_aspect:
-        # 画像が横長すぎる -> 左右をクロップ
         new_w = int(round(h * target_aspect))
         max_offset_x = (w - new_w) / 2.0
-        # pan_x: -1.0(左端) 〜 +1.0(右端)
         shift_x = int(round(pan_x * max_offset_x))
         start_x = max(0, min(w - new_w, int(round((w - new_w) / 2.0 + shift_x))))
         return img_np[:, start_x : start_x + new_w, :]
     else:
-        # 画像が縦長すぎる -> 上下をクロップ
         new_h = int(round(w / target_aspect))
         max_offset_y = (h - new_h) / 2.0
-        # pan_y: -1.0(上端) 〜 +1.0(下端)
         shift_y = int(round(pan_y * max_offset_y))
         start_y = max(0, min(h - new_h, int(round((h - new_h) / 2.0 + shift_y))))
         return img_np[start_y : start_y + new_h, :, :]
@@ -82,7 +78,6 @@ def _apply_instant_emulation(
     """
     インスタント写真の化学現像 ＆ 光学エミュレーション (5段階パイプライン)
     strength: 0.0 (完全非破壊バイパス) 〜 1.0 (最大化学現像エミュレート)
-    完全現像状態 (res) を生成し、最後に元画像 (img_np) と strength でリニアブレンド。
     """
     if strength <= 0.0:
         return img_np.copy()
@@ -90,7 +85,7 @@ def _apply_instant_emulation(
     h, w, _ = img_np.shape
     rng = np.random.RandomState(seed & 0xFFFFFFFF)
 
-    # --- Step 2.1: プラスチックレンズ光学緩和 (Optical Softness) ---
+    # Step 2.1: プラスチックレンズ光学緩和 (Optical Softness)
     softness = float(tone_profile.get("softness", 0.75))
     if softness > 0.05:
         pil_tmp = Image.fromarray((img_np * 255.0).astype(np.uint8))
@@ -102,7 +97,7 @@ def _apply_instant_emulation(
     else:
         res = img_np.copy()
 
-    # --- Step 2.2: 水平・周辺微小色収差 (Chromatic Aberration) ---
+    # Step 2.2: 水平・周辺微小色収差 (Chromatic Aberration)
     ca_amount = float(tone_profile.get("chroma_aberration", 2.8))
     shift_px = int(round(ca_amount))
     if shift_px > 0:
@@ -111,7 +106,7 @@ def _apply_instant_emulation(
         res[:, :, 0] = r_shifted
         res[:, :, 2] = b_shifted
 
-    # --- Step 2.3: 化学現像トーンカーブ ＆ スプリットトーニング ---
+    # Step 2.3: 化学現像トーンカーブ ＆ スプリットトーニング
     black_lift = np.array(tone_profile.get("black_lift", (0.24, 0.18, 0.28)), dtype=np.float32)
     highlight_tint = np.array(tone_profile.get("highlight_tint", (1.00, 0.88, 0.72)), dtype=np.float32)
     contrast = float(tone_profile.get("contrast", 1.22))
@@ -120,22 +115,19 @@ def _apply_instant_emulation(
     grain_amount = float(tone_profile.get("grain", 3.2)) * 0.01
     roller_unevenness = float(tone_profile.get("roller_unevenness", 0.08))
 
-    # コントラスト調整 (中点 0.45 基準)
     res = (res - 0.45) * contrast + 0.45
     res = np.clip(res, 0.0, 1.0)
 
-    # 暗部リフト (Lifted Blacks) & ハイライト肩 (Warm Highlight Roll-off)
     res = res * (1.0 - black_lift) + black_lift
     res = res * highlight_tint
     res = np.clip(res, 0.0, 1.0)
 
-    # 彩度調整 (ITU-R BT.601 輝度)
     luma = 0.299 * res[:, :, 0] + 0.587 * res[:, :, 1] + 0.114 * res[:, :, 2]
     for c in range(3):
         res[:, :, c] = luma + (res[:, :, c] - luma) * saturation
     res = np.clip(res, 0.0, 1.0)
 
-    # --- Step 2.4: ローラー薬液展開ムラ & レンズ周辺減光 (Vignette) ---
+    # Step 2.4: ローラー薬液展開ムラ & レンズ周辺減光 (Vignette)
     y_coords = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
     x_coords = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
     r_sq = (x_coords ** 2 + y_coords ** 2) * 0.5
@@ -146,7 +138,7 @@ def _apply_instant_emulation(
         roller_grad = 1.0 + roller_unevenness * np.sin(np.linspace(0, np.pi * 1.5, h, dtype=np.float32))[:, None, None]
         res = np.clip(res * roller_grad, 0.0, 1.0)
 
-    # --- Step 2.5: 輝度連動の色素雲グレイン (Luminance-Weighted Dye Cloud Grain) ---
+    # Step 2.5: 輝度連動の色素雲グレイン
     if grain_amount > 0:
         cur_luma = 0.299 * res[:, :, 0] + 0.587 * res[:, :, 1] + 0.114 * res[:, :, 2]
         luma_clamped = np.clip(cur_luma, 0.0, 1.0)
@@ -156,13 +148,363 @@ def _apply_instant_emulation(
         raw_noise = rng.normal(0.0, grain_amount * 1.4, (h, w, 3)).astype(np.float32)
         res = np.clip(res + raw_noise * grain_weight, 0.0, 1.0)
 
-    # ★ 元画像 (非破壊) と 完全現像 (res) を strength (0.0〜1.0) でリニア補間
     out = img_np * (1.0 - strength) + res * strength
     return np.clip(out, 0.0, 1.0)
 
 
+def _norm_std(arr: np.ndarray) -> np.ndarray:
+    """配列を平均0・標準偏差1.0に正規化するヘルパー"""
+    mean = float(np.mean(arr))
+    std = float(np.std(arr))
+    if std < 1e-6:
+        return arr - mean
+    return (arr - mean) / std
+
+
+def _generate_smooth_field(
+    h: int,
+    w: int,
+    rng: np.random.RandomState,
+    grid_div: int,
+) -> np.ndarray:
+    """大域的な滑らかフィールド生成（ブロッチ感のない超低周波グラデーション用）"""
+    gh = max(2, int(round(h / grid_div)))
+    gw = max(2, int(round(w / grid_div)))
+    grid = rng.normal(0.0, 1.0, (gh, gw)).astype(np.float32)
+    grid_u8 = np.clip((grid / 5.5 + 0.5) * 255.0, 0, 255).astype(np.uint8)
+    pil_g = Image.fromarray(grid_u8, mode="L").resize((w, h), Image.Resampling.BICUBIC)
+    return _norm_std(np.array(pil_g, dtype=np.float32))
+
+
+def _generate_coated_micro_emboss(
+    h: int,
+    w: int,
+    rng: np.random.RandomState,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    ポラロイド/チェキの「ポリマーコート紙・シルク/リネン微細エンボス」を生成する。
+    緻密なマット／シルク調エンボス凹凸を法線勾配（Bump Mapping）で計算。
+    """
+    hs1, ws1 = max(16, int(h * 0.72)), max(16, int(w * 0.72))
+    n1 = rng.normal(0.0, 1.0, (hs1, ws1)).astype(np.float32)
+    p1 = Image.fromarray(np.clip((n1 / 5.5 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    stipple_fine = _norm_std(np.array(p1.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32))
+
+    hs2, ws2 = max(12, int(h * 0.42)), max(12, int(w * 0.42))
+    n2 = rng.normal(0.0, 1.0, (hs2, ws2)).astype(np.float32)
+    p2 = Image.fromarray(np.clip((n2 / 5.5 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    stipple_mid = _norm_std(np.array(p2.resize((w, h), Image.Resampling.BICUBIC), dtype=np.float32))
+
+    hx, wx = max(16, int(h * 0.80)), max(16, int(w * 0.25))
+    nx = rng.normal(0.0, 1.0, (hx, wx)).astype(np.float32)
+    px = Image.fromarray(np.clip((nx / 5.5 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    weave_h = _norm_std(np.array(px.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32))
+
+    hy, wy = max(16, int(h * 0.25)), max(16, int(w * 0.80))
+    ny = rng.normal(0.0, 1.0, (hy, wy)).astype(np.float32)
+    py = Image.fromarray(np.clip((ny / 5.5 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    weave_v = _norm_std(np.array(py.resize((w, h), Image.Resampling.BILINEAR), dtype=np.float32))
+
+    hm, wm = max(8, int(h / 7.0)), max(8, int(w / 7.0))
+    nm = rng.normal(0.0, 1.0, (hm, wm)).astype(np.float32)
+    pm = Image.fromarray(np.clip((nm / 5.5 + 0.5) * 255.0, 0, 255).astype(np.uint8), mode="L")
+    sub_fiber = _norm_std(np.array(pm.resize((w, h), Image.Resampling.BICUBIC), dtype=np.float32))
+
+    emboss_height = _norm_std(
+        stipple_fine * 0.45
+        + stipple_mid * 0.25
+        + (weave_h + weave_v) * 0.15
+        + sub_fiber * 0.15
+    )
+
+    light_angle = math.radians(-132.0 + rng.uniform(-12.0, 12.0))
+    lx, ly = math.cos(light_angle), math.sin(light_angle)
+    gy, gx = np.gradient(emboss_height)
+    emboss_relief = _norm_std(gx * lx + gy * ly)
+
+    return emboss_relief, emboss_height
+
+
+def _generate_scanned_instant_paper(
+    canvas_h: int,
+    canvas_w: int,
+    win_box: Tuple[int, int, int, int],
+    paper_tone: Dict[str, Any],
+    texture_strength: float,  # 0.0 〜 1.0 (スライダー連動)
+    seed: int = 0,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    印画紙キャンバス (canvas_h, canvas_w, 3) と 微細エンボス高さマップ を生成。
+    texture_strength (0.0〜1.0):
+      - 0.0: 完全デジタルフラット枠
+      - 0.35: 綺麗な新品スキャン印画紙
+      - 0.70: リアルな標準保管スキャン（適度な立体感・シボ）
+      - 1.00: 【劇的変化】数十年の本格的経年劣化（強い酸化・日焼けムラ・紙の反り・薬品浸透・角擦れ）
+    """
+    rng = np.random.RandomState((seed * 747796405 + 2891336453) & 0xFFFFFFFF)
+    py_rng = random.Random((seed + 98765) & 0xFFFFFFFF)
+
+    win_x0, win_y0, win_x1, win_y1 = win_box
+    win_w = win_x1 - win_x0
+    win_h = win_y1 - win_y0
+    m_side = win_x0
+    m_top = win_y0
+    m_bottom = canvas_h - win_y1
+
+    raw_base_rgb = np.array(paper_tone["rgb"], dtype=np.float32) / 255.0
+    is_dark = bool(paper_tone.get("dark", False))
+    tone_grain_mul = float(paper_tone.get("grain", 2.0)) / 2.0
+
+    eff_s = float(np.clip(texture_strength, 0.0, 1.0))
+    if eff_s <= 0.001:
+        flat = np.zeros((canvas_h, canvas_w, 3), dtype=np.float32)
+        flat[:, :] = raw_base_rgb
+        return flat, np.zeros((canvas_h, canvas_w), dtype=np.float32)
+
+    aging_curve = eff_s ** 1.8
+    struct_curve = eff_s ** 1.1
+
+    if not is_dark:
+        base_rgb = raw_base_rgb - (0.015 * eff_s + 0.025 * aging_curve)
+    else:
+        base_rgb = raw_base_rgb + (0.010 * eff_s)
+
+    y_px = np.arange(canvas_h, dtype=np.float32)[:, None]
+    x_px = np.arange(canvas_w, dtype=np.float32)[None, :]
+    yy = y_px / max(1.0, float(canvas_h - 1))
+    xx = x_px / max(1.0, float(canvas_w - 1))
+
+    # 1. 工業的立体構造 (3D Geometry)
+    chin_y = np.clip((y_px - win_y1) / max(1.0, float(m_bottom)), 0.0, 1.0)
+    in_chin = (y_px >= win_y1).astype(np.float32)
+
+    pod_dome_y = np.sin(chin_y * math.pi) ** 1.15
+    pod_slope_light = np.cos(chin_y * math.pi) * (np.sin(chin_y * math.pi) ** 0.45) * in_chin
+
+    trap_top_crease = -np.exp(-((chin_y - 0.042) / 0.022) ** 2) * in_chin
+    trap_top_ridge = 0.60 * np.exp(-((chin_y - 0.080) / 0.030) ** 2) * in_chin
+
+    seam_jitter_l = rng.uniform(-2.0, 2.0)
+    seam_jitter_r = rng.uniform(-2.0, 2.0)
+    seam_w = max(2.0, m_side * 0.10)
+    crease_l = -np.exp(-((x_px - (win_x0 + seam_jitter_l)) / seam_w) ** 2) + 0.55 * np.exp(
+        -((x_px - (win_x0 + seam_jitter_l + seam_w * 0.85)) / seam_w) ** 2
+    )
+    crease_r = -np.exp(-((x_px - (win_x1 + seam_jitter_r)) / seam_w) ** 2) - 0.55 * np.exp(
+        -((x_px - (win_x1 + seam_jitter_r + seam_w * 0.85)) / seam_w) ** 2
+    )
+
+    pod_center_norm = (x_px - win_x0) / max(1.0, float(win_w))
+    pod_dome_x = np.clip(np.sin(np.clip(pod_center_norm, 0.0, 1.0) * math.pi), 0.0, 1.0) ** 0.6
+    pod_bias = 1.0 + rng.uniform(-0.25, 0.25) * (pod_center_norm - 0.5)
+
+    chin_3d_shading = in_chin * (
+        0.020 * pod_slope_light * pod_dome_x * pod_bias
+        + 0.015 * (pod_dome_y * pod_dome_x - 0.35)
+        + 0.020 * (trap_top_crease + trap_top_ridge) * pod_dome_x
+        + 0.016 * (crease_l + crease_r) * (pod_dome_y ** 0.6)
+    )
+
+    dist_left = x_px
+    dist_right = (canvas_w - 1) - x_px
+    dist_top = y_px
+    dist_bot = (canvas_h - 1) - y_px
+    dist_outer = np.minimum(np.minimum(dist_left, dist_right), np.minimum(dist_top, dist_bot))
+
+    outer_bevel = -0.036 * np.exp(-dist_outer / max(1.8, m_side * 0.06))
+    seal_pos = max(4.0, m_side * 0.20)
+    seal_w = max(1.2, m_side * 0.035)
+    heat_seal_line = -0.012 * np.exp(-((dist_outer - seal_pos) / seal_w) ** 2) + 0.009 * np.exp(
+        -((dist_outer - (seal_pos + seal_w * 1.1)) / seal_w) ** 2
+    )
+
+    dx_win = np.maximum(0.0, np.maximum(win_x0 - x_px, x_px - (win_x1 - 1)))
+    dy_win = np.maximum(0.0, np.maximum(win_y0 - y_px, y_px - (win_y1 - 1)))
+    dist_from_win = np.hypot(dx_win, dy_win)
+
+    bevel_w = max(2.2, m_side * 0.10)
+    win_bevel_shade = -0.016 * np.exp(-dist_from_win / bevel_w) + 0.011 * np.exp(
+        -((dist_from_win - bevel_w * 1.25) / (bevel_w * 0.75)) ** 2
+    )
+
+    angle1 = rng.uniform(0, math.pi * 2)
+    angle2 = angle1 + rng.uniform(1.0, 2.1)
+    phase1 = rng.uniform(0, math.pi * 2)
+    phase2 = rng.uniform(0, math.pi * 2)
+    freq1 = rng.uniform(1.0, 1.6) * math.pi
+    freq2 = rng.uniform(1.6, 2.4) * math.pi
+
+    wave1 = np.sin((xx * math.cos(angle1) + yy * math.sin(angle1)) * freq1 + phase1)
+    wave2 = np.cos((xx * math.cos(angle2) + yy * math.sin(angle2)) * freq2 + phase2)
+    macro_curl = _norm_std((wave1 * 0.70 + wave2 * 0.30).astype(np.float32))
+
+    # 2. 微細シボ・エンボス
+    emboss_relief, emboss_height = _generate_coated_micro_emboss(canvas_h, canvas_w, rng)
+    smooth_density = _generate_smooth_field(canvas_h, canvas_w, rng, grid_div=4)
+
+    sheen_field = _norm_std(0.60 * macro_curl + 0.40 * (chin_3d_shading * 50.0))
+    sheen_highlight = np.clip(sheen_field - 0.10, 0.0, 2.2) ** 1.5
+
+    # 3. 合成 & 経年劣化の強化倍率適用
+    canvas_np = np.zeros((canvas_h, canvas_w, 3), dtype=np.float32)
+    canvas_np[:, :] = base_rgb
+
+    amp = (0.25 + 0.75 * struct_curve)
+    grain_amp = amp * (0.75 + 0.25 * tone_grain_mul)
+
+    if not is_dark:
+        total_struct = chin_3d_shading + outer_bevel + heat_seal_line + win_bevel_shade
+        canvas_np += total_struct[:, :, None] * (1.15 * amp)
+
+        curl_scale = 0.012 * eff_s + 0.022 * aging_curve
+        canvas_np += macro_curl[:, :, None] * curl_scale
+        canvas_np += smooth_density[:, :, None] * (0.006 * amp)
+
+        canvas_np += emboss_relief[:, :, None] * (0.015 * grain_amp)
+
+        sheen_rgb = np.array([1.0, 0.99, 0.96], dtype=np.float32)
+        sheen_mod = max(0.4, 1.0 - 0.4 * aging_curve)
+        canvas_np += sheen_highlight[:, :, None] * sheen_rgb * (0.015 * amp * sheen_mod)
+
+        # 外周エッジ＆四隅の酸化・日焼け・黄ばみ
+        edge_prox = np.exp(-dist_outer / max(14.0, m_side * 0.85))
+        corner_prox = (np.exp(-dist_left / (canvas_w * 0.28)) + np.exp(-dist_right / (canvas_w * 0.28))) * (
+            np.exp(-dist_top / (canvas_h * 0.28)) + np.exp(-dist_bot / (canvas_h * 0.28))
+        )
+        aging_asym = np.clip(0.60 + 0.55 * _generate_smooth_field(canvas_h, canvas_w, rng, grid_div=3), 0.15, 1.8)
+        oxidation_mask = np.clip((edge_prox * 0.60 + corner_prox * 0.55) * aging_asym, 0.0, 2.0)
+
+        aging_tint = np.array([-0.035, -0.085, -0.190], dtype=np.float32)
+        is_pure_white = (paper_tone["rgb"] == PAPER_TONES["Pure White"]["rgb"])
+        aging_scale = (0.35 if is_pure_white else 0.85 * tone_grain_mul) * (0.25 * eff_s + 1.25 * aging_curve)
+        canvas_np += oxidation_mask[:, :, None] * aging_tint * aging_scale
+
+        # 薬液ポッドの経年化学浸透染み
+        pod_stain_tint = np.array([-0.020, -0.050, -0.110], dtype=np.float32)
+        pod_bleed_asym = 0.7 + 0.3 * np.sin(x_px / 40.0 + seed)
+        canvas_np += (in_chin * (pod_dome_y ** 1.3) * pod_dome_x * pod_bleed_asym)[:, :, None] * pod_stain_tint * (
+            (0.20 * eff_s + 1.20 * aging_curve) * tone_grain_mul
+        )
+
+        # フォクシング・経年斑点
+        if aging_curve > 0.15:
+            foxing_noise = np.clip(_generate_smooth_field(canvas_h, canvas_w, rng, grid_div=6) - 0.25, 0.0, 2.0)
+            foxing_tint = np.array([-0.015, -0.032, -0.065], dtype=np.float32)
+            canvas_np += foxing_noise[:, :, None] * foxing_tint * (aging_curve * 0.85 * tone_grain_mul)
+
+    else:
+        # Matte Black (黒枠)
+        total_struct = chin_3d_shading + outer_bevel * 0.5 + heat_seal_line + win_bevel_shade
+        canvas_np += total_struct[:, :, None] * (1.10 * amp)
+        canvas_np += macro_curl[:, :, None] * (0.015 * amp)
+        canvas_np += emboss_relief[:, :, None] * (0.016 * grain_amp)
+        canvas_np += sheen_highlight[:, :, None] * (0.020 * amp)
+        edge_wear = np.exp(-dist_outer / max(4.0, m_side * 0.25))
+        corner_wear = (np.exp(-dist_left / 20.0) + np.exp(-dist_right / 20.0)) * (np.exp(-dist_top / 20.0) + np.exp(-dist_bot / 20.0))
+        canvas_np += (edge_wear * 0.6 + corner_wear * 0.8)[:, :, None] * (0.030 * eff_s + 0.080 * aging_curve)
+
+    # 4. 微細繊維・スキャンチリ・経年スクラッチ
+    canvas_np = np.clip(canvas_np, 0.0, 1.0)
+    detail_layer = Image.new("RGBA", (canvas_w, canvas_h), (0, 0, 0, 0))
+    draw_det = ImageDraw.Draw(detail_layer)
+
+    fiber_multiplier = 0.5 + 2.0 * aging_curve
+    num_fibers = int(round((canvas_w * canvas_h) / 6000.0 * eff_s * tone_grain_mul * fiber_multiplier))
+    for _ in range(num_fibers):
+        fx = py_rng.uniform(0, canvas_w - 1)
+        fy = py_rng.uniform(0, canvas_h - 1)
+        if win_x0 <= fx <= win_x1 and win_y0 <= fy <= win_y1:
+            continue
+        f_len = py_rng.uniform(2.5, 7.5)
+        f_ang = py_rng.uniform(0, math.pi * 2)
+        xm = fx + math.cos(f_ang) * (f_len * 0.5) + py_rng.uniform(-1.0, 1.0)
+        ym = fy + math.sin(f_ang) * (f_len * 0.5) + py_rng.uniform(-1.0, 1.0)
+        fx2 = fx + math.cos(f_ang) * f_len
+        fy2 = fy + math.sin(f_ang) * f_len
+
+        if py_rng.random() < 0.65 and not is_dark:
+            alpha = int(py_rng.uniform(10, 32) * min(1.5, eff_s + 0.5 * aging_curve))
+            col = (130, 110, 85, alpha)
+        else:
+            alpha = int(py_rng.uniform(12, 36) * min(1.5, eff_s + 0.5 * aging_curve))
+            col = (255, 252, 245, alpha)
+        draw_det.line([(fx, fy), (xm, ym), (fx2, fy2)], fill=col, width=1)
+
+    num_specks = int(round((canvas_w * canvas_h) / 7500.0 * eff_s * tone_grain_mul * fiber_multiplier))
+    for _ in range(num_specks):
+        sx = py_rng.randint(0, canvas_w - 1)
+        sy = py_rng.randint(0, canvas_h - 1)
+        if win_x0 <= sx <= win_x1 and win_y0 <= sy <= win_y1:
+            continue
+        alpha = int(py_rng.uniform(12, 45) * min(1.5, eff_s + 0.6 * aging_curve))
+        col = (115, 95, 75, alpha) if not is_dark else (120, 120, 128, alpha)
+        draw_det.point((sx, sy), fill=col)
+
+    detail_layer = detail_layer.filter(ImageFilter.GaussianBlur(radius=0.35))
+    det_arr = np.array(detail_layer, dtype=np.float32) / 255.0
+    det_a = det_arr[:, :, 3:4]
+    canvas_np = canvas_np * (1.0 - det_a) + det_arr[:, :, :3] * det_a
+
+    # 5. 内窓ダイカット断面
+    rim_px = max(2, int(round(min(win_w, win_h) * 0.0045)))
+    if not is_dark:
+        for r in range(1, rim_px + 1):
+            w_f = ((rim_px + 1 - r) / rim_px) * 0.038 * amp
+            if win_y0 - r >= 0:
+                canvas_np[win_y0 - r, win_x0:win_x1, :] -= w_f
+            if win_x0 - r >= 0:
+                canvas_np[win_y0:win_y1, win_x0 - r, :] -= w_f * 0.85
+        for r in range(rim_px):
+            w_f = ((rim_px - r) / rim_px) * 0.052 * amp
+            if win_y1 + r < canvas_h:
+                canvas_np[win_y1 + r, win_x0:win_x1, :] += w_f
+            if win_x1 + r < canvas_w:
+                canvas_np[win_y0:win_y1, win_x1 + r, :] += w_f * 0.85
+    else:
+        for r in range(rim_px):
+            w_f = ((rim_px - r) / rim_px) * 0.070 * amp
+            if win_y1 + r < canvas_h:
+                canvas_np[win_y1 + r, win_x0:win_x1, :] += w_f
+            if win_x1 + r < canvas_w:
+                canvas_np[win_y0:win_y1, win_x1 + r, :] += w_f * 0.85
+
+    return np.clip(canvas_np, 0.0, 1.0), emboss_height
+
+
+def _composite_text_with_paper_grain(
+    pil_canvas: Image.Image,
+    text_layer: Image.Image,
+    pos: Tuple[int, int],
+    emboss_height: np.ndarray,
+    texture_strength: float,
+) -> None:
+    """
+    手書き文字レイヤーを紙面に合成する際、印画紙の微細シボに応じてインクの乗りを変調する。
+    """
+    tx, ty = pos
+    tw, th = text_layer.size
+    ch, cw = emboss_height.shape
+
+    x0 = max(0, tx)
+    y0 = max(0, ty)
+    x1 = min(cw, tx + tw)
+    y1 = min(ch, ty + th)
+    if x1 <= x0 or y1 <= y0:
+        return
+
+    sub_text = text_layer.crop((x0 - tx, y0 - ty, x1 - tx, y1 - ty))
+    t_arr = np.array(sub_text, dtype=np.float32) / 255.0
+    sub_h = emboss_height[y0:y1, x0:x1]
+
+    aging_fade = max(0.68, 1.0 - 0.25 * (texture_strength ** 1.5))
+    grain_mod = np.clip(1.0 + sub_h * (0.16 * texture_strength), 0.70, 1.10) * aging_fade
+    t_arr[:, :, 3] = np.clip(t_arr[:, :, 3] * grain_mod, 0.0, 1.0)
+
+    mod_layer = Image.fromarray((t_arr * 255.0).astype(np.uint8), mode="RGBA")
+    pil_canvas.alpha_composite(mod_layer, (x0, y0))
+
+
 def _get_font(style_name: str, font_size: int) -> ImageFont.FreeTypeFont:
-    """フォントオブジェクトの安全な取得 (見つからない場合はデフォルトフォント)"""
     font_file = HANDWRITING_FONTS.get(style_name, "RocknRollOne-Regular.ttf")
     font_path = os.path.join(FONTS_DIR, font_file)
     if os.path.exists(font_path):
@@ -180,10 +522,6 @@ def _render_handwritten_text_layer(
     ink_profile: Dict[str, Any],
     seed: int = 0,
 ) -> Optional[Image.Image]:
-    """
-    1行の手書きテキストを、1文字ごとのゆらぎ・ベースライン傾き・インク物理質感を持った
-    透過RGBA Imageとしてレンダリングする。
-    """
     clean_text = text.strip()
     if not clean_text:
         return None
@@ -197,7 +535,6 @@ def _render_handwritten_text_layer(
     unevenness = float(ink_profile.get("unevenness", 0.15))
     glitter = float(ink_profile.get("glitter", 0.0))
 
-    # 1. 各文字のサイズと描画 (ベースライン整合)
     char_images = []
     total_w = 0
     max_h = 0
@@ -237,17 +574,14 @@ def _render_handwritten_text_layer(
 
         tmp_img = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
         tmp_draw = ImageDraw.Draw(tmp_img)
-        # フォントの本来の原点・ベースライン整合性を維持して描画
         draw_x = pad_x - bbox[0]
         draw_y = base_y_offset
         tmp_draw.text((draw_x, draw_y), char, fill=(*ink_rgb, base_opacity), font=font)
 
-        # 1文字単位の微小回転 (Jitter angle: ±1.0°)
         char_rot = rng.uniform(-1.0, 1.0)
         if abs(char_rot) > 0.15:
             tmp_img = tmp_img.rotate(char_rot, resample=Image.Resampling.BICUBIC, expand=False)
 
-        # 1文字単位のYジッター (±0.6px) & 字間ゆらぎ
         char_dy = rng.uniform(-0.6, 0.6)
         char_dx = rng.uniform(-0.3, 0.4)
 
@@ -259,7 +593,6 @@ def _render_handwritten_text_layer(
     if not char_images or total_w <= 0:
         return None
 
-    # 2. 全文字を配置するキャンバス
     line_w = total_w + 40
     line_h = max_h + 20
     line_canvas = Image.new("RGBA", (line_w, line_h), (0, 0, 0, 0))
@@ -272,29 +605,24 @@ def _render_handwritten_text_layer(
             line_canvas.alpha_composite(img_c, (paste_x, paste_y))
         curr_x += step_w
 
-    # 3. インクの物理質感処理 (Bleed, Ink Pooling / Unevenness, Metallic glitter)
     arr = np.array(line_canvas, dtype=np.float32) / 255.0
     alpha = arr[:, :, 3]
 
     if np.any(alpha > 0.05):
-        # (A) インクの濃度ムラ / かすれ
         if unevenness > 0:
             noise_map = np_rng.uniform(1.0 - unevenness, 1.0 + unevenness * 0.5, alpha.shape).astype(np.float32)
             if pen_type == "ballpoint":
-                # ボールペン: 筆圧による掠れ (高周波スクラッチ)
                 scratch = np_rng.uniform(0.75, 1.05, alpha.shape).astype(np.float32)
                 alpha = alpha * scratch
             for c in range(3):
                 arr[:, :, c] = np.clip(arr[:, :, c] * noise_map, 0.0, 1.0)
 
-        # (B) メタリック銀ペンの金属ラメ (Glitter)
         if glitter > 0 and pen_type == "metallic":
             glitter_noise = (np_rng.uniform(0.0, 1.0, alpha.shape) > 0.88).astype(np.float32)
             sparkle = glitter_noise * glitter * alpha
             for c in range(3):
                 arr[:, :, c] = np.clip(arr[:, :, c] + sparkle, 0.0, 1.0)
 
-        # (C) 油性マジックのエッジ微小滲み (Bleed)
         if bleed_radius > 0 and pen_type in ("marker", "stamp"):
             alpha_pil = Image.fromarray((alpha * 255.0).astype(np.uint8), mode="L")
             bleed_alpha = alpha_pil.filter(ImageFilter.GaussianBlur(radius=bleed_radius))
@@ -305,12 +633,10 @@ def _render_handwritten_text_layer(
 
         line_canvas = Image.fromarray((arr * 255.0).astype(np.uint8), mode="RGBA")
 
-    # 4. 行全体のベースライン微小傾き角 (±0.6°〜1.1°)
     line_tilt = rng.uniform(-0.9, 0.9)
     if abs(line_tilt) > 0.15:
         line_canvas = line_canvas.rotate(line_tilt, resample=Image.Resampling.BICUBIC, expand=True)
 
-    # 有効領域 (Bounding Box) で Tight クロップ
     bbox_tight = line_canvas.getbbox()
     if bbox_tight:
         line_canvas = line_canvas.crop(bbox_tight)
@@ -331,9 +657,8 @@ def render_instant_film_frame(
     """
     preset_data = STYLE_PRESETS.get(config.style_preset, {})
 
-    # プリセット解決
-    # emulation_strength はスライダーの指定値を100%尊重するため、プリセット値で上書きしない
     emulation_val = config.emulation_strength
+    paper_texture_val = config.paper_texture
 
     frame_aspect = config.frame_aspect if config.style_preset == "Custom" else preset_data.get("frame_aspect", config.frame_aspect)
     paper_tone_key = config.paper_tone if config.style_preset == "Custom" else preset_data.get("paper_tone", config.paper_tone)
@@ -347,15 +672,15 @@ def render_instant_film_frame(
     ink_rgb = INK_COLORS.get(ink_color_key, (28, 30, 34))
     ink_profile = INK_PHYSICS.get(ink_color_key, INK_PHYSICS["Marker Black"])
 
-    # --- Stage 1: 窓トリミング & アスペクト適合 ---
+    # Stage 1: 窓トリミング & アスペクト適合
     cropped_np = _crop_and_fit_window(img_np, spec["aspect_ratio"], config.pan_x, config.pan_y)
     win_h, win_w, _ = cropped_np.shape
 
-    # --- Stage 2: 現像エミュレーション (0〜100) ---
+    # Stage 2: 現像エミュレーション (0〜100)
     strength = max(0.0, min(1.0, float(emulation_val) / 100.0))
     emulated_np = _apply_instant_emulation(cropped_np, strength, tone_profile, config.seed)
 
-    # --- Stage 3: フレーム寸法と余白キャンバスの構築 ---
+    # Stage 3: フレーム寸法と新・物理スキャン印画紙キャンバスの構築
     s_ref = min(win_w, win_h)
     m_top = max(12, int(round(s_ref * spec["margin_top"])))
     m_bottom = max(36, int(round(s_ref * spec["margin_bottom"])))
@@ -364,28 +689,21 @@ def render_instant_film_frame(
     canvas_w = win_w + 2 * m_side
     canvas_h = win_h + m_top + m_bottom
 
-    # 紙面テクスチャ生成 (Meso Fiber + Micro Grain)
-    canvas_np = np.zeros((canvas_h, canvas_w, 3), dtype=np.float32)
-    base_color = np.array(paper_tone["rgb"], dtype=np.float32) / 255.0
-    canvas_np[:, :] = base_color
-
-    rng = np.random.RandomState((config.seed + 101) & 0xFFFFFFFF)
-    paper_grain_std = float(paper_tone.get("grain", 1.5)) * 0.004
-    if paper_grain_std > 0:
-        # Micro grain (1pxノイズ)
-        micro_noise = rng.normal(0.0, paper_grain_std, (canvas_h, canvas_w, 1)).astype(np.float32)
-        # Meso fiber (低周波繊維ムラ: 1/4スケール生成後にリサイズ平滑化)
-        low_h, low_w = max(4, canvas_h // 4), max(4, canvas_w // 4)
-        meso_small = rng.normal(0.0, paper_grain_std * 0.75, (low_h, low_w)).astype(np.float32)
-        meso_pil = Image.fromarray(((meso_small + 0.5).clip(0, 1) * 255.0).astype(np.uint8), mode="L")
-        meso_fiber = (np.array(meso_pil.resize((canvas_w, canvas_h), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0 - 0.5)
-        canvas_np = np.clip(canvas_np + micro_noise + meso_fiber[:, :, None], 0.0, 1.0)
-
-    # 写真窓の配置
     win_x0 = m_side
     win_y0 = m_top
     win_x1 = win_x0 + win_w
     win_y1 = win_y0 + win_h
+
+    # 印画紙質感スライダー強度 (0.0〜1.0)
+    texture_strength = max(0.0, min(1.0, float(paper_texture_val) / 100.0))
+    canvas_np, emboss_height = _generate_scanned_instant_paper(
+        canvas_h,
+        canvas_w,
+        (win_x0, win_y0, win_x1, win_y1),
+        paper_tone,
+        texture_strength=texture_strength,
+        seed=config.seed,
+    )
 
     # 内窓のダイカット角丸マスク
     inner_r = max(2, int(round(s_ref * spec.get("inner_radius", 0.006))))
@@ -394,39 +712,47 @@ def render_instant_film_frame(
     draw_cutout.rounded_rectangle([0, 0, win_w - 1, win_h - 1], radius=inner_r, fill=255)
     win_cut_arr = np.array(window_cutout_mask, dtype=np.float32) / 255.0
 
-    # 写真窓に角丸を適用
-    emulated_np = emulated_np * win_cut_arr[:, :, None]
-
-    # 上・左の内側落ち影 (Inner Drop Shadow: 厚紙の厚みによる自然な立体影)
-    shadow_depth = max(3, int(round(s_ref * 0.012)))
+    # 窓枠落ち影（左上光源ペナンブラ + 全周密着アンブラ）
+    shadow_depth = max(4, int(round(s_ref * 0.015)))
     shadow_mask = np.ones((win_h, win_w), dtype=np.float32)
     for d in range(shadow_depth):
-        factor_top = 1.0 - (0.22 * ((shadow_depth - d) / shadow_depth) ** 1.5)
-        shadow_mask[d, :] *= factor_top
-        factor_left = 1.0 - (0.18 * ((shadow_depth - d) / shadow_depth) ** 1.5)
-        shadow_mask[:, d] *= factor_left
+        t = (shadow_depth - d) / shadow_depth
+        shadow_mask[d, :] *= (1.0 - 0.28 * (t ** 1.6))
+        shadow_mask[:, d] *= (1.0 - 0.24 * (t ** 1.6))
+    for d in range(min(3, shadow_depth)):
+        t = (min(3, shadow_depth) - d) / min(3, shadow_depth)
+        shadow_mask[-(d + 1), :] *= (1.0 - 0.10 * t)
+        shadow_mask[:, -(d + 1)] *= (1.0 - 0.10 * t)
 
     shadow_pil = Image.fromarray((shadow_mask * 255.0).astype(np.uint8), mode="L")
-    shadow_pil = shadow_pil.filter(ImageFilter.GaussianBlur(radius=max(1.0, shadow_depth * 0.35)))
+    shadow_pil = shadow_pil.filter(ImageFilter.GaussianBlur(radius=max(1.0, shadow_depth * 0.32)))
     shadow_soft = np.array(shadow_pil, dtype=np.float32) / 255.0
-    emulated_np = emulated_np * shadow_soft[:, :, None]
 
-    # 下・右の紙断面キャッチライト (Edge Catchlight)
-    # 明るい紙枠の場合、窓の下端と右端の紙の断面に微細な光の反射線を入れる
-    if not paper_tone.get("dark", False):
-        catch_depth = max(1, int(round(s_ref * 0.003)))
-        catch_val = 0.08
-        emulated_np[-catch_depth:, :, :] = np.clip(emulated_np[-catch_depth:, :, :] + catch_val, 0.0, 1.0)
-        emulated_np[:, -catch_depth:, :] = np.clip(emulated_np[:, -catch_depth:, :] + catch_val, 0.0, 1.0)
+    emulated_shadowed = emulated_np * shadow_soft[:, :, None]
 
-    # 写真をキャンバスに貼り付け
-    canvas_np[win_y0:win_y1, win_x0:win_x1, :] = emulated_np
+    # 写真窓と印画紙キャンバスを角丸アンチエイリアスでブレンド
+    alpha_win = win_cut_arr[:, :, None]
+    canvas_np[win_y0:win_y1, win_x0:win_x1, :] = (
+        canvas_np[win_y0:win_y1, win_x0:win_x1, :] * (1.0 - alpha_win)
+        + emulated_shadowed * alpha_win
+    )
+
+    # 外枠のダイカット角丸処理
+    outer_r = max(3, int(round(s_ref * spec.get("corner_radius", 0.018))))
+    if outer_r > 0 and texture_strength > 0:
+        outer_mask = Image.new("L", (canvas_w * 2, canvas_h * 2), 0)
+        draw_outer = ImageDraw.Draw(outer_mask)
+        draw_outer.rounded_rectangle([0, 0, canvas_w * 2 - 1, canvas_h * 2 - 1], radius=outer_r * 2, fill=255)
+        outer_mask = outer_mask.resize((canvas_w, canvas_h), Image.Resampling.LANCZOS)
+        outer_arr = np.array(outer_mask, dtype=np.float32) / 255.0
+        scanner_bg = np.array([22 / 255.0, 23 / 255.0, 26 / 255.0], dtype=np.float32)
+        canvas_np = canvas_np * outer_arr[:, :, None] + scanner_bg * (1.0 - outer_arr[:, :, None])
 
     # 窓マスクの作成 (1.0 = 写真領域, 0.0 = フレーム余白)
     window_mask = np.zeros((canvas_h, canvas_w), dtype=np.float32)
     window_mask[win_y0:win_y1, win_x0:win_x1] = win_cut_arr
 
-    # --- Stage 4: 余白の短文 & 日付の手書き描画 ---
+    # Stage 4: 余白の短文 & 日付の手書き描画
     resolved_date = resolve_date_string(config.date_string, config.seed)
     caption = config.caption_text.strip()
     rendered_text = " | ".join(filter(None, [caption, resolved_date]))
@@ -439,7 +765,6 @@ def render_instant_film_frame(
     chin_h = chin_y1 - chin_y0
     chin_w = canvas_w
 
-    # フォントサイズ自動正規化
     font_norm = FONT_NORM_FACTORS.get(handwriting_style, 1.0)
     base_font_size = max(14, int(round(chin_h * 0.25 * config.font_scale * font_norm)))
     date_font_size = max(11, int(round(base_font_size * 0.78)))
@@ -447,7 +772,6 @@ def render_instant_film_frame(
     font_caption = _get_font(handwriting_style, base_font_size)
     font_date = _get_font(handwriting_style, date_font_size)
 
-    # 手書きテキストレイヤーの個別生成 (インク物理適用)
     layer_caption = None
     if caption:
         layer_caption = _render_handwritten_text_layer(
@@ -460,40 +784,39 @@ def render_instant_film_frame(
             resolved_date, font_date, ink_rgb, ink_profile, seed=config.seed + 37
         )
 
-    # 余白内への配置レイアウト
+    # 余白内への配置レイアウト & 印画紙シボ連動合成
     if layout_mode == "Center Caption + Right Date":
         if layer_caption:
             tx = int(round((chin_w - layer_caption.width) / 2.0))
             ty = int(round(chin_y0 + (chin_h * 0.38) - (layer_caption.height / 2.0)))
-            pil_canvas.alpha_composite(layer_caption, (tx, ty))
+            _composite_text_with_paper_grain(pil_canvas, layer_caption, (tx, ty), emboss_height, texture_strength)
 
         if layer_date:
             dx = int(round(canvas_w - m_side - layer_date.width - max(4, int(s_ref * 0.02))))
             dy = int(round(chin_y1 - max(8, int(chin_h * 0.24)) - layer_date.height))
-            pil_canvas.alpha_composite(layer_date, (dx, dy))
+            _composite_text_with_paper_grain(pil_canvas, layer_date, (dx, dy), emboss_height, texture_strength)
 
     elif layout_mode == "Left Stacked (Caption & Date)":
         start_x = int(round(m_side + max(6, int(s_ref * 0.02))))
         curr_y = int(round(chin_y0 + (chin_h * 0.20)))
         if layer_caption:
-            pil_canvas.alpha_composite(layer_caption, (start_x, curr_y))
+            _composite_text_with_paper_grain(pil_canvas, layer_caption, (start_x, curr_y), emboss_height, texture_strength)
             curr_y += layer_caption.height + max(4, int(chin_h * 0.08))
         if layer_date:
-            pil_canvas.alpha_composite(layer_date, (start_x, curr_y))
+            _composite_text_with_paper_grain(pil_canvas, layer_date, (start_x, curr_y), emboss_height, texture_strength)
 
     elif layout_mode == "Caption Only (Centered)":
         if layer_caption:
             tx = int(round((chin_w - layer_caption.width) / 2.0))
             ty = int(round(chin_y0 + (chin_h / 2.0) - (layer_caption.height / 2.0)))
-            pil_canvas.alpha_composite(layer_caption, (tx, ty))
+            _composite_text_with_paper_grain(pil_canvas, layer_caption, (tx, ty), emboss_height, texture_strength)
 
     elif layout_mode == "Date Only (Bottom Right)":
         if layer_date:
             dx = int(round(canvas_w - m_side - layer_date.width - max(4, int(s_ref * 0.02))))
             dy = int(round(chin_y0 + (chin_h / 2.0) - (layer_date.height / 2.0)))
-            pil_canvas.alpha_composite(layer_date, (dx, dy))
+            _composite_text_with_paper_grain(pil_canvas, layer_date, (dx, dy), emboss_height, texture_strength)
 
-    # 最終出力を RGB float32 [0.0, 1.0] に変換
     final_rgb = pil_canvas.convert("RGB")
     final_np = np.array(final_rgb, dtype=np.float32) / 255.0
     return final_np, window_mask, rendered_text
