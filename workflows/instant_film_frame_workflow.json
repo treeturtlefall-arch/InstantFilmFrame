@@ -24,7 +24,7 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "【InstantFilmFrame Official Workflow】\n\nSimulates authentic instant film frames (Polaroid / instax style), chemical development emulation (0-100 slider), and expressive handwritten margin captions & dates.\n\n■ Quick Start:\n1. Choose a preset from `style_preset` (SX-70, 600, Heisei Cheki Mini, Archival Field Note, Midnight Dark Frame) to automatically set frame aspect, paper tone, emulation tone, and handwriting character.\n2. Enter your custom text in `caption_text` (e.g. \"Summer Memories\", \"放課後スタバで語り合い★\").\n3. Set `date_string` to \"today\", \"random\", or any custom date string like \"'98 12 24\".\n\n■ Emulation Strength (0 - 100):\n- 0: Non-destructive bypass (applies only physical frame & margin text, preserving original image pixels 100%).\n- 1-100: Chemical instant film emulation (black lift, highlight cream roll-off, vignette, paper grain, and inner recess shadow).\n\n■ Character Handwriting:\nEach preset features a distinct handwriting personality (Traveler Marker, Diary Pen, Heisei Pop, Archivist Note, Cinema Monologue) supporting Japanese & English."
+        "【InstantFilmFrame Official Workflow】\n\nSimulates authentic instant film frames (Polaroid / instax style), chemical development emulation (0-100 slider), and expressive handwritten margin captions & dates.\n\n■ Composition First Workflow:\n1. Choose your composition from `frame_format`:\n   - `Portrait (Vertical)`: Optimised for AI portrait generations (3:4 / 2:3, instax mini size).\n   - `Square (Polaroid)`: Classic 1:1 Polaroid (SX-70 / 600 style).\n   - `Landscape (Wide)`: Cinema and landscape format (instax WIDE style).\n2. Select `fit_mode`:\n   - `Crop to Window`: Fills window using 9-direction anchors.\n   - `Auto Aspect`: Automatically selects the best film format based on input aspect ratio.\n   - `Keep Aspect`: Retains 100% of the original image with smart instant film margins.\n3. Adjust `emulation_strength` (0 - 100):\n   - 0: Non-destructive bypass (preserves original pixel colors).\n   - 1-100: Film development emulation (tone curve, black lift, vignette, dye cloud grain).\n4. Customize paper material with `paper_tone` and `paper_texture` (0 - 100).\n5. Enter `caption_text` and `date_string` with authentic handwriting & ink physics."
       ],
       "color": "#432",
       "bgcolor": "#653"
@@ -126,15 +126,18 @@
         "Node name for S&R": "InstantFilmFrame"
       },
       "widgets_values": [
-        "Classic 70s Square (SX-70)",
-        "Square (1:1)",
-        "Warm Ivory",
+        "Portrait (Vertical)",
+        "Crop to Window",
         65,
+        "Pure White",
+        70,
         "Summer Memories",
-        "'78 08 14",
-        "Traveler Marker (無造作な油性マジック)",
-        "Marker Black",
+        "'98 12 24",
+        "Diary Pen (丁寧な日常ボールペン)",
+        "Ballpoint Blue",
         "Center Caption + Right Date",
+        1.0,
+        "Center",
         1.0,
         0.0,
         0.0,

@@ -1,5 +1,5 @@
 """
-InstantFilmFrame - 設定データクラス・5大プリセット・フォントおよびインク定義
+InstantFilmFrame - 設定データクラス・幾何学仕様・トーンプロファイル・フォントおよびインク定義
 """
 from dataclasses import dataclass
 import datetime
@@ -11,63 +11,111 @@ from typing import Dict, Tuple, Any, Optional
 PACKAGE_ROOT = os.path.dirname(os.path.abspath(__file__))
 FONTS_DIR = os.path.join(PACKAGE_ROOT, "fonts")
 
-# フレーム種別と幾何学比率 (窓比率 w:h, マージン比率 [top, bottom, left, right] relative to min(w, h))
+# Level 1: 構図選択肢 (Frame Formats)
+FRAME_FORMATS = [
+    "Portrait (Vertical)",
+    "Square (Polaroid)",
+    "Landscape (Wide)",
+]
+
+# Level 2: アスペクト適合方式 (Fit Modes)
+FIT_MODES = [
+    "Crop to Window",
+    "Auto Aspect",
+    "Keep Aspect",
+]
+
+# 実在フィルム規格の物理実測値に基づく幾何学プロポーション
+# 基準寸法: s_ref = min(win_w, win_h)
 FRAME_SPECS: Dict[str, Dict[str, Any]] = {
-    "Square (1:1)": {
-        "aspect_ratio": 1.0,         # 1:1 正方形 (Polaroid 600 / SX-70)
-        "margin_top": 0.08,          # 上余白
-        "margin_bottom": 0.28,       # 下余白（顎・Chin）
-        "margin_sides": 0.06,        # 左右余白
-        "corner_radius": 0.02,       # 外枠角丸
-        "inner_radius": 0.005,       # 内窓角丸
+    # 1. instax mini (チェキ) 縦長
+    # 写真窓: 46mm × 62mm (比率約 0.7419 ≈ 3:4) / 外枠: 54mm × 86mm (クレカ比率 1:1.593)
+    "Portrait (Vertical)": {
+        "aspect_ratio": 46.0 / 62.0, # 0.741935...
+        "margin_top": 0.130,         # 上余白 (実測 6.0mm / 46.0mm)
+        "margin_bottom": 0.391,      # 下余白・顎 (実測 18.0mm / 46.0mm)
+        "margin_sides": 0.087,       # 左右余白 (実測 4.0mm / 46.0mm)
+        "corner_radius": 0.035,      # 外枠角丸
+        "inner_radius": 0.008,       # 内窓ダイカット角丸
     },
-    "Mini Vertical (3:4)": {
-        "aspect_ratio": 0.75,        # 3:4 縦長 (instax mini)
-        "margin_top": 0.09,
-        "margin_bottom": 0.32,
-        "margin_sides": 0.065,
-        "corner_radius": 0.03,
-        "inner_radius": 0.008,
-    },
-    "Wide (4:3)": {
-        "aspect_ratio": 1.3333,      # 4:3 横長 (instax WIDE / Spectra)
-        "margin_top": 0.08,
-        "margin_bottom": 0.25,
-        "margin_sides": 0.06,
-        "corner_radius": 0.02,
+    # 2. Polaroid 600 / SX-70 正方形
+    # 写真窓: 79mm × 79mm (1:1) / 外枠: 88.5mm × 107.5mm (1:1.215)
+    "Square (Polaroid)": {
+        "aspect_ratio": 1.0,         # 1:1 正方形
+        "margin_top": 0.063,         # 上余白 (実測 5.0mm / 79.0mm)
+        "margin_bottom": 0.297,      # 下余白・顎 (実測 23.5mm / 79.0mm)
+        "margin_sides": 0.060,       # 左右余白 (実測 4.75mm / 79.0mm)
+        "corner_radius": 0.020,
         "inner_radius": 0.005,
     },
+    # 3. instax WIDE 横長
+    # 写真窓: 99mm × 62mm (比率約 1.5968 ≈ 16:10) / 外枠: 108mm × 86mm (1.256:1)
+    "Landscape (Wide)": {
+        "aspect_ratio": 99.0 / 62.0, # 1.596774...
+        "margin_top": 0.081,         # 上余白 (実測 5.0mm / 62.0mm)
+        "margin_bottom": 0.306,      # 下余白・顎 (実測 19.0mm / 62.0mm)
+        "margin_sides": 0.073,       # 左右余白 (実測 4.5mm / 62.0mm)
+        "corner_radius": 0.020,
+        "inner_radius": 0.005,
+    },
+    # 4. 元画像比率維持 (Smart Margin)
     "Keep Aspect": {
-        "aspect_ratio": None,        # 元画像比率を維持 (Smart Margin)
-        "margin_top": 0.08,
-        "margin_bottom": 0.28,
-        "margin_sides": 0.06,
-        "corner_radius": 0.02,
+        "aspect_ratio": None,
+        "margin_top": 0.090,
+        "margin_bottom": 0.350,
+        "margin_sides": 0.070,
+        "corner_radius": 0.025,
+        "inner_radius": 0.006,
+    },
+    # 後方互換用エイリアス
+    "Mini Vertical (3:4)": {
+        "aspect_ratio": 46.0 / 62.0,
+        "margin_top": 0.130,
+        "margin_bottom": 0.391,
+        "margin_sides": 0.087,
+        "corner_radius": 0.035,
+        "inner_radius": 0.008,
+    },
+    "Square (1:1)": {
+        "aspect_ratio": 1.0,
+        "margin_top": 0.063,
+        "margin_bottom": 0.297,
+        "margin_sides": 0.060,
+        "corner_radius": 0.020,
+        "inner_radius": 0.005,
+    },
+    "Wide (4:3)": {
+        "aspect_ratio": 99.0 / 62.0,
+        "margin_top": 0.081,
+        "margin_bottom": 0.306,
+        "margin_sides": 0.073,
+        "corner_radius": 0.020,
         "inner_radius": 0.005,
     },
     "Keep Original": {
-        "aspect_ratio": None,        # 互換用エイリアス
-        "margin_top": 0.08,
-        "margin_bottom": 0.28,
-        "margin_sides": 0.06,
-        "corner_radius": 0.02,
-        "inner_radius": 0.005,
+        "aspect_ratio": None,
+        "margin_top": 0.090,
+        "margin_bottom": 0.350,
+        "margin_sides": 0.070,
+        "corner_radius": 0.025,
+        "inner_radius": 0.006,
     },
     "Keep Aspect (Original)": {
-        "aspect_ratio": None,        # 互換用エイリアス
-        "margin_top": 0.08,
-        "margin_bottom": 0.28,
-        "margin_sides": 0.06,
-        "corner_radius": 0.02,
-        "inner_radius": 0.005,
+        "aspect_ratio": None,
+        "margin_top": 0.090,
+        "margin_bottom": 0.350,
+        "margin_sides": 0.070,
+        "corner_radius": 0.025,
+        "inner_radius": 0.006,
     },
 }
 
-FRAME_ASPECTS = [
+# 互換用フレームアスペクト一覧
+FRAME_ASPECTS = FRAME_FORMATS + [
+    "Keep Aspect",
     "Square (1:1)",
     "Mini Vertical (3:4)",
     "Wide (4:3)",
-    "Keep Aspect",
 ]
 
 # クロップ位置アンカー定義 (9方向)
@@ -82,6 +130,97 @@ CROP_POSITIONS = [
     "Bottom-Left",
     "Bottom-Right",
 ]
+
+# 独立フィルム現像トーンプロファイル (アプローチ1への即時移行を担保)
+FILM_TONES: Dict[str, Dict[str, Any]] = {
+    "Auto (構図連動)": {},
+    "Modern Clear (instax風ハイキー)": {
+        "black_lift": (0.16, 0.12, 0.20),     # マゼンタ寄りのクリアな黒浮き
+        "highlight_tint": (1.00, 0.94, 0.97), # 明るい人肌ハイキー
+        "saturation": 1.15,
+        "contrast": 1.10,
+        "vignette": 0.42,
+        "grain": 1.8,
+        "softness": 0.45,
+        "chroma_aberration": 1.8,
+        "roller_unevenness": 0.04,
+    },
+    "70s Warm Vintage (SX-70風濃厚暖色)": {
+        "black_lift": (0.22, 0.17, 0.26),     # クラシックな濃厚青紫黒浮き
+        "highlight_tint": (1.00, 0.88, 0.72), # 濃厚な夕暮れクリームハイライト
+        "saturation": 0.82,
+        "contrast": 1.22,
+        "vignette": 0.68,                     # 深い周辺減光
+        "grain": 3.0,
+        "softness": 0.75,
+        "chroma_aberration": 3.0,
+        "roller_unevenness": 0.08,
+    },
+    "90s Cool Snap (600風青緑スナップ)": {
+        "black_lift": (0.15, 0.22, 0.25),     # 90年代ポラ特有の青緑黒浮き
+        "highlight_tint": (0.94, 0.98, 0.88),
+        "saturation": 0.88,
+        "contrast": 1.16,
+        "vignette": 0.55,
+        "grain": 2.4,
+        "softness": 0.60,
+        "chroma_aberration": 2.4,
+        "roller_unevenness": 0.06,
+    },
+    "Archival Sepia (几帳面な記録・セピア)": {
+        "black_lift": (0.26, 0.22, 0.15),     # 濃厚なセピア・アンバー黒浮き
+        "highlight_tint": (0.92, 0.86, 0.72),
+        "saturation": 0.60,
+        "contrast": 1.28,
+        "vignette": 0.65,
+        "grain": 3.8,
+        "softness": 0.65,
+        "chroma_aberration": 2.6,
+        "roller_unevenness": 0.10,
+    },
+    "Cinematic Noir (クール退色シネマ)": {
+        "black_lift": (0.08, 0.14, 0.25),     # クールダーク
+        "highlight_tint": (0.84, 0.90, 1.00), # 青白いシネマティックハイライト
+        "saturation": 0.68,
+        "contrast": 1.40,
+        "vignette": 0.78,                     # 強烈なトンネル減光
+        "grain": 2.8,
+        "softness": 0.75,
+        "chroma_aberration": 3.2,
+        "roller_unevenness": 0.08,
+    },
+    "Bypass (色調変更なし)": {
+        "black_lift": (0.0, 0.0, 0.0),
+        "highlight_tint": (1.0, 1.0, 1.0),
+        "saturation": 1.0,
+        "contrast": 1.0,
+        "vignette": 0.0,
+        "grain": 0.0,
+        "softness": 0.0,
+        "chroma_aberration": 0.0,
+        "roller_unevenness": 0.0,
+    },
+}
+
+# 構図連動デフォルトトーン（アプローチ2: Smart Default）
+DEFAULT_FORMAT_TONES: Dict[str, str] = {
+    "Portrait (Vertical)": "Modern Clear (instax風ハイキー)",
+    "Square (Polaroid)": "70s Warm Vintage (SX-70風濃厚暖色)",
+    "Landscape (Wide)": "90s Cool Snap (600風青緑スナップ)",
+    # 互換用
+    "Mini Vertical (3:4)": "Modern Clear (instax風ハイキー)",
+    "Square (1:1)": "70s Warm Vintage (SX-70風濃厚暖色)",
+    "Wide (4:3)": "90s Cool Snap (600風青緑スナップ)",
+    "Keep Aspect": "Modern Clear (instax風ハイキー)",
+}
+
+# 構図連動デフォルト用紙
+DEFAULT_FORMAT_PAPERS: Dict[str, str] = {
+    "Portrait (Vertical)": "Pure White",
+    "Square (Polaroid)": "Warm Ivory",
+    "Landscape (Wide)": "Pure White",
+    "Keep Aspect": "Pure White",
+}
 
 # 紙面カラー・質感定義
 PAPER_TONES: Dict[str, Dict[str, Any]] = {
@@ -192,125 +331,91 @@ LAYOUT_MODES = [
     "Date Only (Bottom Right)",
 ]
 
-# 5大スタイルプリセット
+# 後方互換用 5大スタイルプリセット定義
 STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
     "Custom": {},
     "Classic 70s Square (SX-70)": {
-        "frame_aspect": "Square (1:1)",
+        "frame_format": "Square (Polaroid)",
+        "frame_aspect": "Square (Polaroid)",
         "paper_tone": "Warm Ivory",
         "emulation_strength": 75,
         "handwriting_style": "Traveler Marker (無造作な油性マジック)",
         "ink_color": "Marker Black",
         "layout_mode": "Center Caption + Right Date",
-        "tone_profile": {
-            "black_lift": (0.22, 0.17, 0.26),     # クラシックな濃厚青紫黒浮き
-            "highlight_tint": (1.00, 0.88, 0.72), # 濃厚な夕暮れクリームハイライト
-            "saturation": 0.82,
-            "contrast": 1.22,
-            "vignette": 0.68,                     # 深い周辺減光
-            "grain": 3.0,
-            "softness": 0.75,                     # プラスチックレンズの明確な柔らかさ
-            "chroma_aberration": 3.0,             # 存在感のある周辺色収差 (px)
-            "roller_unevenness": 0.08,            # ローラー薬液展開ムラ
-        },
+        "tone_profile": FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"],
     },
     "Nostalgic 90s Snap (600)": {
-        "frame_aspect": "Square (1:1)",
+        "frame_format": "Square (Polaroid)",
+        "frame_aspect": "Square (Polaroid)",
         "paper_tone": "Pure White",
         "emulation_strength": 65,
         "handwriting_style": "Diary Pen (丁寧な日常ボールペン)",
         "ink_color": "Ballpoint Blue",
         "layout_mode": "Center Caption + Right Date",
-        "tone_profile": {
-            "black_lift": (0.15, 0.22, 0.25),     # 90年代ポラ特有の青緑黒浮き
-            "highlight_tint": (0.94, 0.98, 0.88),
-            "saturation": 0.88,
-            "contrast": 1.16,
-            "vignette": 0.55,
-            "grain": 2.4,
-            "softness": 0.60,
-            "chroma_aberration": 2.4,
-            "roller_unevenness": 0.06,
-        },
+        "tone_profile": FILM_TONES["90s Cool Snap (600風青緑スナップ)"],
     },
     "Heisei Cheki Mini (Pop)": {
-        "frame_aspect": "Mini Vertical (3:4)",
+        "frame_format": "Portrait (Vertical)",
+        "frame_aspect": "Portrait (Vertical)",
         "paper_tone": "Pure White",
         "emulation_strength": 55,
         "handwriting_style": "Heisei Pop (放課後・チェキ丸文字)",
         "ink_color": "Posca Pink",
         "layout_mode": "Left Stacked (Caption & Date)",
-        "tone_profile": {
-            "black_lift": (0.18, 0.12, 0.22),     # マゼンタ黒浮き
-            "highlight_tint": (1.00, 0.92, 0.96), # 明るいハイキー
-            "saturation": 1.18,
-            "contrast": 1.08,
-            "vignette": 0.40,
-            "grain": 1.8,
-            "softness": 0.50,
-            "chroma_aberration": 1.8,
-            "roller_unevenness": 0.04,
-        },
+        "tone_profile": FILM_TONES["Modern Clear (instax風ハイキー)"],
     },
     "Archival Field Note (Doc)": {
-        "frame_aspect": "Wide (4:3)",
+        "frame_format": "Landscape (Wide)",
+        "frame_aspect": "Landscape (Wide)",
         "paper_tone": "Aged Vintage",
         "emulation_strength": 70,
         "handwriting_style": "Archivist Note (几帳面な記録・万年筆)",
         "ink_color": "Stamp Navy",
         "layout_mode": "Left Stacked (Caption & Date)",
-        "tone_profile": {
-            "black_lift": (0.26, 0.22, 0.15),     # 濃厚なセピア・アンバー黒浮き
-            "highlight_tint": (0.92, 0.86, 0.72),
-            "saturation": 0.60,                   # 退色した彩度
-            "contrast": 1.28,
-            "vignette": 0.65,
-            "grain": 3.8,                         # 粗い銀塩粒子
-            "softness": 0.65,
-            "chroma_aberration": 2.6,
-            "roller_unevenness": 0.10,
-        },
+        "tone_profile": FILM_TONES["Archival Sepia (几帳面な記録・セピア)"],
     },
     "Midnight Dark Frame (Noir)": {
-        "frame_aspect": "Square (1:1)",
+        "frame_format": "Square (Polaroid)",
+        "frame_aspect": "Square (Polaroid)",
         "paper_tone": "Matte Black",
         "emulation_strength": 80,
         "handwriting_style": "Cinema Monologue (繊細な独白スクリプト)",
         "ink_color": "Metallic Silver",
         "layout_mode": "Center Caption + Right Date",
-        "tone_profile": {
-            "black_lift": (0.08, 0.14, 0.25),     # クールダーク
-            "highlight_tint": (0.84, 0.90, 1.00), # 青白いシネマティックハイライト
-            "saturation": 0.68,
-            "contrast": 1.40,
-            "vignette": 0.78,                     # 強烈なトンネル減光
-            "grain": 2.8,
-            "softness": 0.75,
-            "chroma_aberration": 3.2,
-            "roller_unevenness": 0.08,
-        },
+        "tone_profile": FILM_TONES["Cinematic Noir (クール退色シネマ)"],
     },
 }
 
 
 @dataclass
 class InstantFrameConfig:
-    style_preset: str = "Classic 70s Square (SX-70)"
-    frame_aspect: str = "Square (1:1)"
-    paper_tone: str = "Warm Ivory"
-    emulation_strength: int = 65  # 0 to 100 (現像エミュレーション)
-    paper_texture: int = 70       # 0 to 100 (印画紙物理スキャン質感・経年劣化)
+    # Level 1: 構図選択
+    frame_format: Optional[str] = None
+    # Level 2: アスペクト適合
+    fit_mode: str = "Crop to Window"
+    # Level 3: 現像エミュレーション
+    emulation_strength: int = 65  # 0 to 100
+    # Level 4: 印画紙マテリアル
+    paper_tone: Optional[str] = None
+    paper_texture: int = 70       # 0 to 100
+    # Level 5: 手書きタイポグラフィ
     caption_text: str = ""
     date_string: str = "'98 12 24"
-    handwriting_style: str = "Traveler Marker (無造作な油性マジック)"
-    ink_color: str = "Marker Black"
+    handwriting_style: Optional[str] = None
+    ink_color: Optional[str] = None
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
-    crop_position: str = "Center" # 9方向アンカー ("Center", "Top", "Top-Right", etc.)
-    crop_zoom: float = 1.0        # クロップズーム倍率 (1.0〜3.0)
-    pan_x: float = 0.0            # 水平微調整 (-1.0〜1.0)
-    pan_y: float = 0.0            # 垂直微調整 (-1.0〜1.0)
+    # クロップ微調整
+    crop_position: str = "Center"
+    crop_zoom: float = 1.0
+    pan_x: float = 0.0
+    pan_y: float = 0.0
     seed: int = 0
+    # 将来のアプローチ1移行用 ＆ 構図連動トーン
+    film_tone: str = "Auto (構図連動)"
+    # 後方互換用フィールド
+    style_preset: Optional[str] = None
+    frame_aspect: Optional[str] = None
 
 
 def resolve_date_string(date_string: str, seed: int = 0) -> str:

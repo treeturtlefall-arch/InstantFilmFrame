@@ -19,6 +19,9 @@ try:
         FONT_NORM_FACTORS,
         INK_PHYSICS,
         STYLE_PRESETS,
+        FILM_TONES,
+        DEFAULT_FORMAT_TONES,
+        DEFAULT_FORMAT_PAPERS,
         FONTS_DIR,
         resolve_date_string,
     )
@@ -32,6 +35,9 @@ except (ImportError, ValueError):
         FONT_NORM_FACTORS,
         INK_PHYSICS,
         STYLE_PRESETS,
+        FILM_TONES,
+        DEFAULT_FORMAT_TONES,
+        DEFAULT_FORMAT_PAPERS,
         FONTS_DIR,
         resolve_date_string,
     )
@@ -763,28 +769,78 @@ def render_instant_film_frame(
         card_mask: (H_out, W_out) float32 [0.0, 1.0] (外枠角丸を含むカード本体のマスク)
         rendered_text: 実際に描画されたテキスト (caption + date)
     """
+    # Level 1: 構図（Frame Format）の解決
     preset_data = STYLE_PRESETS.get(config.style_preset, {})
+    raw_format = config.frame_format or config.frame_aspect
+    if not raw_format and config.style_preset:
+        raw_format = preset_data.get("frame_format") or preset_data.get("frame_aspect")
+    if not raw_format:
+        raw_format = "Portrait (Vertical)"
 
+    # Level 2: アスペクト適合（Fit Mode）の解決
+    fit_mode = config.fit_mode or "Crop to Window"
+    if raw_format in ("Keep Aspect", "Keep Original", "Keep Aspect (Original)"):
+        fit_mode = "Keep Aspect"
+        eff_format = "Portrait (Vertical)"
+    else:
+        eff_format = raw_format
+
+    # Auto Aspect 判定: 入力画像の比率から最適な実在フィルム規格を自動選択
+    in_h, in_w, _ = img_np.shape
+    in_aspect = in_w / max(1.0, float(in_h))
+    if fit_mode == "Auto Aspect":
+        if in_aspect < 0.88:
+            eff_format = "Portrait (Vertical)"
+        elif in_aspect <= 1.15:
+            eff_format = "Square (Polaroid)"
+        else:
+            eff_format = "Landscape (Wide)"
+
+    spec = FRAME_SPECS.get(eff_format, FRAME_SPECS["Portrait (Vertical)"])
+    target_aspect = spec["aspect_ratio"] if fit_mode != "Keep Aspect" else None
+
+    # Level 3: フィルム現像トーンの解決 (アプローチ2: 構図連動 Smart Default)
     emulation_val = config.emulation_strength
     paper_texture_val = config.paper_texture
 
-    # ユーザー指定値を最優先。未指定時のみプリセットのデフォルト値を fallback として使用
-    frame_aspect = config.frame_aspect or preset_data.get("frame_aspect", "Square (1:1)")
-    paper_tone_key = config.paper_tone or preset_data.get("paper_tone", "Warm Ivory")
-    handwriting_style = config.handwriting_style or preset_data.get("handwriting_style", "Traveler Marker (無造作な油性マジック)")
-    ink_color_key = config.ink_color or preset_data.get("ink_color", "Marker Black")
-    layout_mode = config.layout_mode or preset_data.get("layout_mode", "Center Caption + Right Date")
+    tone_key = config.film_tone
+    if not tone_key or tone_key == "Auto (構図連動)":
+        tone_key = DEFAULT_FORMAT_TONES.get(eff_format, "Modern Clear (instax風ハイキー)")
 
-    spec = FRAME_SPECS.get(frame_aspect, FRAME_SPECS["Square (1:1)"])
-    tone_profile = preset_data.get("tone_profile", STYLE_PRESETS["Classic 70s Square (SX-70)"]["tone_profile"])
-    paper_tone = PAPER_TONES.get(paper_tone_key, PAPER_TONES["Warm Ivory"])
-    ink_rgb = INK_COLORS.get(ink_color_key, (28, 30, 34))
-    ink_profile = INK_PHYSICS.get(ink_color_key, INK_PHYSICS["Marker Black"])
+    if config.style_preset and config.style_preset != "Custom" and "tone_profile" in preset_data:
+        tone_profile = preset_data["tone_profile"]
+    else:
+        tone_profile = FILM_TONES.get(tone_key, FILM_TONES["Modern Clear (instax風ハイキー)"])
+
+    # Level 4: 印画紙マテリアルの解決
+    paper_tone_key = config.paper_tone
+    if not paper_tone_key and config.style_preset:
+        paper_tone_key = preset_data.get("paper_tone")
+    if not paper_tone_key:
+        paper_tone_key = DEFAULT_FORMAT_PAPERS.get(eff_format, "Pure White")
+    paper_tone = PAPER_TONES.get(paper_tone_key, PAPER_TONES["Pure White"])
+
+    # Level 5: 手書きタイポグラフィ ＆ インクの解決
+    handwriting_style = config.handwriting_style
+    if not handwriting_style and config.style_preset:
+        handwriting_style = preset_data.get("handwriting_style")
+    if not handwriting_style:
+        handwriting_style = "Diary Pen (丁寧な日常ボールペン)"
+
+    ink_color_key = config.ink_color
+    if not ink_color_key and config.style_preset:
+        ink_color_key = preset_data.get("ink_color")
+    if not ink_color_key:
+        ink_color_key = "Ballpoint Blue"
+
+    layout_mode = config.layout_mode or preset_data.get("layout_mode", "Center Caption + Right Date")
+    ink_rgb = INK_COLORS.get(ink_color_key, (32, 64, 150))
+    ink_profile = INK_PHYSICS.get(ink_color_key, INK_PHYSICS["Ballpoint Blue"])
 
     # Stage 1: 窓トリミング & アスペクト適合
     cropped_np = _crop_and_fit_window(
         img_np,
-        spec["aspect_ratio"],
+        target_aspect,
         crop_position=config.crop_position,
         crop_zoom=config.crop_zoom,
         pan_x=config.pan_x,
@@ -800,6 +856,11 @@ def render_instant_film_frame(
     s_ref = min(win_w, win_h)
     m_top = max(12, int(round(s_ref * spec["margin_top"])))
     m_bottom_raw = max(36, int(round(s_ref * spec["margin_bottom"])))
+
+    # シミュラークル保護: Keep Aspect 時に縦長画像であってもアゴの存在感を保つ
+    if fit_mode == "Keep Aspect" and win_h > win_w:
+        m_bottom_raw = max(m_bottom_raw, int(round(win_h * 0.18)))
+
     m_side_raw = max(10, int(round(s_ref * spec["margin_sides"])))
 
     # Mod-8 アライメント (VAE / 下流ノード互換性のため幅・高さを8の倍数に整列)

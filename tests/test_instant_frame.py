@@ -266,6 +266,72 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertEqual(out_img.shape[0] % 8, 0)
         self.assertEqual(out_img.shape[1] % 8, 0)
 
+    def test_frame_formats_geometry(self):
+        # 1. Portrait (Vertical) - instax mini クレカ比率
+        cfg_portrait = InstantFrameConfig(frame_format="Portrait (Vertical)", seed=42)
+        out_p, win_mask_p, _, _ = render_instant_film_frame(self.dummy_img, cfg_portrait)
+        # 外枠は縦長 (H > W)
+        self.assertGreater(out_p.shape[0], out_p.shape[1])
+        # 窓も縦長 (H_win > W_win)
+        win_rows = np.any(win_mask_p > 0.5, axis=1)
+        win_cols = np.any(win_mask_p > 0.5, axis=0)
+        win_h = np.sum(win_rows)
+        win_w = np.sum(win_cols)
+        self.assertGreater(win_h, win_w)
+
+        # 2. Square (Polaroid) - SX-70 / 600 正方形窓
+        cfg_square = InstantFrameConfig(frame_format="Square (Polaroid)", seed=42)
+        out_s, win_mask_s, _, _ = render_instant_film_frame(self.dummy_img, cfg_square)
+        win_rows_s = np.any(win_mask_s > 0.5, axis=1)
+        win_cols_s = np.any(win_mask_s > 0.5, axis=0)
+        self.assertEqual(np.sum(win_rows_s), np.sum(win_cols_s))
+
+        # 3. Landscape (Wide) - instax WIDE 横長
+        cfg_wide = InstantFrameConfig(frame_format="Landscape (Wide)", seed=42)
+        out_w, win_mask_w, _, _ = render_instant_film_frame(self.dummy_img, cfg_wide)
+        self.assertGreater(out_w.shape[1], out_w.shape[0])
+
+    def test_fit_modes(self):
+        # 縦長画像 (2:3 比率 100x150)
+        tall_img = np.full((150, 100, 3), 0.6, dtype=np.float32)
+
+        # 1. Crop to Window: Square (Polaroid) を選べば正方形窓に切り抜かれる
+        cfg_crop = InstantFrameConfig(frame_format="Square (Polaroid)", fit_mode="Crop to Window", seed=42)
+        _, win_mask_crop, _, _ = render_instant_film_frame(tall_img, cfg_crop)
+        win_h = np.sum(np.any(win_mask_crop > 0.5, axis=1))
+        win_w = np.sum(np.any(win_mask_crop > 0.5, axis=0))
+        self.assertEqual(win_h, win_w)
+
+        # 2. Auto Aspect: 縦長画像なら Portrait (Vertical) が自動選択される
+        cfg_auto = InstantFrameConfig(fit_mode="Auto Aspect", seed=42)
+        out_auto, win_mask_auto, _, _ = render_instant_film_frame(tall_img, cfg_auto)
+        win_h_auto = np.sum(np.any(win_mask_auto > 0.5, axis=1))
+        win_w_auto = np.sum(np.any(win_mask_auto > 0.5, axis=0))
+        self.assertGreater(win_h_auto, win_w_auto)
+
+        # 3. Keep Aspect: 元画像の比率 (100:150 = 2:3) が写真窓で完全維持される
+        cfg_keep = InstantFrameConfig(fit_mode="Keep Aspect", seed=42)
+        _, win_mask_keep, _, _ = render_instant_film_frame(tall_img, cfg_keep)
+        win_h_keep = np.sum(np.any(win_mask_keep > 0.5, axis=1))
+        win_w_keep = np.sum(np.any(win_mask_keep > 0.5, axis=0))
+        self.assertAlmostEqual(win_w_keep / float(win_h_keep), 100.0 / 150.0, places=1)
+
+    def test_tone_approach_compatibility(self):
+        # アプローチ2 (Smart Default) と アプローチ1 (明示的トーン選択) の動作検証
+        cfg_auto_portrait = InstantFrameConfig(frame_format="Portrait (Vertical)", film_tone="Auto (構図連動)", seed=42)
+        out_p, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto_portrait)
+
+        cfg_explicit_noir = InstantFrameConfig(
+            frame_format="Portrait (Vertical)",
+            film_tone="Cinematic Noir (クール退色シネマ)",
+            seed=42,
+        )
+        out_noir, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_explicit_noir)
+
+        # 異なるトーンが適用されていること
+        diff = np.abs(out_p - out_noir)
+        self.assertGreater(float(np.max(diff)), 0.05)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,28 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.6.0] - 2026-11-05
+### Added
+- **構図ファースト設計への抜本的再構築（上流から下流へのパラメータ思考フロー）**:
+  - 最上段で手元の画像構図に合わせた「適した構図（`frame_format`）」を選択し、次に「アスペクト適合（`fit_mode`）」、次に「現像エミュレーション（0〜100）」、「印画紙質感」、「手書き文字」へと流れる明快な5層構造を採用。
+  - **`frame_format` (3大構図)**:
+    - **`Portrait (Vertical)`** 【デフォルト・AIポートレート最大公約数】: FUJIFILM instax mini 実寸準拠（窓 46×62mm ≈ 3:4 / 外枠 54×86mm クレカ比率）。SDXL/Fluxの縦長ポートレート（3:4, 2:3）がほぼノークロップで美しく収まる。
+    - **`Square (Polaroid)`** 【王道クラシック】: Polaroid 600/SX-70 実寸準拠（窓 79×79mm 1:1 / 外枠 88.5×107.5mm）。
+    - **`Landscape (Wide)`** 【横長ワイド】: instax WIDE 実寸準拠（窓 99×62mm ≈ 16:10 / 外枠 108×86mm）。
+  - **`fit_mode` (3大適合方式)**:
+    - **`Crop to Window`**: 選択した構図の窓いっぱいに切り抜き（9方向アンカー・ズーム対応）。
+    - **`Auto Aspect`**: 入力画像の縦横比から Portrait / Square / Landscape を自動判別して最適フレームを適用。
+    - **`Keep Aspect`**: 元画像比率を100%維持しつつ、縦長画像でもアゴの存在感を保つ「シミュラークル保護」付きスマートマージンを適用。
+- **実在フィルム物理寸法の精密再現（リアリティ）＆ シミュラークル（記号性）の担保**:
+  - 窓に対する左右・上部・下部（アゴ）のマージン比率をミリ単位の実測データに基づいて再計算（instax mini: 左右8.7%, 上13.0%, 下39.1% / SX-70: 左右6.0%, 上6.3%, 下29.7% / instax WIDE: 左右7.3%, 上8.1%, 下30.6%）。
+- **スマートトーン連動（アプローチ2採用 ＆ アプローチ1への拡張性保持）**:
+  - 構図を選ぶだけで最適なフィルム現像トーン（Portrait: Modern Clear / Square: 70s Warm Vintage / Landscape: 90s Cool Snap）が内部で自動連動。ユーザーは `emulation_strength`（0〜100）スライダーを動かすだけで直感的に現像可能。
+  - 内部では `FILM_TONES` を構図から独立した辞書として保持し、将来的にUI上で明示的に選択する方式（アプローチ1）への切り替え余地を確保。
+- **網羅的テストスイートの拡充**:
+  - 構図幾何学テスト（`test_frame_formats_geometry`）、適合モードテスト（`test_fit_modes`）、トーン互換テスト（`test_tone_approach_compatibility`）、ノード層新旧シグネチャテスト（`test_backward_compatibility_node`）を追加し、計22テスト全通過を確認。
+- **ドキュメント・ワークフローの刷新**:
+  - `SPEC.md`, `AGENTS.md`, `workflows/instant_film_frame_workflow.json`, `web/js/instant_film_frame.js` を全面改定。
+
 ## [0.5.0] - 2026-11-05
 ### Added
 - **構図自由度を最大化する「9方向クロップアンカー」＆「ズーム拡大スライダー」**:

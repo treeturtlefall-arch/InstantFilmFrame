@@ -24,7 +24,25 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.node = InstantFilmFrame()
 
     def test_single_image_batch(self):
-        # 1枚のバッチ [1, 128, 128, 3]
+        # 1枚のバッチ [1, 128, 128, 3] (新パラメータシグネチャ)
+        tensor_in = torch.full((1, 128, 128, 3), 0.5, dtype=torch.float32)
+        out_img, win_mask, card_mask, out_text = self.node.apply_frame(
+            image=tensor_in,
+            frame_format="Portrait (Vertical)",
+            fit_mode="Crop to Window",
+            emulation_strength=60,
+            paper_tone="Pure White",
+            caption_text="New Signature Test",
+        )
+        self.assertEqual(out_img.shape[0], 1)
+        self.assertEqual(win_mask.shape[0], 1)
+        self.assertEqual(card_mask.shape[0], 1)
+        self.assertEqual(out_img.shape[1] % 8, 0)
+        self.assertEqual(out_img.shape[2] % 8, 0)
+        self.assertIn("New Signature Test", out_text)
+
+    def test_backward_compatibility_node(self):
+        # 旧シグネチャ (style_preset, frame_aspect) による後方互換呼び出しテスト
         tensor_in = torch.full((1, 128, 128, 3), 0.5, dtype=torch.float32)
         out_img, win_mask, card_mask, out_text = self.node.apply_frame(
             image=tensor_in,
@@ -32,14 +50,10 @@ class TestInstantFilmFrameNode(unittest.TestCase):
             frame_aspect="Square (1:1)",
             paper_tone="Warm Ivory",
             emulation_strength=50,
-            caption_text="Single Test",
+            caption_text="Legacy Test",
         )
         self.assertEqual(out_img.shape[0], 1)
-        self.assertEqual(win_mask.shape[0], 1)
-        self.assertEqual(card_mask.shape[0], 1)
-        self.assertEqual(out_img.shape[1] % 8, 0)
-        self.assertEqual(out_img.shape[2] % 8, 0)
-        self.assertIn("Single Test", out_text)
+        self.assertIn("Legacy Test", out_text)
 
     def test_crop_position_and_zoom_node(self):
         # crop_position と crop_zoom を指定して問題なく動作すること

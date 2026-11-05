@@ -9,8 +9,11 @@ try:
     from .instant_config import (
         InstantFrameConfig,
         STYLE_PRESETS,
+        FRAME_FORMATS,
+        FIT_MODES,
         FRAME_ASPECTS,
         CROP_POSITIONS,
+        FILM_TONES,
         PAPER_TONES,
         INK_COLORS,
         HANDWRITING_STYLES,
@@ -21,8 +24,11 @@ except (ImportError, ValueError):
     from instant_config import (
         InstantFrameConfig,
         STYLE_PRESETS,
+        FRAME_FORMATS,
+        FIT_MODES,
         FRAME_ASPECTS,
         CROP_POSITIONS,
+        FILM_TONES,
         PAPER_TONES,
         INK_COLORS,
         HANDWRITING_STYLES,
@@ -42,15 +48,20 @@ class InstantFilmFrame:
         return {
             "required": {
                 "image": ("IMAGE",),
-                "style_preset": (list(STYLE_PRESETS.keys()), {"default": "Classic 70s Square (SX-70)"}),
-                "frame_aspect": (FRAME_ASPECTS, {"default": "Square (1:1)"}),
-                "paper_tone": (list(PAPER_TONES.keys()), {"default": "Warm Ivory"}),
+                # Level 1: 構図選択 (Frame Format)
+                "frame_format": (FRAME_FORMATS, {"default": "Portrait (Vertical)"}),
+                # Level 2: アスペクト適合 (Fit Mode)
+                "fit_mode": (FIT_MODES, {"default": "Crop to Window"}),
+                # Level 3: 現像エミュレーション (0-100 スライダー, 構図連動 Smart Default)
                 "emulation_strength": ("INT", {"default": 65, "min": 0, "max": 100, "step": 1, "display": "slider"}),
+                # Level 4: 印画紙マテリアル
+                "paper_tone": (list(PAPER_TONES.keys()), {"default": "Pure White"}),
                 "paper_texture": ("INT", {"default": 70, "min": 0, "max": 100, "step": 1, "display": "slider"}),
+                # Level 5: 手書きタイポグラフィ & インク
                 "caption_text": ("STRING", {"default": "", "multiline": False}),
                 "date_string": ("STRING", {"default": "'98 12 24"}),
-                "handwriting_style": (HANDWRITING_STYLES, {"default": "Traveler Marker (無造作な油性マジック)"}),
-                "ink_color": (list(INK_COLORS.keys()), {"default": "Marker Black"}),
+                "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (丁寧な日常ボールペン)"}),
+                "ink_color": (list(INK_COLORS.keys()), {"default": "Ballpoint Blue"}),
                 "layout_mode": (LAYOUT_MODES, {"default": "Center Caption + Right Date"}),
                 "font_scale": ("FLOAT", {"default": 1.0, "min": 0.5, "max": 2.0, "step": 0.05}),
             },
@@ -60,6 +71,10 @@ class InstantFilmFrame:
                 "pan_x": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
                 "pan_y": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
+                # 将来アプローチ1用 & 後方互換用スロット
+                "film_tone": (list(FILM_TONES.keys()), {"default": "Auto (構図連動)"}),
+                "style_preset": (list(STYLE_PRESETS.keys()), {"default": "Custom"}),
+                "frame_aspect": (FRAME_ASPECTS, {"default": "Portrait (Vertical)"}),
             },
         }
 
@@ -78,15 +93,15 @@ class InstantFilmFrame:
     def apply_frame(
         self,
         image: torch.Tensor,
-        style_preset: str,
-        frame_aspect: str,
-        paper_tone: str,
-        emulation_strength: int,
+        frame_format: str = "Portrait (Vertical)",
+        fit_mode: str = "Crop to Window",
+        emulation_strength: int = 65,
+        paper_tone: str = "Pure White",
         paper_texture: int = 70,
         caption_text: str = "",
         date_string: str = "'98 12 24",
-        handwriting_style: str = "Traveler Marker (無造作な油性マジック)",
-        ink_color: str = "Marker Black",
+        handwriting_style: str = "Diary Pen (丁寧な日常ボールペン)",
+        ink_color: str = "Ballpoint Blue",
         layout_mode: str = "Center Caption + Right Date",
         font_scale: float = 1.0,
         crop_position: str = "Center",
@@ -94,12 +109,16 @@ class InstantFilmFrame:
         pan_x: float = 0.0,
         pan_y: float = 0.0,
         seed: int = 0,
+        film_tone: str = "Auto (構図連動)",
+        style_preset: str = None,
+        frame_aspect: str = None,
+        **kwargs,
     ):
         config = InstantFrameConfig(
-            style_preset=style_preset,
-            frame_aspect=frame_aspect,
-            paper_tone=paper_tone,
+            frame_format=frame_format,
+            fit_mode=fit_mode,
             emulation_strength=emulation_strength,
+            paper_tone=paper_tone,
             paper_texture=paper_texture,
             caption_text=caption_text,
             date_string=date_string,
@@ -112,6 +131,9 @@ class InstantFilmFrame:
             pan_x=pan_x,
             pan_y=pan_y,
             seed=seed,
+            film_tone=film_tone,
+            style_preset=style_preset,
+            frame_aspect=frame_aspect,
         )
 
         batch_size = image.shape[0]
@@ -124,10 +146,10 @@ class InstantFilmFrame:
             img_np = image[i].detach().cpu().numpy().astype(np.float32)
             # バッチ内の各画像に固有のシード微小オフセットを与えて個体差・ランダム性を自然に演出
             cur_config = InstantFrameConfig(
-                style_preset=config.style_preset,
-                frame_aspect=config.frame_aspect,
-                paper_tone=config.paper_tone,
+                frame_format=config.frame_format,
+                fit_mode=config.fit_mode,
                 emulation_strength=config.emulation_strength,
+                paper_tone=config.paper_tone,
                 paper_texture=config.paper_texture,
                 caption_text=config.caption_text,
                 date_string=config.date_string,
@@ -135,9 +157,14 @@ class InstantFilmFrame:
                 ink_color=config.ink_color,
                 layout_mode=config.layout_mode,
                 font_scale=config.font_scale,
+                crop_position=config.crop_position,
+                crop_zoom=config.crop_zoom,
                 pan_x=config.pan_x,
                 pan_y=config.pan_y,
                 seed=config.seed + i,
+                film_tone=config.film_tone,
+                style_preset=config.style_preset,
+                frame_aspect=config.frame_aspect,
             )
             rendered_img, window_mask, card_mask, rendered_text = render_instant_film_frame(img_np, cur_config)
             out_images.append(torch.from_numpy(rendered_img))
