@@ -12,27 +12,47 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from instant_config import InstantFrameConfig, DEFAULT_FORMAT_TONES, DEFAULT_FORMAT_PAPERS
 from instant_frame import render_instant_film_frame
 
-def load_image_normalized(path, max_dim=1200):
-    im = Image.open(path).convert("RGB")
-    w, h = im.size
-    if max(w, h) > max_dim:
-        scale = max_dim / max(w, h)
-        im = im.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
-    return np.array(im, dtype=np.float32) / 255.0
+def load_image_normalized(path, max_dim=1200, fallback_aspect="portrait"):
+    if os.path.exists(path):
+        try:
+            im = Image.open(path).convert("RGB")
+            w, h = im.size
+            if max(w, h) > max_dim:
+                scale = max_dim / max(w, h)
+                im = im.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
+            return np.array(im, dtype=np.float32) / 255.0
+        except Exception:
+            pass
+    # フォールバック画像
+    if fallback_aspect == "portrait":
+        h, w = 900, 600
+        arr = np.zeros((h, w, 3), dtype=np.uint8)
+        for y in range(h):
+            for x in range(w):
+                arr[y, x, 0] = int(220 - 60 * (y / h))
+                arr[y, x, 1] = int(180 + 30 * (x / w))
+                arr[y, x, 2] = int(160 + 80 * (y / h))
+    else:
+        h, w = 540, 960
+        arr = np.zeros((h, w, 3), dtype=np.uint8)
+        for y in range(h):
+            for x in range(w):
+                arr[y, x, 0] = int(100 + 100 * (x / w))
+                arr[y, x, 1] = int(160 + 60 * (y / h))
+                arr[y, x, 2] = int(210 - 50 * (x / w))
+    return np.array(Image.fromarray(arr, mode="RGB"), dtype=np.float32) / 255.0
 
 def main():
     root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     assets_dir = os.path.join(root_dir, "assets", "demo_smart_default")
-    artifact_dir = r"C:\Users\coffe\.gemini\antigravity\brain\30a595c9-4707-4aa4-aa2a-b702d9c73144"
     os.makedirs(assets_dir, exist_ok=True)
-    os.makedirs(artifact_dir, exist_ok=True)
 
     portrait_source = r"C:\Users\coffe\Documents\ComfyUI\output\2026-10-22-193650_waiIllustriousSDXL_v170_650487736493138.png"
     landscape_source = r"C:\Users\coffe\Documents\ComfyUI\output\rec_2000s_digicam_00001_.png"
 
     print("Loading source images...")
-    img_portrait = load_image_normalized(portrait_source, max_dim=1024)
-    img_landscape = load_image_normalized(landscape_source, max_dim=1024)
+    img_portrait = load_image_normalized(portrait_source, max_dim=1024, fallback_aspect="portrait")
+    img_landscape = load_image_normalized(landscape_source, max_dim=1024, fallback_aspect="landscape")
 
     # -------------------------------------------------------------
     # デモ1: 同一ポートレート画像における3大構図の Smart Default 連動
@@ -61,8 +81,8 @@ def main():
         emulation_strength=75,
         caption_text="Sunny Afternoon Memory",
         date_string="'79 10 14",
-        handwriting_style="Traveler Marker (旅の太字油性ペン)",
-        ink_color="Permanent Black",
+        handwriting_style="Traveler Marker (無造作な油性マジック)",
+        ink_color="Marker Black",
         seed=42,
     )
     res_square, _, _, _ = render_instant_film_frame(img_portrait, cfg_square)
@@ -76,7 +96,7 @@ def main():
         emulation_strength=70,
         caption_text="Tokyo City Walk '98",
         date_string="'98 08 24",
-        handwriting_style="Girly Pop (平成女子の丸文字)",
+        handwriting_style="Heisei Pop (放課後・チェキ丸文字)",
         ink_color="Ballpoint Blue",
         seed=42,
     )
@@ -113,8 +133,8 @@ def main():
         emulation_strength=70,
         caption_text="City Twilight Drive",
         date_string="auto",
-        handwriting_style="Traveler Marker (旅の太字油性ペン)",
-        ink_color="Permanent Black",
+        handwriting_style="Traveler Marker (無造作な油性マジック)",
+        ink_color="Marker Black",
         seed=123,
     )
     res_auto, _, _, _ = render_instant_film_frame(img_landscape, cfg_auto)
@@ -170,7 +190,6 @@ def main():
 
     sheet1_path = os.path.join(assets_dir, "summary_smart_default_comparison.png")
     sheet1.save(sheet1_path)
-    sheet1.save(os.path.join(artifact_dir, "summary_smart_default_comparison.png"))
     print(f"Saved: {sheet1_path}")
 
     # シート2: emulation_strength 変化比較 (0%, 50%, 100%)
@@ -199,14 +218,7 @@ def main():
 
     sheet2_path = os.path.join(assets_dir, "summary_emulation_strength_comparison.png")
     sheet2.save(sheet2_path)
-    sheet2.save(os.path.join(artifact_dir, "summary_emulation_strength_comparison.png"))
     print(f"Saved: {sheet2_path}")
-
-    # 個別画像も artifact_dir にコピー
-    for name in ["01_smart_default_portrait.png", "02_smart_default_square.png", "03_smart_default_landscape.png", "05_auto_aspect_landscape.png"]:
-        src = os.path.join(assets_dir, name)
-        dst = os.path.join(artifact_dir, name)
-        Image.open(src).save(dst)
 
     print("All demo images successfully generated and exported!")
 

@@ -9,6 +9,7 @@ __pycache__
 .pytest_cache
 SPEC.md
 AGENTS.md
+CHANGELOG.md
 .gitignore
 .comfyignore
-assets/prototype_test.png
+assets

@@ -1,6 +1,8 @@
 """
-InstantFilmFrame - トリミング方式の比較画像生成スクリプト（修正版）
-プリセット上書きバグを回避するため style_preset="Custom" を明示
+InstantFilmFrame - トリミング・アスペクト適合方式の比較画像生成スクリプト
+1. Crop to Window (正方形 1:1 にクロップ)
+2. Auto Aspect (元画像比率から最適規格を自動判定)
+3. Keep Aspect (元比率を維持したスマート外枠)
 """
 import os
 import sys
@@ -11,75 +13,80 @@ base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if base_dir not in sys.path:
     sys.path.insert(0, base_dir)
 
-from instant_config import InstantFrameConfig, STYLE_PRESETS
+from instant_config import InstantFrameConfig
 from instant_frame import render_instant_film_frame
 
-ARTIFACT_DIR = r"C:\Users\coffe\.gemini\antigravity\brain\b8d0bd69-6a1f-4eee-b6c1-e41f130d5373"
+OUT_DIR = os.path.join(base_dir, "assets")
 INPUT_IMAGE_PATH = r"C:\Users\coffe\Documents\ComfyUI\output\2026-10-22-193650_waiIllustriousSDXL_v170_650487736493138.png"
 
-def render_mode_crop(img_np: np.ndarray) -> np.ndarray:
-    """1. Crop (Fill): 正方形 1:1 に切り抜き"""
-    cfg = InstantFrameConfig(
-        style_preset="Nostalgic 90s Snap (600)",
-        frame_aspect="Square (1:1)",
-        caption_text="1. Crop (Fill) - 切り抜き",
-        date_string="'98 08 15",
-        seed=42,
-    )
-    rendered_img, _, _, _ = render_instant_film_frame(img_np, cfg)
-    return rendered_img
 
-def render_mode_keep_aspect(img_np: np.ndarray) -> np.ndarray:
-    """3. Keep Aspect: プリセット(90s Snap)のまま元比率 2:3 を維持"""
-    cfg = InstantFrameConfig(
-        style_preset="Nostalgic 90s Snap (600)",
-        frame_aspect="Keep Aspect",
-        caption_text="3. Keep Aspect - 比率維持",
-        date_string="'98 08 15",
-        seed=42,
-    )
-    rendered_img, _, _, _ = render_instant_film_frame(img_np, cfg)
-    return rendered_img
+def load_or_create_input_image(max_side: int = 1024) -> Image.Image:
+    if os.path.exists(INPUT_IMAGE_PATH):
+        try:
+            pil_in = Image.open(INPUT_IMAGE_PATH).convert("RGB")
+            if max(pil_in.size) > max_side:
+                scale = max_side / max(pil_in.size)
+                new_size = (int(round(pil_in.width * scale)), int(round(pil_in.height * scale)))
+                pil_in = pil_in.resize(new_size, Image.Resampling.LANCZOS)
+            return pil_in
+        except Exception:
+            pass
 
-def create_comparison_sheet():
-    os.makedirs(ARTIFACT_DIR, exist_ok=True)
-    print(f"Loading input: {INPUT_IMAGE_PATH}")
-    pil_in = Image.open(INPUT_IMAGE_PATH).convert("RGB")
-    max_side = 1024
-    if max(pil_in.size) > max_side:
-        scale = max_side / max(pil_in.size)
-        new_size = (int(round(pil_in.width * scale)), int(round(pil_in.height * scale)))
-        pil_in = pil_in.resize(new_size, Image.Resampling.LANCZOS)
+    # フォールバック: 縦長 2:3 のテスト用グラデーション画像
+    h, w = 900, 600
+    arr = np.zeros((h, w, 3), dtype=np.uint8)
+    for y in range(h):
+        for x in range(w):
+            arr[y, x, 0] = int(220 - 60 * (y / h))
+            arr[y, x, 1] = int(180 + 30 * (x / w))
+            arr[y, x, 2] = int(160 + 80 * (y / h))
+    return Image.fromarray(arr, mode="RGB")
 
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    pil_in = load_or_create_input_image()
     img_np = np.array(pil_in, dtype=np.float32) / 255.0
 
-    print("Rendering 1: Crop (Fill)...")
-    pil_crop = Image.fromarray((render_mode_crop(img_np) * 255.0).astype(np.uint8))
+    print("Rendering 1: Crop to Window (Square)...")
+    cfg_crop = InstantFrameConfig(
+        frame_format="Square (Polaroid)",
+        fit_mode="Crop to Window",
+        caption_text="1. Crop to Window (正方形切り抜き)",
+        date_string="'98 08 15",
+        seed=42,
+    )
+    res_crop, _, _, _ = render_instant_film_frame(img_np, cfg_crop)
+    pil_crop = Image.fromarray((res_crop * 255.0).astype(np.uint8))
 
-    print("Rendering 2: Fit (Black Pad)...")
-    pil_fit = Image.fromarray((render_mode_fit(img_np) * 255.0).astype(np.uint8))
+    print("Rendering 2: Auto Aspect (Portrait mini)...")
+    cfg_auto = InstantFrameConfig(
+        fit_mode="Auto Aspect",
+        caption_text="2. Auto Aspect (自動判定・チェキ枠)",
+        date_string="'98 08 15",
+        seed=42,
+    )
+    res_auto, _, _, _ = render_instant_film_frame(img_np, cfg_auto)
+    pil_auto = Image.fromarray((res_auto * 255.0).astype(np.uint8))
 
-    print("Rendering 2b: Fit (White Pad)...")
-    pil_fit_white = Image.fromarray((render_mode_fit_white(img_np) * 255.0).astype(np.uint8))
+    print("Rendering 3: Keep Aspect (Original Ratio)...")
+    cfg_keep = InstantFrameConfig(
+        frame_format="Portrait (Vertical)",
+        fit_mode="Keep Aspect",
+        caption_text="3. Keep Aspect (原画比率100%維持)",
+        date_string="'98 08 15",
+        seed=42,
+    )
+    res_keep, _, _, _ = render_instant_film_frame(img_np, cfg_keep)
+    pil_keep = Image.fromarray((res_keep * 255.0).astype(np.uint8))
 
-    print("Rendering 3: Keep Aspect (Smart Margin)...")
-    pil_keep = Image.fromarray((render_mode_keep_aspect(img_np) * 255.0).astype(np.uint8))
-
-    # 各画像を個別保存
-    pil_crop.save(os.path.join(ARTIFACT_DIR, "framing_mode_crop.png"))
-    pil_fit.save(os.path.join(ARTIFACT_DIR, "framing_mode_fit_black.png"))
-    pil_fit_white.save(os.path.join(ARTIFACT_DIR, "framing_mode_fit_white.png"))
-    pil_keep.save(os.path.join(ARTIFACT_DIR, "framing_mode_keep.png"))
-
-    # 横並び比較シート作成（高さを揃える）
-    target_h = 700
-    images = [pil_in, pil_crop, pil_fit, pil_fit_white, pil_keep]
+    target_h = 650
+    images = [pil_in, pil_crop, pil_auto, pil_keep]
     labels = [
         "元画像 (2:3 縦長)",
-        "1. Crop (Fill: 正方形)",
-        "2a. Fit (Black Pad)",
-        "2b. Fit (White Pad)",
-        "3. Keep Aspect (縦長枠)"
+        "1. Crop to Window (Square)",
+        "2. Auto Aspect (Mini)",
+        "3. Keep Aspect (原画維持)",
     ]
 
     resized_imgs = []
@@ -89,7 +96,7 @@ def create_comparison_sheet():
         resized_imgs.append(im.resize((new_w, target_h), Image.Resampling.LANCZOS))
 
     gap = 20
-    pad_top = 60
+    pad_top = 50
     pad_bottom = 30
     total_w = sum(im.width for im in resized_imgs) + gap * (len(resized_imgs) + 1)
     total_h = target_h + pad_top + pad_bottom
@@ -98,21 +105,21 @@ def create_comparison_sheet():
     draw = ImageDraw.Draw(sheet)
 
     try:
-        # 日本語フォントを探す
         font_path = os.path.join(base_dir, "fonts", "ZenKurenaido-Regular.ttf")
-        font = ImageFont.truetype(font_path, 20)
+        font = ImageFont.truetype(font_path, 18)
     except Exception:
         font = ImageFont.load_default()
 
     curr_x = gap
     for im, label in zip(resized_imgs, labels):
         sheet.paste(im, (curr_x, pad_top))
-        draw.text((curr_x + 8, 18), label, fill=(240, 242, 245), font=font)
+        draw.text((curr_x + 6, 16), label, fill=(240, 242, 245), font=font)
         curr_x += im.width + gap
 
-    sheet_path = os.path.join(ARTIFACT_DIR, "framing_modes_comparison.png")
-    sheet.save(sheet_path)
+    sheet_path = os.path.join(OUT_DIR, "compare_framing_modes.png")
+    sheet.save(sheet_path, quality=95)
     print(f"Saved comparison sheet to {sheet_path}")
 
+
 if __name__ == "__main__":
-    create_comparison_sheet()
+    main()

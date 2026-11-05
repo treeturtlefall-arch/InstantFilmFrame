@@ -6,36 +6,6 @@ const log = (...args) => {
 };
 
 /**
- * 構図連動の推奨デフォルト設定 (Frame Format Defaults)
- */
-const FORMAT_RECOMMENDED_SETTINGS = {
-    "Portrait (Vertical)": {
-        "paper_tone": "Pure White",
-        "emulation_strength": 65,
-        "paper_texture": 70,
-        "handwriting_style": "Diary Pen (丁寧な日常ボールペン)",
-        "ink_color": "Ballpoint Blue",
-        "layout_mode": "Center Caption + Right Date",
-    },
-    "Square (Polaroid)": {
-        "paper_tone": "Warm Ivory",
-        "emulation_strength": 75,
-        "paper_texture": 70,
-        "handwriting_style": "Traveler Marker (無造作な油性マジック)",
-        "ink_color": "Marker Black",
-        "layout_mode": "Center Caption + Right Date",
-    },
-    "Landscape (Wide)": {
-        "paper_tone": "Pure White",
-        "emulation_strength": 65,
-        "paper_texture": 70,
-        "handwriting_style": "Archivist Note (几帳面な記録・万年筆)",
-        "ink_color": "Stamp Navy",
-        "layout_mode": "Left Stacked (Caption & Date)",
-    },
-};
-
-/**
  * 5大プリセット定義 (後方互換用)
  */
 const STYLE_PRESETS = {
@@ -109,7 +79,7 @@ app.registerExtension({
         // 旧 style_preset 変更時のイベントフック（後方互換）
         if (presetWidget) {
             const applyPreset = (presetName) => {
-                if (presetName === "Custom") return;
+                if (isUpdating || presetName === "Custom") return;
                 const targetValues = STYLE_PRESETS[presetName];
                 if (!targetValues) return;
 

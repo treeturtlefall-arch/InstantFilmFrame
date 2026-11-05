@@ -28,26 +28,42 @@ def main():
 
     # テスト対象画像 (横長 16:9 画像)
     input_path = r"C:\Users\coffe\Documents\ComfyUI\output\rec_2000s_digicam_00017_.png"
-    if not os.path.exists(input_path):
-        # フォールバック
+    pil_raw = None
+    if os.path.exists(input_path):
+        try:
+            pil_raw = Image.open(input_path).convert("RGB")
+        except Exception:
+            pass
+    if pil_raw is None:
         import glob
         files = glob.glob(r"C:\Users\coffe\Documents\ComfyUI\output\*.png")
-        if files:
-            input_path = files[0]
-        else:
-            raise FileNotFoundError("テスト画像が見つかりませんでした。")
+        for f in files:
+            try:
+                pil_raw = Image.open(f).convert("RGB")
+                input_path = f
+                break
+            except Exception:
+                pass
+    if pil_raw is None:
+        # 安全フォールバック: 16:9 のテスト用グラデーション画像
+        input_path = "fallback_synthetic_16x9.png"
+        h_fb, w_fb = 540, 960
+        arr_fb = np.zeros((h_fb, w_fb, 3), dtype=np.uint8)
+        for y in range(h_fb):
+            for x in range(w_fb):
+                arr_fb[y, x, 0] = int(100 + 100 * (x / w_fb))
+                arr_fb[y, x, 1] = int(160 + 60 * (y / h_fb))
+                arr_fb[y, x, 2] = int(210 - 50 * (x / w_fb))
+        pil_raw = Image.fromarray(arr_fb, mode="RGB")
 
     print(f"Loading test image: {input_path}")
-    with Image.open(input_path) as pil_raw:
-        pil_raw = pil_raw.convert("RGB")
-        w_orig, h_orig = pil_raw.size
-        print(f"Original dimensions: {w_orig}x{h_orig}")
-        # レンダリング用に最大1280にリサイズ（高速かつ高精細）
-        max_dim = 1280
-        if max(w_orig, h_orig) > max_dim:
-            scale = max_dim / float(max(w_orig, h_orig))
-            pil_raw = pil_raw.resize((int(w_orig * scale), int(h_orig * scale)), Image.Resampling.LANCZOS)
-        img_np = np.array(pil_raw, dtype=np.float32) / 255.0
+    w_orig, h_orig = pil_raw.size
+    print(f"Original dimensions: {w_orig}x{h_orig}")
+    max_dim = 1280
+    if max(w_orig, h_orig) > max_dim:
+        scale = max_dim / float(max(w_orig, h_orig))
+        pil_raw = pil_raw.resize((int(w_orig * scale), int(h_orig * scale)), Image.Resampling.LANCZOS)
+    img_np = np.array(pil_raw, dtype=np.float32) / 255.0
 
     # テストバリエーション
     variations = [

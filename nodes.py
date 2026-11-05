@@ -2,6 +2,7 @@
 InstantFilmFrame - ComfyUI Node Layer
 Handles PyTorch Tensor conversions, parameter dispatch, and batch processing.
 """
+import dataclasses
 import torch
 import numpy as np
 
@@ -166,27 +167,10 @@ class InstantFilmFrame:
                         cur_sub_mask = mask_np_batch[min(i, mask_np_batch.shape[0] - 1)]
 
             # バッチ内の各画像に固有のシード微小オフセットを与えて個体差・ランダム性を自然に演出
-            cur_config = InstantFrameConfig(
-                frame_format=config.frame_format,
-                fit_mode=config.fit_mode,
-                emulation_strength=config.emulation_strength,
-                paper_tone=config.paper_tone,
-                paper_texture=config.paper_texture,
-                caption_text=config.caption_text,
-                date_string=config.date_string,
-                handwriting_style=config.handwriting_style,
-                ink_color=config.ink_color,
-                layout_mode=config.layout_mode,
-                font_scale=config.font_scale,
-                crop_position=config.crop_position,
-                crop_zoom=config.crop_zoom,
-                pan_x=config.pan_x,
-                pan_y=config.pan_y,
+            cur_config = dataclasses.replace(
+                config,
                 seed=config.seed + i,
                 subject_mask=cur_sub_mask,
-                film_tone=config.film_tone,
-                style_preset=config.style_preset,
-                frame_aspect=config.frame_aspect,
             )
             rendered_img, window_mask, card_mask, rendered_text = render_instant_film_frame(img_np, cur_config)
             out_images.append(torch.from_numpy(rendered_img))

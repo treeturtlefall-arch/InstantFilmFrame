@@ -2,6 +2,27 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.8.1] - 2026-11-06
+### Changed
+- **コア描画エンジン (`instant_frame.py`) の高速化・省メモリ最適化**:
+  - **外枠角丸マスクの四隅パッチ化**: 全画面（最大700万画素超）の2倍スーパサンプリング描画を廃止し、四隅コーナー（約20×20px）のみを対称パッチで高速生成して配置（26.8ms → 1.4ms、約18倍高速化、ピクセル差分完全一致 0.0）。
+  - **外周距離の1D LUT化**: `outer_bevel` / `heat_seal_line` / `edge_prox` / `edge_wear` の指数関数計算を1次元ルックアップテーブルで事前計算（26.2ms → 9.2ms）。
+  - **うねり波の三角関数加法定理による1D分離**: 2D配列全体での `np.sin` / `np.cos` 計算を1D直交ベクトルの積和演算に置き換え、float32丸め誤差レベルで等価に高速化。
+  - **モノクロ陰影項の2D事前合算**: 立体構造、反り、シボ、微細凹凸の各変調を2次元上で1枚の `luma_mod` に合成してから1回で3D加算することで、大量の中間3D配列アロケーションとメモリ帯域消費を大幅削減（68.1ms → 27.3ms）。
+  - **彩度補間ループのベクトル化**: チャンネルごとの for ループを排除し、一括ベクトル演算で処理。
+  - **フォント読み込みのメモリキャッシュ化**: `_get_font` に `@functools.lru_cache(maxsize=64)` を適用し、同一フォント・サイズのディスク再読み込みを根絶。
+- **コード品質・型アノテーション・保守性の改善**:
+  - `instant_frame.py`: `render_instant_film_frame` の戻り値型アノテーションを実態（4要素タプル）に合わせて `Tuple[np.ndarray, np.ndarray, np.ndarray, str]` に修正。
+  - `nodes.py`: バッチ処理ループ内の全フィールド手動コピーを `dataclasses.replace` による安全かつシンプルな複製にリファクタリング。
+  - `web/js/instant_film_frame.js`: 未使用変数・設定を整理し、プリセット更新時のイベントループ防止ガードを追加。
+- **`scripts/` 内の検証・比較スクリプト群の整理・修復**:
+  - `compare_framing_modes.py` / `compare_framing_modes_landscape.py`: 未定義関数呼び出しやアンパック要素数不整合を解消し、現行の `Crop to Window` / `Auto Aspect` / `Keep Aspect` 3大適合モードを比較検証できる堅牢なスクリプトとして修復。
+  - `demo_smart_default.py`: 存在しないフォント・インク色名を正規定数に更新し、外部依存パスを整理。
+  - `prototype_paper_texture.py` / `prototype_extreme_aging.py` / `prototype_smooth_texture.py`: 開発途中の旧コピペコード（約1,680行）を解消し、本番エンジンを直接呼び出す軽量検証スクリプトへリファクタリング。
+  - 各スクリプトにテスト用合成グラデーション画像の安全フォールバックを実装し、外部実画像が存在しない環境でも単体実行可能に整備。
+- **配布パッケージ設定の適正化**:
+  - `.comfyignore`: `assets/` ディレクトリ全体および `CHANGELOG.md` を追加し、ComfyUIノード配布時のパッケージサイズを大幅に軽量化。
+
 ## [0.8.0] - 2026-11-06
 ### Added
 - **スマート被写体オートフレーミング（SAMマスク連動 ＆ 将来のAIエージェント共通設計）**:

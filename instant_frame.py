@@ -5,6 +5,7 @@ ComfyUI 非依存で単体動作可能。
 import os
 import math
 import random
+import functools
 from typing import Tuple, Dict, Any, Optional
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -334,9 +335,7 @@ def _apply_instant_emulation(
     res = np.clip(res, 0.0, 1.0)
 
     luma = 0.299 * res[:, :, 0] + 0.587 * res[:, :, 1] + 0.114 * res[:, :, 2]
-    for c in range(3):
-        res[:, :, c] = luma + (res[:, :, c] - luma) * saturation
-    res = np.clip(res, 0.0, 1.0)
+    res = np.clip(luma[:, :, None] + (res - luma[:, :, None]) * saturation, 0.0, 1.0)
 
     # Step 2.4: ローラー薬液展開ムラ & レンズ周辺減光 (Vignette)
     y_coords = np.linspace(-1.0, 1.0, h, dtype=np.float32)[:, None]
@@ -535,12 +534,19 @@ def _generate_scanned_instant_paper(
     dist_bot = (canvas_h - 1) - y_px
     dist_outer = np.minimum(np.minimum(dist_left, dist_right), np.minimum(dist_top, dist_bot))
 
-    outer_bevel = -0.026 * np.exp(-dist_outer / max(1.8, m_side * 0.06))
+    d_max = int(dist_outer.max()) + 1
+    d_outer_1d = np.arange(d_max, dtype=np.float32)
+    outer_idx = dist_outer.astype(np.int32)
+
+    outer_bevel_lut = -0.026 * np.exp(-d_outer_1d / max(1.8, m_side * 0.06))
     seal_pos = max(4.0, m_side * 0.20)
     seal_w = max(1.2, m_side * 0.035)
-    heat_seal_line = -0.008 * np.exp(-((dist_outer - seal_pos) / seal_w) ** 2) + 0.006 * np.exp(
-        -((dist_outer - (seal_pos + seal_w * 1.1)) / seal_w) ** 2
+    heat_seal_lut = -0.008 * np.exp(-((d_outer_1d - seal_pos) / seal_w) ** 2) + 0.006 * np.exp(
+        -((d_outer_1d - (seal_pos + seal_w * 1.1)) / seal_w) ** 2
     )
+
+    outer_bevel = outer_bevel_lut[outer_idx]
+    heat_seal_line = heat_seal_lut[outer_idx]
 
     dx_win = np.maximum(0.0, np.maximum(win_x0 - x_px, x_px - (win_x1 - 1)))
     dy_win = np.maximum(0.0, np.maximum(win_y0 - y_px, y_px - (win_y1 - 1)))
@@ -551,7 +557,7 @@ def _generate_scanned_instant_paper(
         -((dist_from_win - bevel_w * 1.25) / (bevel_w * 0.75)) ** 2
     )
 
-    # 2. 紙の反り（うねり・波打ち）: 劣化要素なので aging_curve 連動
+    # 2. 紙の反り（うねり・波打ち）: 劣化要素なので aging_curve 連動 (加法定理による1D分離高速化)
     angle1 = rng.uniform(0, math.pi * 2)
     angle2 = angle1 + rng.uniform(1.0, 2.1)
     phase1 = rng.uniform(0, math.pi * 2)
@@ -559,8 +565,14 @@ def _generate_scanned_instant_paper(
     freq1 = rng.uniform(1.0, 1.6) * math.pi
     freq2 = rng.uniform(1.6, 2.4) * math.pi
 
-    wave1 = np.sin((xx * math.cos(angle1) + yy * math.sin(angle1)) * freq1 + phase1)
-    wave2 = np.cos((xx * math.cos(angle2) + yy * math.sin(angle2)) * freq2 + phase2)
+    u1 = xx * (freq1 * math.cos(angle1))
+    v1 = yy * (freq1 * math.sin(angle1)) + phase1
+    wave1 = np.sin(u1) * np.cos(v1) + np.cos(u1) * np.sin(v1)
+
+    u2 = xx * (freq2 * math.cos(angle2))
+    v2 = yy * (freq2 * math.sin(angle2)) + phase2
+    wave2 = np.cos(u2) * np.cos(v2) - np.sin(u2) * np.sin(v2)
+
     macro_curl = _norm_std((wave1 * 0.70 + wave2 * 0.30).astype(np.float32))
 
     # 3. 滑らかなポリマーコート微細シボ ＆ サテン反射
@@ -580,15 +592,15 @@ def _generate_scanned_instant_paper(
 
     if not is_dark:
         total_struct = chin_3d_shading + outer_bevel + heat_seal_line + win_bevel_shade
-        canvas_np += total_struct[:, :, None] * (1.00 * amp)
-
-        # 反り（エイジング時のみ）
         curl_scale = 0.002 * struct_curve + 0.024 * aging_curve
-        canvas_np += macro_curl[:, :, None] * curl_scale
-        canvas_np += smooth_density[:, :, None] * (0.003 * struct_curve)
 
-        # ポリマー微細シボ（滑らかで上品なエンボス）
-        canvas_np += emboss_relief[:, :, None] * (0.008 * grain_amp)
+        luma_mod = total_struct * (1.00 * amp)
+        if curl_scale > 0.0:
+            luma_mod += macro_curl * curl_scale
+        if struct_curve > 0.0:
+            luma_mod += smooth_density * (0.003 * struct_curve)
+        luma_mod += emboss_relief * (0.008 * grain_amp)
+        canvas_np += luma_mod[:, :, None]
 
         # サテン光沢ハイライト（清潔で高級感のある反射）
         sheen_rgb = np.array([1.0, 0.99, 0.97], dtype=np.float32)
@@ -597,7 +609,8 @@ def _generate_scanned_instant_paper(
 
         # 外周エッジ＆四隅の酸化・日焼け・黄ばみ (aging_curve がある場合のみ)
         if aging_curve > 0.001:
-            edge_prox = np.exp(-dist_outer / max(14.0, m_side * 0.85))
+            edge_prox_lut = np.exp(-d_outer_1d / max(14.0, m_side * 0.85))
+            edge_prox = edge_prox_lut[outer_idx]
             corner_prox = (np.exp(-dist_left / (canvas_w * 0.28)) + np.exp(-dist_right / (canvas_w * 0.28))) * (
                 np.exp(-dist_top / (canvas_h * 0.28)) + np.exp(-dist_bot / (canvas_h * 0.28))
             )
@@ -625,12 +638,14 @@ def _generate_scanned_instant_paper(
     else:
         # Matte Black (黒枠)
         total_struct = chin_3d_shading + outer_bevel * 0.5 + heat_seal_line + win_bevel_shade
-        canvas_np += total_struct[:, :, None] * (1.00 * amp)
-        canvas_np += macro_curl[:, :, None] * (0.005 * struct_curve + 0.015 * aging_curve)
-        canvas_np += emboss_relief[:, :, None] * (0.008 * grain_amp)
-        canvas_np += sheen_highlight[:, :, None] * (0.015 * amp)
+        luma_mod = total_struct * (1.00 * amp)
+        luma_mod += macro_curl * (0.005 * struct_curve + 0.015 * aging_curve)
+        luma_mod += emboss_relief * (0.008 * grain_amp)
+        luma_mod += sheen_highlight * (0.015 * amp)
+        canvas_np += luma_mod[:, :, None]
         if aging_curve > 0.001:
-            edge_wear = np.exp(-dist_outer / max(4.0, m_side * 0.25))
+            edge_wear_lut = np.exp(-d_outer_1d / max(4.0, m_side * 0.25))
+            edge_wear = edge_wear_lut[outer_idx]
             corner_wear = (np.exp(-dist_left / 20.0) + np.exp(-dist_right / 20.0)) * (np.exp(-dist_top / 20.0) + np.exp(-dist_bot / 20.0))
             canvas_np += (edge_wear * 0.6 + corner_wear * 0.8)[:, :, None] * (0.080 * aging_curve)
 
@@ -735,6 +750,7 @@ def _composite_text_with_paper_grain(
     pil_canvas.alpha_composite(mod_layer, (x0, y0))
 
 
+@functools.lru_cache(maxsize=64)
 def _get_font(style_name: str, font_size: int) -> ImageFont.FreeTypeFont:
     font_file = HANDWRITING_FONTS.get(style_name, "RocknRollOne-Regular.ttf")
     font_path = os.path.join(FONTS_DIR, font_file)
@@ -937,7 +953,7 @@ def _render_handwritten_text_layer(
 def render_instant_film_frame(
     img_np: np.ndarray,
     config: InstantFrameConfig,
-) -> Tuple[np.ndarray, np.ndarray, str]:
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, str]:
     """
     入力画像 (H, W, 3) float32 [0.0, 1.0] に対してインスタントフィルム現像・フレーム・手書き文字を合成する。
     Returns:
@@ -1102,14 +1118,22 @@ def render_instant_film_frame(
         + emulated_shadowed * alpha_win
     )
 
-    # 外枠のダイカット角丸処理 & カード本体マスクの生成
+    # 外枠のダイカット角丸処理 & カード本体マスクの生成（四隅パッチ高速化）
     outer_r = max(3, int(round(s_ref * spec.get("corner_radius", 0.018))))
     if outer_r > 0:
-        outer_mask = Image.new("L", (canvas_w * 2, canvas_h * 2), 0)
-        draw_outer = ImageDraw.Draw(outer_mask)
-        draw_outer.rounded_rectangle([0, 0, canvas_w * 2 - 1, canvas_h * 2 - 1], radius=outer_r * 2, fill=255)
-        outer_mask = outer_mask.resize((canvas_w, canvas_h), Image.Resampling.LANCZOS)
-        card_mask = np.array(outer_mask, dtype=np.float32) / 255.0
+        cw = min(canvas_w, outer_r + 2)
+        ch = min(canvas_h, outer_r + 2)
+        patch_box = Image.new("L", (cw * 2, ch * 2), 0)
+        draw_b = ImageDraw.Draw(patch_box)
+        draw_b.rounded_rectangle([0, 0, canvas_w * 2 - 1, canvas_h * 2 - 1], radius=outer_r * 2, fill=255)
+        patch_corner = patch_box.resize((cw, ch), Image.Resampling.LANCZOS)
+        tl = np.array(patch_corner, dtype=np.float32) / 255.0
+
+        card_mask = np.ones((canvas_h, canvas_w), dtype=np.float32)
+        card_mask[:ch, :cw] = tl
+        card_mask[:ch, -cw:] = tl[:, ::-1]
+        card_mask[-ch:, :cw] = tl[::-1, :]
+        card_mask[-ch:, -cw:] = tl[::-1, ::-1]
     else:
         card_mask = np.ones((canvas_h, canvas_w), dtype=np.float32)
 
