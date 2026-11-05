@@ -10,6 +10,9 @@ Thumbs.db
 # Temporary tests, local photo candidates, and builds
 candidate/
 tests/temp_fonts/
+assets/investigation/
+assets/investigation_v2/
+assets/demo_smart_default/
 build/
 dist/
 *.egg-info/

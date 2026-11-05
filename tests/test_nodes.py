@@ -146,6 +146,32 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         input_types = self.node.INPUT_TYPES()
         req = input_types["required"]
         self.assertEqual(req["paper_texture"][1]["default"], 50)
+        # optional に subject_mask が存在すること
+        opt = input_types["optional"]
+        self.assertIn("subject_mask", opt)
+        self.assertEqual(opt["subject_mask"][0], "MASK")
+
+    def test_subject_mask_in_node(self):
+        # 横長画像 [1, 120, 240, 3] と 右上マスク [1, 120, 240] を渡して正常実行できること
+        tensor_in = torch.zeros((1, 120, 240, 3), dtype=torch.float32)
+        tensor_in[:, 20:60, 180:220, :] = 1.0
+
+        mask_in = torch.zeros((1, 120, 240), dtype=torch.float32)
+        mask_in[:, 20:60, 180:220] = 1.0
+
+        out_img, win_mask, card_mask, out_text = self.node.apply_frame(
+            image=tensor_in,
+            subject_mask=mask_in,
+            frame_format="Square (Polaroid)",
+            fit_mode="Crop to Window",
+            caption_text="Smart Framing Node Test",
+        )
+        self.assertEqual(out_img.shape[0], 1)
+        self.assertEqual(win_mask.shape[0], 1)
+        self.assertEqual(card_mask.shape[0], 1)
+        self.assertEqual(out_img.shape[1] % 8, 0)
+        self.assertEqual(out_img.shape[2] % 8, 0)
+        self.assertIn("Smart Framing Node Test", out_text)
 
 
 if __name__ == "__main__":

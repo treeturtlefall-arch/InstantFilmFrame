@@ -356,6 +356,68 @@ class TestInstantFilmFrame(unittest.TestCase):
         diff = np.abs(out_p - out_noir)
         self.assertGreater(float(np.max(diff)), 0.05)
 
+    def test_smart_subject_framing_with_mask(self):
+        # 横長 240x120 の画像で、右端 (x: 180〜220, y: 20〜60) に白い被写体がある
+        img = np.zeros((120, 240, 3), dtype=np.float32)
+        img[20:60, 180:220, :] = 1.0  # 右上の被写体
+
+        # マスク作成 (右上の被写体領域が 1.0)
+        mask = np.zeros((120, 240), dtype=np.float32)
+        mask[20:60, 180:220] = 1.0
+
+        # 1:1 正方形 (120x120) に切り抜く場合
+        # Center クロップだと x: 60〜180 が切り抜かれ、x: 180〜220 の被写体は見切れる
+        center_crop = _crop_and_fit_window(img, target_aspect=1.0, crop_position="Center")
+        # 被写体の白ピクセル数
+        center_white_count = np.sum(center_crop > 0.8)
+
+        # subject_mask を渡すと、右側の被写体に追従して x: 120〜240 付近が切り抜かれる
+        smart_crop = _crop_and_fit_window(
+            img,
+            target_aspect=1.0,
+            crop_position="Center",  # Center指定でもマスクがあれば自動優先
+            subject_mask=mask,
+        )
+        smart_white_count = np.sum(smart_crop > 0.8)
+
+        # スマートクロップの方が被写体（白ピクセル）を圧倒的に多く捉えていること
+        self.assertGreater(smart_white_count, center_white_count)
+        # 被写体全体の 40x40x3 = 4800 ピクセルが完全に収まっていること
+        self.assertEqual(smart_white_count, 40 * 40 * 3)
+
+    def test_smart_subject_framing_with_agent_bbox_and_focus(self):
+        # AIエージェントCLI用: subject_bbox または focus_point による追従
+        img = np.zeros((120, 240, 3), dtype=np.float32)
+        img[20:60, 180:220, :] = 1.0
+
+        # subject_bbox 指定 (正規化座標)
+        bbox_crop = _crop_and_fit_window(
+            img,
+            target_aspect=1.0,
+            subject_bbox=(180.0 / 240.0, 20.0 / 120.0, 220.0 / 240.0, 60.0 / 120.0),
+        )
+        self.assertEqual(np.sum(bbox_crop > 0.8), 40 * 40 * 3)
+
+        # focus_point 指定
+        focus_crop = _crop_and_fit_window(
+            img,
+            target_aspect=1.0,
+            focus_point=(200.0 / 240.0, 40.0 / 120.0),
+        )
+        self.assertEqual(np.sum(focus_crop > 0.8), 40 * 40 * 3)
+
+    def test_auto_smart_subject_saliency_and_empty_mask_fallback(self):
+        # 1. crop_position="Auto (Smart Subject)" かつマスク未指定時 (Saliency)
+        cfg_auto = InstantFrameConfig(crop_position="Auto (Smart Subject)", seed=42)
+        out_auto, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto)
+        self.assertEqual(out_auto.shape[2], 3)
+
+        # 2. 空マスク（全黒）の安全フォールバック
+        empty_mask = np.zeros((128, 128), dtype=np.float32)
+        cfg_empty = InstantFrameConfig(subject_mask=empty_mask, crop_position="Center", seed=42)
+        out_empty, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_empty)
+        self.assertEqual(out_empty.shape[2], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

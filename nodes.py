@@ -66,6 +66,7 @@ class InstantFilmFrame:
                 "font_scale": ("FLOAT", {"default": 1.0, "min": 0.5, "max": 2.0, "step": 0.05}),
             },
             "optional": {
+                "subject_mask": ("MASK",),
                 "crop_position": (CROP_POSITIONS, {"default": "Center"}),
                 "crop_zoom": ("FLOAT", {"default": 1.0, "min": 1.0, "max": 3.0, "step": 0.05}),
                 "pan_x": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
@@ -112,6 +113,7 @@ class InstantFilmFrame:
         film_tone: str = "Auto (構図連動)",
         style_preset: str = None,
         frame_aspect: str = None,
+        subject_mask: torch.Tensor = None,
         **kwargs,
     ):
         config = InstantFrameConfig(
@@ -142,8 +144,27 @@ class InstantFilmFrame:
         out_card_masks = []
         rendered_texts = []
 
+        # subject_mask の事前NumPy変換・形状判定
+        mask_np_batch = None
+        if subject_mask is not None:
+            try:
+                mask_np_batch = subject_mask.detach().cpu().numpy().astype(np.float32)
+            except Exception:
+                mask_np_batch = None
+
         for i in range(batch_size):
             img_np = image[i].detach().cpu().numpy().astype(np.float32)
+
+            cur_sub_mask = None
+            if mask_np_batch is not None:
+                if mask_np_batch.ndim == 2:
+                    cur_sub_mask = mask_np_batch
+                elif mask_np_batch.ndim == 3:
+                    if mask_np_batch.shape[0] == 1:
+                        cur_sub_mask = mask_np_batch[0]
+                    else:
+                        cur_sub_mask = mask_np_batch[min(i, mask_np_batch.shape[0] - 1)]
+
             # バッチ内の各画像に固有のシード微小オフセットを与えて個体差・ランダム性を自然に演出
             cur_config = InstantFrameConfig(
                 frame_format=config.frame_format,
@@ -162,6 +183,7 @@ class InstantFilmFrame:
                 pan_x=config.pan_x,
                 pan_y=config.pan_y,
                 seed=config.seed + i,
+                subject_mask=cur_sub_mask,
                 film_tone=config.film_tone,
                 style_preset=config.style_preset,
                 frame_aspect=config.frame_aspect,

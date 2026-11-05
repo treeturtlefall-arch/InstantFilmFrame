@@ -118,9 +118,10 @@ FRAME_ASPECTS = FRAME_FORMATS + [
     "Wide (4:3)",
 ]
 
-# クロップ位置アンカー定義 (9方向)
+# クロップ位置アンカー定義 (9方向 + スマート被写体自動)
 CROP_POSITIONS = [
     "Center",
+    "Auto (Smart Subject)",
     "Top",
     "Bottom",
     "Left",
@@ -411,6 +412,10 @@ class InstantFrameConfig:
     pan_x: float = 0.0
     pan_y: float = 0.0
     seed: int = 0
+    # スマート被写体フレーミング (SAMマスク / AIエージェント共通)
+    subject_mask: Optional[Any] = None  # np.ndarray [H, W] float32
+    subject_bbox: Optional[Tuple[float, float, float, float]] = None  # (x0, y0, x1, y1) in 0.0~1.0
+    focus_point: Optional[Tuple[float, float]] = None  # (cx, cy) in 0.0~1.0
     # 将来のアプローチ1移行用 ＆ 構図連動トーン
     film_tone: str = "Auto (構図連動)"
     # 後方互換用フィールド

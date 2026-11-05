@@ -34,10 +34,11 @@
   ・Landscape (Wide)    : 横長ワイド (窓 99×62mm ≈ 16:10 / 外枠 108×86mm)
          │
          ▼
-[ Level 2: アスペクト適合 (Fit Mode) ]
+[ Level 2: アスペクト適合 (Fit Mode) ＆ スマート被写体フレーミング ]
   ・Crop to Window (Fill) : 実在規格の窓いっぱいに切り抜き (9方向アンカー / ズーム / パン対応)
   ・Auto Aspect           : 画像の縦横比から Portrait / Square / Landscape を自動判別
   ・Keep Aspect           : 元画像比率を100%維持し、シミュラークルを保護したスマート外枠を付与
+  ・Smart Subject Framing : SAM/Detector の subject_mask または Auto 顕著性から被写体を黄金比位置 (上から約42%) へ自動配置
          │
          ▼
 [ Level 3: 0〜100 光学・化学現像エミュレーション (Optical & Chemical Pipeline) ]
@@ -134,7 +135,8 @@
 - `ink_color` (`COMBO`): ペンのインク色と物理特性 (6種)
 - `layout_mode` (`COMBO`): 配置レイアウト (4種)
 - `font_scale` (`FLOAT`, `0.5`〜`2.0`, default `1.0`): フォント拡大縮小率
-- `crop_position` (`COMBO`, optional): 9方向クロップアンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right`, default `Center`)
+- `subject_mask` (`MASK`, optional): SAM (Segment Anything) や Face/Person Detector 等からの被写体マスク。接続時は最優先で被写体を自動追従し、写真窓の三分割黄金位置（上から約42%）へ自動フレーミング。
+- `crop_position` (`COMBO`, optional): クロップアンカー (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right`, default `Center`)
 - `crop_zoom` (`FLOAT`, `1.0`〜`3.0`, default `1.0`, optional): クロップズーム倍率
 - `pan_x` / `pan_y` (`FLOAT`, `-1.0`〜`1.0`, default `0.0`, optional): アンカー位置からの微調整オフセット
 - `seed` (`INT`, optional): 手書き微小ゆらぎ・ランダム日付再現用シード
