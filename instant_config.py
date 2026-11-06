@@ -187,12 +187,34 @@ PAPER_CHOICES = ["Auto (構図連動)"] + list(PAPER_TONES.keys())
 
 # インク色定義 (RGB)
 INK_COLORS: Dict[str, Tuple[int, int, int]] = {
-    "Marker Black": (28, 30, 34),
-    "Ballpoint Blue": (32, 64, 150),
-    "Sharpie Red": (195, 35, 40),
-    "Posca Pink": (240, 70, 150),
-    "Metallic Silver": (218, 222, 230),
-    "Stamp Navy": (36, 60, 105),
+    # 1. 定番・油性マーカー (マッキー系)
+    "Marker Black (油性マッキー黒)": (24, 25, 28),
+    "Marker Red (油性マッキー赤)": (208, 32, 40),
+    "Marker Blue (油性マッキー青)": (26, 68, 172),
+    # 2. アイドル・デコ (ポスカ顔料系)
+    "Posca Pink (アイドルピンク)": (246, 65, 142),
+    "Posca Yellow (ビビッドイエロー)": (226, 162, 8),      # 白地でも白飛びしない濃厚カナリアイエロー
+    "Posca Sky Blue (パステルスカイ)": (54, 184, 240),
+    "Posca Lime (パステルグリーン)": (52, 160, 56),        # 白地でも輪郭が立つ高視認性ライムグリーン
+    "Posca Violet (ラベンダーパープル)": (162, 86, 212),
+    "Posca Orange (ビビッドオレンジ)": (232, 88, 16),       # 白飛びを防ぎパキッと締まる高発色オレンジ
+    "Posca White (不透明ホワイト)": (252, 252, 254),
+    # 3. キラキラ・金属粉 (メタリックラメ系)
+    "Glitter Gold (ゴールドラメ)": (226, 186, 88),
+    "Metallic Silver (シルバーラメ)": (218, 222, 230),
+    # 4. クラシック・記録 (ボールペン・スタンプ系)
+    "Ballpoint Blue (青ボールペン)": (32, 64, 150),
+    "Stamp Navy (記録スタンプ紺)": (36, 60, 105),
+}
+
+# 旧キー後方互換エイリアス
+INK_COLOR_ALIASES: Dict[str, str] = {
+    "Marker Black": "Marker Black (油性マッキー黒)",
+    "Sharpie Red": "Marker Red (油性マッキー赤)",
+    "Posca Pink": "Posca Pink (アイドルピンク)",
+    "Metallic Silver": "Metallic Silver (シルバーラメ)",
+    "Ballpoint Blue": "Ballpoint Blue (青ボールペン)",
+    "Stamp Navy": "Stamp Navy (記録スタンプ紺)",
 }
 
 # 手書きスタイル枠（第1階層カテゴリ）
@@ -372,49 +394,134 @@ def get_font_norm_factor(font_key_or_file: str) -> float:
 
 # インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
 INK_PHYSICS: Dict[str, Dict[str, Any]] = {
-    "Marker Black": {
+    # 1. 定番・油性マーカー (マッキー系)
+    "Marker Black (油性マッキー黒)": {
         "pen_type": "marker",
-        "bleed_radius": 0.6,          # エッジの微細滲み
-        "unevenness": 0.12,           # インク濃度ムラ
-        "opacity": 0.96,              # 透過度
+        "bleed_radius": 0.65,         # フェルト芯から染み出る微小滲み
+        "unevenness": 0.12,          # インク溜まり・濃度ムラ
+        "opacity": 0.96,             # 濃厚な油性染料
         "glitter": 0.0,
     },
-    "Ballpoint Blue": {
-        "pen_type": "ballpoint",
-        "bleed_radius": 0.2,
-        "unevenness": 0.22,           # 筆圧によるかすれ
-        "opacity": 0.88,
-        "glitter": 0.0,
-    },
-    "Sharpie Red": {
+    "Marker Red (油性マッキー赤)": {
         "pen_type": "marker",
-        "bleed_radius": 0.7,
-        "unevenness": 0.15,
-        "opacity": 0.94,
+        "bleed_radius": 0.65,
+        "unevenness": 0.14,
+        "opacity": 0.95,
         "glitter": 0.0,
     },
-    "Posca Pink": {
+    "Marker Blue (油性マッキー青)": {
+        "pen_type": "marker",
+        "bleed_radius": 0.60,
+        "unevenness": 0.14,
+        "opacity": 0.95,
+        "glitter": 0.0,
+    },
+    # 2. アイドル・デコ (ポスカ顔料系: 高隠蔽・マット均一)
+    "Posca Pink (アイドルピンク)": {
         "pen_type": "posca",
-        "bleed_radius": 0.3,
-        "unevenness": 0.08,           # マットで均一な顔料インク
+        "bleed_radius": 0.25,
+        "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Metallic Silver": {
+    "Posca Yellow (ビビッドイエロー)": {
+        "pen_type": "posca",
+        "bleed_radius": 0.25,
+        "unevenness": 0.06,
+        "opacity": 0.99,
+        "glitter": 0.0,
+    },
+    "Posca Sky Blue (パステルスカイ)": {
+        "pen_type": "posca",
+        "bleed_radius": 0.25,
+        "unevenness": 0.06,
+        "opacity": 0.99,
+        "glitter": 0.0,
+    },
+    "Posca Lime (パステルグリーン)": {
+        "pen_type": "posca",
+        "bleed_radius": 0.25,
+        "unevenness": 0.06,
+        "opacity": 0.99,
+        "glitter": 0.0,
+    },
+    "Posca Violet (ラベンダーパープル)": {
+        "pen_type": "posca",
+        "bleed_radius": 0.25,
+        "unevenness": 0.06,
+        "opacity": 0.99,
+        "glitter": 0.0,
+    },
+    "Posca Orange (ビビッドオレンジ)": {
+        "pen_type": "posca",
+        "bleed_radius": 0.25,
+        "unevenness": 0.06,
+        "opacity": 0.99,
+        "glitter": 0.0,
+    },
+    "Posca White (不透明ホワイト)": {
+        "pen_type": "posca",
+        "bleed_radius": 0.20,
+        "unevenness": 0.04,
+        "opacity": 1.00,
+        "glitter": 0.0,
+    },
+    # 3. キラキラ・金属粉 (メタリックラメ系: スペキュラ反射)
+    "Glitter Gold (ゴールドラメ)": {
         "pen_type": "metallic",
-        "bleed_radius": 0.1,
+        "bleed_radius": 0.10,
+        "unevenness": 0.22,
+        "opacity": 0.95,
+        "glitter": 0.45,
+    },
+    "Metallic Silver (シルバーラメ)": {
+        "pen_type": "metallic",
+        "bleed_radius": 0.10,
         "unevenness": 0.25,
         "opacity": 0.92,
-        "glitter": 0.40,              # 微細な金属ラメ反射
+        "glitter": 0.40,
     },
-    "Stamp Navy": {
+    # 4. クラシック・記録 (ボールペン・スタンプ系)
+    "Ballpoint Blue (青ボールペン)": {
+        "pen_type": "ballpoint",
+        "bleed_radius": 0.20,
+        "unevenness": 0.22,          # 筆圧かすれ・高周波スクラッチ
+        "opacity": 0.88,
+        "glitter": 0.0,
+    },
+    "Stamp Navy (記録スタンプ紺)": {
         "pen_type": "stamp",
-        "bleed_radius": 0.5,
-        "unevenness": 0.30,           # ゴム印・万年筆特有のインク抜け・掠れ
+        "bleed_radius": 0.50,
+        "unevenness": 0.30,          # ゴム印・万年筆のインク抜け・かすれ
         "opacity": 0.89,
         "glitter": 0.0,
     },
 }
+
+
+def resolve_ink_key(key: str) -> str:
+    """旧キーや略称を正規のインクカラー名へ解決する"""
+    if not key:
+        return "Marker Black (油性マッキー黒)"
+    if key in INK_COLORS:
+        return key
+    if key in INK_COLOR_ALIASES:
+        return INK_COLOR_ALIASES[key]
+    lower_k = key.strip().lower()
+    for full_key in INK_COLORS.keys():
+        if full_key.lower().startswith(lower_k) or lower_k in full_key.lower():
+            return full_key
+    return "Marker Black (油性マッキー黒)"
+
+
+def get_ink_color_rgb(key: str) -> Tuple[int, int, int]:
+    canonical = resolve_ink_key(key)
+    return INK_COLORS.get(canonical, (24, 25, 28))
+
+
+def get_ink_physics(key: str) -> Dict[str, Any]:
+    canonical = resolve_ink_key(key)
+    return INK_PHYSICS.get(canonical, INK_PHYSICS["Marker Black (油性マッキー黒)"])
 
 LAYOUT_MODES = [
     "Center Caption + Right Date",
@@ -440,7 +547,7 @@ class InstantFrameConfig:
     date_string: str = "today"
     handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)"
     font_choice: str = "Auto"
-    ink_color: str = "Ballpoint Blue"
+    ink_color: str = "Marker Black (油性マッキー黒)"
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
     handwriting_wobble: int = 50  # 0 to 100

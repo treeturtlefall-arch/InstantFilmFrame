@@ -18,6 +18,9 @@ from instant_config import (
     FILM_TONES,
     PAPER_TONES,
     INK_COLORS,
+    INK_COLOR_ALIASES,
+    resolve_ink_key,
+    get_ink_color_rgb,
     HANDWRITING_FONTS,
     ALL_AVAILABLE_FONTS,
     STYLE_FONT_GROUPS,
@@ -99,6 +102,7 @@ class TestInstantFilmFrame(unittest.TestCase):
             self.assertIn("'95 08 24", text)
 
     def test_all_ink_colors_render_successfully(self):
+        self.assertGreaterEqual(len(INK_COLORS), 14)
         for ink_name in INK_COLORS.keys():
             cfg = InstantFrameConfig(
                 caption_text="Ink Test " + ink_name,
@@ -110,6 +114,41 @@ class TestInstantFilmFrame(unittest.TestCase):
             self.assertEqual(len(out_img.shape), 3)
             self.assertEqual(card_mask.shape, out_img.shape[:2])
             self.assertIn("Ink Test", text)
+
+    def test_ink_color_alias_resolution(self):
+        # 旧エイリアスや部分一致が正常に解決されること
+        self.assertEqual(resolve_ink_key("Marker Black"), "Marker Black (油性マッキー黒)")
+        self.assertEqual(resolve_ink_key("Ballpoint Blue"), "Ballpoint Blue (青ボールペン)")
+        self.assertEqual(resolve_ink_key("Sharpie Red"), "Marker Red (油性マッキー赤)")
+        self.assertEqual(resolve_ink_key("Posca Pink"), "Posca Pink (アイドルピンク)")
+        self.assertEqual(resolve_ink_key("Metallic Silver"), "Metallic Silver (シルバーラメ)")
+        self.assertEqual(resolve_ink_key("Glitter Gold"), "Glitter Gold (ゴールドラメ)")
+        self.assertEqual(resolve_ink_key(""), "Marker Black (油性マッキー黒)")
+        self.assertEqual(resolve_ink_key(None), "Marker Black (油性マッキー黒)")
+
+        # 旧キー指定でもレンダリングが例外なく成功すること
+        for old_key in INK_COLOR_ALIASES.keys():
+            cfg = InstantFrameConfig(
+                caption_text="Alias Test",
+                date_string="'99 01 01",
+                ink_color=old_key,
+                seed=42,
+            )
+            out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+            self.assertEqual(len(out_img.shape), 3)
+
+    def test_unsupported_glyph_safety(self):
+        # Unicode絵文字や未収録記号が含まれていても例外なく安全にレンダリングされること
+        cfg = InstantFrameConfig(
+            caption_text="風\U0001f33f",
+            date_string="today",
+            font_choice="FZコロタ (カフェ細字)",
+            ink_color="Posca Lime (パステルグリーン)",
+            seed=42,
+        )
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(len(out_img.shape), 3)
+        self.assertIn("風", text)
 
     def test_custom_options(self):
         cfg = InstantFrameConfig(

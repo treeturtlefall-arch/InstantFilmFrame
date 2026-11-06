@@ -28,6 +28,9 @@ try:
         get_font_norm_factor,
         resolve_date_string,
         resolve_handwriting_font,
+        resolve_ink_key,
+        get_ink_color_rgb,
+        get_ink_physics,
     )
 except (ImportError, ValueError):
     from instant_config import (
@@ -46,6 +49,9 @@ except (ImportError, ValueError):
         get_font_norm_factor,
         resolve_date_string,
         resolve_handwriting_font,
+        resolve_ink_key,
+        get_ink_color_rgb,
+        get_ink_physics,
     )
 
 
@@ -895,6 +901,7 @@ def _measure_text_width(
         fb_size = fallback_size
 
     primary_chars = _get_font_supported_chars(primary_font_file)
+    fallback_chars = _get_font_supported_chars(fallback_font_file)
     p_font = _get_font_by_file(primary_font_file, primary_size)
     f_font = _get_font_by_file(fallback_font_file, fb_size)
 
@@ -903,8 +910,11 @@ def _measure_text_width(
         c_code = ord(char)
         if primary_chars and (c_code in primary_chars):
             total_w += _measure_char_width(char, p_font)
-        else:
+        elif (not fallback_chars) or (c_code in fallback_chars):
             total_w += _measure_char_width(char, f_font)
+        else:
+            # どちらのフォントにも無い文字（絵文字等）は未定義豆腐描画を防ぐため幅計測から除外
+            continue
     return total_w
 
 
@@ -991,6 +1001,7 @@ def _render_handwritten_text_layer(
 
     # 主フォントとフォールバックフォントの準備
     primary_chars = _get_font_supported_chars(primary_font_file)
+    fallback_chars = _get_font_supported_chars(fallback_font_file)
     p_font = _get_font_by_file(primary_font_file, font_size)
 
     # フォールバックフォントの正規化係数に応じたサイズ調整
@@ -1033,8 +1044,12 @@ def _render_handwritten_text_layer(
         c_code = ord(char)
         if primary_chars and (c_code in primary_chars):
             cur_font = p_font
-        else:
+        elif (not fallback_chars) or (c_code in fallback_chars):
             cur_font = f_font
+        else:
+            # 主フォントにもフォールバックにもグリフが無い文字（Unicode絵文字など）
+            # 不格好な「豆腐（.notdef）」が描画されるのを防ぐため安全にスキップ
+            continue
 
         try:
             char_advance = cur_font.getlength(char)
@@ -1188,10 +1203,10 @@ def render_instant_film_frame(
 
     # Level 5: 手書きタイポグラフィ ＆ インクの解決
     handwriting_style = config.handwriting_style or "Diary Pen (日常メモ・大人の走り書き)"
-    ink_color_key = config.ink_color or "Ballpoint Blue"
+    ink_color_key = resolve_ink_key(config.ink_color)
     layout_mode = config.layout_mode or "Center Caption + Right Date"
-    ink_rgb = INK_COLORS.get(ink_color_key, (32, 64, 150))
-    ink_profile = INK_PHYSICS.get(ink_color_key, INK_PHYSICS["Ballpoint Blue"])
+    ink_rgb = get_ink_color_rgb(ink_color_key)
+    ink_profile = get_ink_physics(ink_color_key)
 
     # Stage 1: 窓トリミング & アスペクト適合
     cropped_np = _crop_and_fit_window(
