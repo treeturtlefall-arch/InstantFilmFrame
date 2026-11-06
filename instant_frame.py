@@ -6,7 +6,8 @@ import os
 import math
 import random
 import functools
-from typing import Tuple, Dict, Any, Optional
+import struct
+from typing import Tuple, Dict, Any, Optional, Set
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -24,7 +25,9 @@ try:
         DEFAULT_FORMAT_TONES,
         DEFAULT_FORMAT_PAPERS,
         FONTS_DIR,
+        FALLBACK_FONT_FILE,
         resolve_date_string,
+        resolve_handwriting_font,
     )
 except (ImportError, ValueError):
     from instant_config import (
@@ -40,7 +43,9 @@ except (ImportError, ValueError):
         DEFAULT_FORMAT_TONES,
         DEFAULT_FORMAT_PAPERS,
         FONTS_DIR,
+        FALLBACK_FONT_FILE,
         resolve_date_string,
+        resolve_handwriting_font,
     )
 
 
@@ -750,84 +755,209 @@ def _composite_text_with_paper_grain(
     pil_canvas.alpha_composite(mod_layer, (x0, y0))
 
 
-@functools.lru_cache(maxsize=64)
-def _get_font(style_name: str, font_size: int) -> ImageFont.FreeTypeFont:
-    font_file = HANDWRITING_FONTS.get(style_name, "RocknRollOne-Regular.ttf")
+@functools.lru_cache(maxsize=32)
+def _get_font_supported_chars(font_file: str) -> Set[int]:
+    """
+    TTF / OTF ファイルの cmap テーブルをパースし、
+    フォントが収録している Unicode コードポイントの集合 (Set[int]) を返す。
+    外部ライブラリ非依存（Python標準ライブラリ struct のみで高速動作）。
+    """
+    font_path = os.path.join(FONTS_DIR, font_file)
+    if not os.path.exists(font_path):
+        return set()
+
+    chars: Set[int] = set()
+    try:
+        with open(font_path, "rb") as f:
+            sfnt_version = f.read(4)
+            num_tables, = struct.unpack(">H", f.read(2))
+            f.seek(12)
+            cmap_offset = None
+            for _ in range(num_tables):
+                tag = f.read(4)
+                _, offset, _ = struct.unpack(">III", f.read(12))
+                if tag == b"cmap":
+                    cmap_offset = offset
+                    break
+            if not cmap_offset:
+                return chars
+
+            f.seek(cmap_offset)
+            _, num_subtables = struct.unpack(">HH", f.read(4))
+            subtables = []
+            for _ in range(num_subtables):
+                platform_id, encoding_id, offset = struct.unpack(">HHI", f.read(8))
+                subtables.append((platform_id, encoding_id, cmap_offset + offset))
+
+            for _, _, sub_offset in subtables:
+                f.seek(sub_offset)
+                format_num, = struct.unpack(">H", f.read(2))
+                if format_num == 4:
+                    _, _, seg_count_x2 = struct.unpack(">HHH", f.read(6))
+                    seg_count = seg_count_x2 // 2
+                    f.seek(sub_offset + 14)
+                    end_codes = struct.unpack(f">{seg_count}H", f.read(seg_count * 2))
+                    f.seek(sub_offset + 14 + seg_count * 2 + 2)
+                    start_codes = struct.unpack(f">{seg_count}H", f.read(seg_count * 2))
+                    id_deltas = struct.unpack(f">{seg_count}h", f.read(seg_count * 2))
+                    id_range_offsets_pos = f.tell()
+                    id_range_offsets = struct.unpack(f">{seg_count}H", f.read(seg_count * 2))
+                    for i in range(seg_count):
+                        s = start_codes[i]
+                        e = end_codes[i]
+                        if s == 0xFFFF:
+                            break
+                        if id_range_offsets[i] == 0:
+                            for c in range(s, e + 1):
+                                if (c + id_deltas[i]) & 0xFFFF != 0:
+                                    chars.add(c)
+                        else:
+                            for c in range(s, e + 1):
+                                off = id_range_offsets_pos + i * 2 + id_range_offsets[i] + (c - s) * 2
+                                f.seek(off)
+                                glyph_index, = struct.unpack(">H", f.read(2))
+                                if glyph_index != 0 and (glyph_index + id_deltas[i]) & 0xFFFF != 0:
+                                    chars.add(c)
+                elif format_num == 12:
+                    f.seek(sub_offset + 12)
+                    num_groups, = struct.unpack(">I", f.read(4))
+                    for _ in range(num_groups):
+                        start_char, end_char, _ = struct.unpack(">III", f.read(12))
+                        for c in range(start_char, end_char + 1):
+                            chars.add(c)
+    except Exception:
+        pass
+    return chars
+
+
+@functools.lru_cache(maxsize=128)
+def _get_font_by_file(font_file: str, font_size: int) -> ImageFont.FreeTypeFont:
+    """フォントファイル名とサイズからフォントオブジェクトを取得"""
     font_path = os.path.join(FONTS_DIR, font_file)
     if os.path.exists(font_path):
         try:
             return ImageFont.truetype(font_path, font_size)
         except Exception:
             pass
+    # フォールバック
+    fallback_path = os.path.join(FONTS_DIR, FALLBACK_FONT_FILE)
+    if os.path.exists(fallback_path):
+        try:
+            return ImageFont.truetype(fallback_path, font_size)
+        except Exception:
+            pass
     return ImageFont.load_default()
 
 
-def _measure_text_width(text: str, font: ImageFont.FreeTypeFont) -> float:
-    """テキストの横幅（px）を計測"""
+@functools.lru_cache(maxsize=64)
+def _get_font(style_name: str, font_size: int) -> ImageFont.FreeTypeFont:
+    """後方互換用: スタイル名またはフォント名からフォントを取得"""
+    font_file, _ = resolve_handwriting_font(style_name)
+    return _get_font_by_file(font_file, font_size)
+
+
+def _measure_char_width(char: str, font: ImageFont.FreeTypeFont) -> float:
+    """1文字の横幅 (px) を計測"""
     try:
-        return font.getlength(text)
+        return font.getlength(char)
     except Exception:
-        bbox = font.getbbox(text)
-        return float(bbox[2] - bbox[0]) if bbox else float(len(text) * font.size * 0.6)
+        bbox = font.getbbox(char)
+        return float(bbox[2] - bbox[0]) if bbox else float(font.size * 0.5)
+
+
+def _measure_text_width(
+    text: str,
+    primary_font_file: str,
+    primary_size: int,
+    fallback_font_file: str = FALLBACK_FONT_FILE,
+    fallback_size: Optional[int] = None,
+) -> float:
+    """
+    混植（フォールバック）を考慮してテキスト全体の横幅 (px) を計測する。
+    """
+    clean_text = text.strip()
+    if not clean_text:
+        return 0.0
+
+    fb_size = fallback_size or primary_size
+    primary_chars = _get_font_supported_chars(primary_font_file)
+    p_font = _get_font_by_file(primary_font_file, primary_size)
+    f_font = _get_font_by_file(fallback_font_file, fb_size)
+
+    total_w = 0.0
+    for char in clean_text:
+        c_code = ord(char)
+        if primary_chars and (c_code in primary_chars):
+            total_w += _measure_char_width(char, p_font)
+        else:
+            total_w += _measure_char_width(char, f_font)
+    return total_w
 
 
 def _auto_fit_font_and_text(
     text: str,
-    style_name: str,
+    primary_font_file: str,
     base_font_size: int,
     max_w: float,
     max_h: float,
+    fallback_font_file: str = FALLBACK_FONT_FILE,
     min_size: int = 7,
-) -> Tuple[ImageFont.FreeTypeFont, str]:
+) -> Tuple[int, str]:
     """
     指定の矩形 (max_w, max_h) に収まるよう、
     フォントサイズを自動縮小 (Auto-fit) し、最小サイズでも溢れる場合は安全に末尾省略する。
+    Returns:
+        (cur_size, clean_text)
     """
     clean_text = text.strip()
     if not clean_text or max_w <= 0 or max_h <= 0:
-        return _get_font(style_name, base_font_size), clean_text
+        return base_font_size, clean_text
 
     cur_size = base_font_size
-    font = _get_font(style_name, cur_size)
 
     # 余裕（回転・ジッター・パディング）を見込んだ推定幅
     pad_extra = max(6, int(cur_size * 0.35))
-    text_w = _measure_text_width(clean_text, font) + pad_extra
+    text_w = _measure_text_width(clean_text, primary_font_file, cur_size, fallback_font_file) + pad_extra
 
     # 幅オーバー時の縮小
     if text_w > max_w:
-        scale_w = max(0.05, (max_w - pad_extra) / max(1.0, _measure_text_width(clean_text, font)))
+        w_without_pad = max(1.0, _measure_text_width(clean_text, primary_font_file, cur_size, fallback_font_file))
+        scale_w = max(0.05, (max_w - pad_extra) / w_without_pad)
         cur_size = max(min_size, int(cur_size * scale_w))
-        font = _get_font(style_name, cur_size)
 
     # 高さオーバー時の縮小
     line_h = cur_size * 1.30
     if line_h > max_h:
         scale_h = max(0.05, max_h / max(1.0, line_h))
         cur_size = max(min_size, int(cur_size * scale_h))
-        font = _get_font(style_name, cur_size)
 
     # 最小サイズでも max_w を超える超長文の場合は末尾省略（Ellipsis）
     pad_extra = max(4, int(cur_size * 0.25))
     available_text_w = max_w - pad_extra
-    if _measure_text_width(clean_text, font) > available_text_w:
+    if _measure_text_width(clean_text, primary_font_file, cur_size, fallback_font_file) > available_text_w:
         ell = "…"
-        ell_w = _measure_text_width(ell, font)
+        ell_w = _measure_text_width(ell, primary_font_file, cur_size, fallback_font_file)
         trimmed = clean_text
-        while len(trimmed) > 1 and (_measure_text_width(trimmed, font) + ell_w) > available_text_w:
+        while len(trimmed) > 1 and (_measure_text_width(trimmed, primary_font_file, cur_size, fallback_font_file) + ell_w) > available_text_w:
             trimmed = trimmed[:-1]
         clean_text = trimmed + ell
 
-    return font, clean_text
+    return cur_size, clean_text
 
 
 def _render_handwritten_text_layer(
     text: str,
-    font: ImageFont.FreeTypeFont,
+    primary_font_file: str,
+    font_size: int,
     ink_rgb: Tuple[int, int, int],
     ink_profile: Dict[str, Any],
+    fallback_font_file: str = FALLBACK_FONT_FILE,
     seed: int = 0,
 ) -> Optional[Image.Image]:
+    """
+    混植（フォールバック）対応の余白手書き文字レイヤーレンダリング。
+    主フォントにグリフが無い文字（漢字など）は自動的に全水準網羅のフォールバックフォントで描画。
+    """
     clean_text = text.strip()
     if not clean_text:
         return None
@@ -841,25 +971,41 @@ def _render_handwritten_text_layer(
     unevenness = float(ink_profile.get("unevenness", 0.15))
     glitter = float(ink_profile.get("glitter", 0.0))
 
+    # 主フォントとフォールバックフォントの準備
+    primary_chars = _get_font_supported_chars(primary_font_file)
+    p_font = _get_font_by_file(primary_font_file, font_size)
+
+    # フォールバックフォントの正規化係数に応じたサイズ調整
+    fb_norm = FONT_NORM_FACTORS.get("適当ポエム (無造作日常メモ)", 1.05)
+    fb_size = max(8, int(round(font_size * (fb_norm / max(0.5, FONT_NORM_FACTORS.get(primary_font_file, 1.0))))))
+    f_font = _get_font_by_file(fallback_font_file, fb_size)
+
     char_images = []
     total_w = 0
     max_h = 0
 
     try:
-        ascent, descent = font.getmetrics()
+        ascent, descent = p_font.getmetrics()
     except Exception:
-        ascent = int(font.size * 0.8)
-        descent = int(font.size * 0.2)
+        ascent = int(font_size * 0.8)
+        descent = int(font_size * 0.2)
 
-    line_h_ref = ascent + descent + max(14, int(font.size * 0.4))
-    base_y_offset = max(6, int(font.size * 0.2))
+    line_h_ref = ascent + descent + max(14, int(font_size * 0.4))
+    base_y_offset = max(6, int(font_size * 0.2))
 
     for char in clean_text:
+        # 混植判定: 主フォントにグリフがあるか？
+        c_code = ord(char)
+        if primary_chars and (c_code in primary_chars):
+            cur_font = p_font
+        else:
+            cur_font = f_font
+
         try:
-            char_advance = font.getlength(char)
+            char_advance = cur_font.getlength(char)
         except Exception:
-            bbox = font.getbbox(char)
-            char_advance = float(bbox[2] - bbox[0]) if bbox else float(font.size * 0.5)
+            bbox = cur_font.getbbox(char)
+            char_advance = float(bbox[2] - bbox[0]) if bbox else float(cur_font.size * 0.5)
 
         if char.isspace():
             space_w = max(4, int(round(char_advance)))
@@ -867,14 +1013,14 @@ def _render_handwritten_text_layer(
             total_w += space_w
             continue
 
-        bbox = font.getbbox(char)
+        bbox = cur_font.getbbox(char)
         if bbox is None or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
-            space_w = max(4, int(font.size * 0.32))
+            space_w = max(4, int(cur_font.size * 0.32))
             char_images.append((None, space_w, 0.0))
             total_w += space_w
             continue
 
-        pad_x = max(6, int(font.size * 0.25))
+        pad_x = max(6, int(cur_font.size * 0.25))
         cw = max(int(round(char_advance)), bbox[2] - bbox[0]) + pad_x * 2
         ch = line_h_ref
 
@@ -882,7 +1028,7 @@ def _render_handwritten_text_layer(
         tmp_draw = ImageDraw.Draw(tmp_img)
         draw_x = pad_x - bbox[0]
         draw_y = base_y_offset
-        tmp_draw.text((draw_x, draw_y), char, fill=(*ink_rgb, base_opacity), font=font)
+        tmp_draw.text((draw_x, draw_y), char, fill=(*ink_rgb, base_opacity), font=cur_font)
 
         char_rot = rng.uniform(-1.0, 1.0)
         if abs(char_rot) > 0.15:
@@ -1162,7 +1308,7 @@ def render_instant_film_frame(
     max_avail_w = max(40, canvas_w - m_side_l - m_side_r - 2 * safe_pad_x)
     max_avail_h = max(20, chin_h - 2 * safe_pad_y)
 
-    font_norm = FONT_NORM_FACTORS.get(handwriting_style, 1.0)
+    font_file, font_norm = resolve_handwriting_font(handwriting_style, getattr(config, "font_choice", None))
     base_font_size = max(14, int(round(chin_h * 0.25 * config.font_scale * font_norm)))
     date_font_size = max(11, int(round(base_font_size * 0.78)))
 
@@ -1171,16 +1317,16 @@ def render_instant_film_frame(
     date_w = 0
     date_h = 0
     if resolved_date:
-        font_date, clean_date = _auto_fit_font_and_text(
+        fit_date_size, clean_date = _auto_fit_font_and_text(
             resolved_date,
-            handwriting_style,
+            font_file,
             date_font_size,
             max_w=max_avail_w * 0.45,
             max_h=max_avail_h * 0.60,
             min_size=9,
         )
         layer_date = _render_handwritten_text_layer(
-            clean_date, font_date, ink_rgb, ink_profile, seed=config.seed + 37
+            clean_date, font_file, fit_date_size, ink_rgb, ink_profile, seed=config.seed + 37
         )
         if layer_date:
             date_w = layer_date.width
@@ -1217,16 +1363,16 @@ def render_instant_film_frame(
     layer_caption = None
     final_caption_str = caption
     if caption and max_caption_w > 0:
-        font_caption, final_caption_str = _auto_fit_font_and_text(
+        fit_cap_size, final_caption_str = _auto_fit_font_and_text(
             caption,
-            handwriting_style,
+            font_file,
             base_font_size,
             max_w=max_caption_w,
             max_h=max_caption_h,
             min_size=7,
         )
         layer_caption = _render_handwritten_text_layer(
-            final_caption_str, font_caption, ink_rgb, ink_profile, seed=config.seed + 11
+            final_caption_str, font_file, fit_cap_size, ink_rgb, ink_profile, seed=config.seed + 11
         )
 
     rendered_text = " | ".join(filter(None, [final_caption_str, resolved_date]))

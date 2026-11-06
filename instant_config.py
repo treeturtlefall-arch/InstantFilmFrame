@@ -257,8 +257,140 @@ INK_COLORS: Dict[str, Tuple[int, int, int]] = {
     "Stamp Navy": (36, 60, 105),
 }
 
-# 手書きスタイル名 ⇄ フォントファイル対応
+# 手書きスタイル枠（第1階層カテゴリ）
+HANDWRITING_STYLES = [
+    "Diary Pen (日常メモ・大人の走り書き)",
+    "Heisei Pop (チェキ・ポスカ丸文字)",
+    "Traveler Marker (太マーカー・油性マジック)",
+    "Archivist Note (万年筆・記録・古文書)",
+    "Cinema Monologue (繊細独白・英字スクリプト)",
+    "All Fonts (全書体から選択)",
+]
+
+# 手書きスタイル枠ごとの収録フォント選択肢（第2階層バリエーション）
+STYLE_FONT_GROUPS: Dict[str, list] = {
+    "Diary Pen (日常メモ・大人の走り書き)": [
+        "Auto (推奨: 適当ポエム)",
+        "適当ポエム (無造作日常メモ)",
+        "適当ポエム Bold (サインペン)",
+        "Zen Kurenaido (丁寧ボールペン)",
+        "Yomogi (繊細独白)",
+        "851手書き雑 (殴り書きメモ)",
+        "無心 (脱力手書き)",
+    ],
+    "Heisei Pop (チェキ・ポスカ丸文字)": [
+        "Auto (推奨: 瀬戸フォント)",
+        "瀬戸フォント (親しみ丸文字)",
+        "Hachi Maru Pop (昭和平成ポップ)",
+        "FZコロタ (カフェ細字)",
+    ],
+    "Traveler Marker (太マーカー・油性マジック)": [
+        "Auto (推奨: 適当ポエム Bold)",
+        "適当ポエム Bold (サインペン)",
+        "Yusei Magic (油性マジック)",
+        "851マカポップ (太マーカー)",
+        "RocknRoll One (活字ポップ)",
+    ],
+    "Archivist Note (万年筆・記録・古文書)": [
+        "Auto (推奨: Yuji Syuku)",
+        "Yuji Syuku (佑字 肅・万年筆)",
+        "Klee One (几帳面硬筆)",
+        "なにフォント (筆ペン)",
+        "851チカラヅヨク (感情筆致)",
+    ],
+    "Cinema Monologue (繊細独白・英字スクリプト)": [
+        "Auto (推奨: しねきゃぷしょん)",
+        "しねきゃぷしょん (映画字幕)",
+        "Caveat Brush (流麗英字)",
+        "Pinyon Script (流麗カリグラフィー)",
+        "Slackside One (脱力サインペン)",
+    ],
+}
+
+# 全フォント一覧
+ALL_AVAILABLE_FONTS = [
+    # Traveler系
+    "Yusei Magic (油性マジック)",
+    "851マカポップ (太マーカー)",
+    "RocknRoll One (活字ポップ)",
+    # Diary系
+    "適当ポエム (無造作日常メモ)",
+    "適当ポエム Bold (サインペン)",
+    "Zen Kurenaido (丁寧ボールペン)",
+    "Yomogi (繊細独白)",
+    "851手書き雑 (殴り書きメモ)",
+    "無心 (脱力手書き)",
+    # Heisei系
+    "瀬戸フォント (親しみ丸文字)",
+    "Hachi Maru Pop (昭和平成ポップ)",
+    "FZコロタ (カフェ細字)",
+    # Archivist系
+    "Yuji Syuku (佑字 肅・万年筆)",
+    "Klee One (几帳面硬筆)",
+    "なにフォント (筆ペン)",
+    "851チカラヅヨク (感情筆致)",
+    # Cinema / English系
+    "しねきゃぷしょん (映画字幕)",
+    "Caveat Brush (流麗英字)",
+    "Pinyon Script (流麗カリグラフィー)",
+    "Slackside One (脱力サインペン)",
+]
+STYLE_FONT_GROUPS["All Fonts (全書体から選択)"] = ["Auto (推奨: 適当ポエム)"] + ALL_AVAILABLE_FONTS
+
+# スタイル枠 Auto 時の推奨デフォルトフォント
+STYLE_DEFAULT_FONTS: Dict[str, str] = {
+    "Diary Pen (日常メモ・大人の走り書き)": "適当ポエム (無造作日常メモ)",
+    "Heisei Pop (チェキ・ポスカ丸文字)": "瀬戸フォント (親しみ丸文字)",
+    "Traveler Marker (太マーカー・油性マジック)": "適当ポエム Bold (サインペン)",
+    "Archivist Note (万年筆・記録・古文書)": "Yuji Syuku (佑字 肅・万年筆)",
+    "Cinema Monologue (繊細独白・英字スクリプト)": "しねきゃぷしょん (映画字幕)",
+    "All Fonts (全書体から選択)": "適当ポエム (無造作日常メモ)",
+    # 旧スタイル名の後方互換用エイリアス
+    "Traveler Marker (無造作な油性マジック)": "適当ポエム Bold (サインペン)",
+    "Diary Pen (丁寧な日常ボールペン)": "ZenKurenaido-Regular.ttf",
+    "Heisei Pop (放課後・チェキ丸文字)": "HachiMaruPop-Regular.ttf",
+    "Archivist Note (几帳面な記録・万年筆)": "KleeOne-Regular.ttf",
+    "Cinema Monologue (繊細な独白スクリプト)": "cinecaption.ttf",
+    "English Script (流麗な英字ブラシ)": "CaveatBrush-Regular.ttf",
+}
+
+# 全フォント候補（ComfyUIウィジェット用フラット一覧）
+FONT_CHOICES = ["Auto (推奨)"] + [
+    f"Auto (推奨: {STYLE_DEFAULT_FONTS[s].split(' (')[0]})"
+    for s in HANDWRITING_STYLES if s != "All Fonts (全書体から選択)"
+] + ALL_AVAILABLE_FONTS
+
+# 手書きフォント名 ⇄ ファイル名マッピング（新旧全書体対応）
 HANDWRITING_FONTS: Dict[str, str] = {
+    # 1. Traveler Marker系
+    "Yusei Magic (油性マジック)": "YuseiMagic-Regular.ttf",
+    "851マカポップ (太マーカー)": "851MkPOP_101.ttf",
+    "RocknRoll One (活字ポップ)": "RocknRollOne-Regular.ttf",
+    # 2. Diary Pen系
+    "適当ポエム (無造作日常メモ)": "TekitouPoem.ttf",
+    "適当ポエム Bold (サインペン)": "TekitouPoem_Bold.ttf",
+    "Zen Kurenaido (丁寧ボールペン)": "ZenKurenaido-Regular.ttf",
+    "851手書き雑 (殴り書きメモ)": "851tegaki_zatsu_normal_0883.ttf",
+    "無心 (脱力手書き)": "mushin.otf",
+    # 3. Heisei Pop系
+    "瀬戸フォント (親しみ丸文字)": "SetoFont.ttf",
+    "Hachi Maru Pop (昭和平成ポップ)": "HachiMaruPop-Regular.ttf",
+    "FZコロタ (カフェ細字)": "FZ-Korota-light.ttf",
+    "内海フォント (リアル丸文字)": "SetoFont.ttf",  # 瀬戸フォントへ統合・互換エイリアス
+    # 4. Archivist Note系
+    "Yuji Syuku (佑字 肅・万年筆)": "YujiSyuku-Regular.ttf",
+    "Klee One (几帳面硬筆)": "KleeOne-Regular.ttf",
+    "なにフォント (筆ペン)": "NaniFont-Regular.ttf",
+    "851チカラヅヨク (感情筆致)": "851CHIKARA-DZUYOKU_kanaA_004.ttf",
+    "Yuji Boku (佑字 朴・素朴筆)": "YujiSyuku-Regular.ttf",  # 肅へ統合・互換エイリアス
+    "Yuji Mai (佑字 舞・流麗筆)": "YujiSyuku-Regular.ttf",   # 肅へ統合・互換エイリアス
+    # 5. Cinema Monologue / English系
+    "しねきゃぷしょん (映画字幕)": "cinecaption.ttf",
+    "Pinyon Script (流麗カリグラフィー)": "PinyonScript-Regular.ttf",
+    "Yomogi (繊細独白)": "Yomogi-Regular.ttf",
+    "Caveat Brush (流麗英字)": "CaveatBrush-Regular.ttf",
+    "Slackside One (脱力サインペン)": "SlacksideOne-Regular.ttf",
+    # 後方互換エイリアス
     "Traveler Marker (無造作な油性マジック)": "RocknRollOne-Regular.ttf",
     "Diary Pen (丁寧な日常ボールペン)": "ZenKurenaido-Regular.ttf",
     "Heisei Pop (放課後・チェキ丸文字)": "HachiMaruPop-Regular.ttf",
@@ -269,6 +401,35 @@ HANDWRITING_FONTS: Dict[str, str] = {
 
 # フォントごとの視覚サイズ自動正規化係数 (Visual Size Normalization)
 FONT_NORM_FACTORS: Dict[str, float] = {
+    # 1. Traveler Marker系
+    "Yusei Magic (油性マジック)": 0.98,
+    "851マカポップ (太マーカー)": 0.95,
+    "RocknRoll One (活字ポップ)": 0.95,
+    # 2. Diary Pen系
+    "適当ポエム (無造作日常メモ)": 1.05,
+    "適当ポエム Bold (サインペン)": 1.05,
+    "Zen Kurenaido (丁寧ボールペン)": 1.05,
+    "851手書き雑 (殴り書きメモ)": 1.08,
+    "無心 (脱力手書き)": 1.04,
+    # 3. Heisei Pop系
+    "内海フォント (リアル丸文字)": 1.00,
+    "瀬戸フォント (親しみ丸文字)": 1.00,
+    "Hachi Maru Pop (昭和平成ポップ)": 0.98,
+    "FZコロタ (カフェ細字)": 1.12,
+    # 4. Archivist Note系
+    "Yuji Syuku (佑字 肅・万年筆)": 1.05,
+    "Yuji Boku (佑字 朴・素朴筆)": 1.02,
+    "Yuji Mai (佑字 舞・流麗筆)": 1.05,
+    "Klee One (几帳面硬筆)": 1.06,
+    "なにフォント (筆ペン)": 1.00,
+    "851チカラヅヨク (感情筆致)": 1.02,
+    # 5. Cinema Monologue / English系
+    "しねきゃぷしょん (映画字幕)": 1.04,
+    "Pinyon Script (流麗カリグラフィー)": 1.25,
+    "Yomogi (繊細独白)": 1.10,
+    "Caveat Brush (流麗英字)": 1.15,
+    "Slackside One (脱力サインペン)": 1.18,
+    # 後方互換エイリアス
     "Traveler Marker (無造作な油性マジック)": 0.95,
     "Diary Pen (丁寧な日常ボールペン)": 1.05,
     "Heisei Pop (放課後・チェキ丸文字)": 0.98,
@@ -276,6 +437,9 @@ FONT_NORM_FACTORS: Dict[str, float] = {
     "Cinema Monologue (繊細な独白スクリプト)": 1.10,
     "English Script (流麗な英字ブラシ)": 1.15,
 }
+
+# 全水準漢字を網羅するフォールバックフォント（約16,100字収録）
+FALLBACK_FONT_FILE = "TekitouPoem.ttf"
 
 # インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
 INK_PHYSICS: Dict[str, Dict[str, Any]] = {
@@ -322,8 +486,6 @@ INK_PHYSICS: Dict[str, Dict[str, Any]] = {
         "glitter": 0.0,
     },
 }
-
-HANDWRITING_STYLES = list(HANDWRITING_FONTS.keys())
 
 LAYOUT_MODES = [
     "Center Caption + Right Date",
@@ -403,6 +565,7 @@ class InstantFrameConfig:
     caption_text: str = ""
     date_string: str = "'98 12 24"
     handwriting_style: Optional[str] = None
+    font_choice: str = "Auto (推奨)"
     ink_color: Optional[str] = None
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
@@ -438,3 +601,36 @@ def resolve_date_string(date_string: str, seed: int = 0) -> str:
         day = rng.randint(1, 28)
         return f"'{year % 100:02d} {month:02d} {day:02d}"
     return raw
+
+
+def resolve_handwriting_font(
+    style_name: Optional[str] = None,
+    font_choice: Optional[str] = None,
+) -> Tuple[str, float]:
+    """
+    スタイル枠 (style_name) とフォント選択 (font_choice) から、
+    使用するフォントファイル名と視覚正規化係数を解決する。
+    """
+    eff_style = style_name or "Diary Pen (日常メモ・大人の走り書き)"
+    eff_choice = (font_choice or "").strip()
+
+    # 1. font_choice が Auto または未指定の場合
+    if not eff_choice or eff_choice.startswith("Auto"):
+        font_key = STYLE_DEFAULT_FONTS.get(eff_style)
+        if not font_key:
+            font_key = eff_style
+    else:
+        font_key = eff_choice
+
+    # 2. フォントファイル名の特定
+    font_file = HANDWRITING_FONTS.get(font_key)
+    if not font_file:
+        if font_key.endswith(".ttf") or font_key.endswith(".otf"):
+            font_file = font_key
+        else:
+            font_file = FALLBACK_FONT_FILE
+
+    # 3. 正規化係数の取得
+    norm_factor = FONT_NORM_FACTORS.get(font_key, 1.0)
+    return font_file, norm_factor
+

@@ -18,7 +18,10 @@ from instant_config import (
     PAPER_TONES,
     INK_COLORS,
     HANDWRITING_FONTS,
+    ALL_AVAILABLE_FONTS,
+    STYLE_FONT_GROUPS,
     resolve_date_string,
+    resolve_handwriting_font,
 )
 from instant_frame import render_instant_film_frame, _crop_and_fit_window, _apply_instant_emulation
 
@@ -417,6 +420,55 @@ class TestInstantFilmFrame(unittest.TestCase):
         cfg_empty = InstantFrameConfig(subject_mask=empty_mask, crop_position="Center", seed=42)
         out_empty, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_empty)
         self.assertEqual(out_empty.shape[2], 3)
+
+    def test_resolve_handwriting_font(self):
+        # 1. スタイル枠 Auto 時のデフォルトフォント解決
+        f_trav, norm_trav = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "Auto (推奨: 適当ポエム Bold)")
+        self.assertEqual(f_trav, "TekitouPoem_Bold.ttf")
+        self.assertAlmostEqual(norm_trav, 1.05)
+
+        f_diary, norm_diary = resolve_handwriting_font("Diary Pen (日常メモ・大人の走り書き)", "Auto (推奨)")
+        self.assertEqual(f_diary, "TekitouPoem.ttf")
+
+        f_cine, norm_cine = resolve_handwriting_font("Cinema Monologue (繊細独白・英字スクリプト)", "Auto (推奨)")
+        self.assertEqual(f_cine, "cinecaption.ttf")
+        self.assertAlmostEqual(norm_cine, 1.04)
+
+        # 2. 個別フォント指定
+        f_maka, norm_maka = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "851マカポップ (太マーカー)")
+        self.assertEqual(f_maka, "851MkPOP_101.ttf")
+
+        # 3. 後方互換旧スタイル名
+        f_legacy, _ = resolve_handwriting_font("Traveler Marker (無造作な油性マジック)", None)
+        self.assertEqual(f_legacy, "TekitouPoem_Bold.ttf")
+
+    def test_composite_font_fallback_rendering(self):
+        # 漢字非収録の Slackside One に難読漢字キャプションを渡しても、
+        # TekitouPoem への自動フォールバック混植によりクラッシュせず正常描画されること
+        cfg = InstantFrameConfig(
+            handwriting_style="Cinema Monologue (繊細独白・英字スクリプト)",
+            font_choice="Slackside One (脱力サインペン)",
+            caption_text="渋谷の夕暮れ、琥珀の微睡み。'98",
+            date_string="'98 12 24",
+            seed=42,
+        )
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(out_img.shape[2], 3)
+        self.assertIn("琥珀", text)
+
+    def test_all_available_fonts_render_successfully(self):
+        # 全収録フォント（20+書体）でレンダリングが例外なく完了すること
+        for font_name in ALL_AVAILABLE_FONTS:
+            cfg = InstantFrameConfig(
+                handwriting_style="All Fonts (全書体から選択)",
+                font_choice=font_name,
+                caption_text="テスト短文 1998",
+                date_string="'98 12 24",
+                seed=42,
+            )
+            out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+            self.assertEqual(out_img.shape[2], 3)
+            self.assertIn("テスト短文", text)
 
 
 if __name__ == "__main__":

@@ -28,14 +28,14 @@ Switch between iconic eras and cultural styles in one click:
 - `Archival Field Note (Doc)`: 4:3 Wide, Aged Vintage paper, desaturated archival tones, Archivist Pen (`Klee One`) with stamp navy ink.
 - `Midnight Dark Frame (Noir)`: 1:1 Square, Matte Black frame, cinematic cool contrast, Cinema Monologue (`Yomogi`) with metallic silver ink.
 
-### 3. Expressive Character Handwriting (Japanese & English)
-Margin captions aren't just text; they convey who took the picture. Comes bundled with curated SIL OFL open-source fonts representing different handwriting personalities:
-- **Traveler Marker** (`RocknRoll One`): Bold, spontaneous permanent marker.
-- **Diary Pen** (`Zen Kurenaido`): Warm, natural everyday ballpoint handwriting.
-- **Heisei Pop** (`Hachi Maru Pop`): Authentic Japanese Heisei-era cute round handwriting for cheki/purikura vibes.
-- **Archivist Note** (`Klee One`): Meticulous fountain pen / hard-pen calligraphy for field observation notes.
-- **Cinema Monologue** (`Yomogi`): Delicate, poetic handwritten script.
-- **English Brush** (`Caveat Brush`): Expressive Western cursive brush script.
+### 3. Expressive Character Handwriting (21 Fonts & 2-Tier Smart Selector)
+Margin captions aren't just text; they convey who took the picture. Choosing a style category (`handwriting_style`) dynamically updates font choices (`font_choice`) with recommended defaults. Features an automatic glyph fallback pipeline to **Tekitou Poem (~16,100 Kanji covered)**, preventing missing glyphs (□) even on Western/Kana-focused scripts:
+- **Traveler Marker**: `Yusei Magic` (Recommended), `851 MakaPop`, `RocknRoll One`
+- **Diary Pen**: `Tekitou Poem` (Recommended, full JIS Level 1-4 Kanji), `Tekitou Poem Bold`, `Zen Kurenaido`, `851 Zatsu`, `Mushin`
+- **Heisei Pop**: `Naikai Font` (Recommended), `Seto Font`, `Hachi Maru Pop`, `FZ Korota`
+- **Archivist Note**: `Yuji Syuku` (Recommended), `Yuji Boku`, `Yuji Mai`, `Klee One`, `Nani Font`, `851 Chikara`
+- **Cinema Monologue**: `Yomogi` (Recommended), `Caveat Brush`, `Slackside One`, `FZ Korota`
+- **All Fonts**: Direct access to all 21 bundled handwriting typefaces.
 
 ### 4. Human & AI Agent Friendly
 The caption and date fields are designed for both human manual input and AI agents (Muse / Claude / Gemini / Antigravity) generating witty, contextual handwritten notes.
@@ -53,7 +53,8 @@ The caption and date fields are designed for both human manual input and AI agen
 | `paper_texture` | INT Slider (`0` to `100`) | `50` | Paper physical texture (Material & Aging separated engine) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin |
 | `date_string` | STRING | `'98 12 24` | Date text (`auto`, `today`, `random`, or custom string) |
-| `handwriting_style` | Combo (6 Fonts) | `Diary Pen (丁寧な日常ボールペン)` | Handwriting personality & typography |
+| `handwriting_style` | Combo (5 Styles + All) | `Diary Pen (日常メモ・大人の走り書き)` | Handwriting personality & style category |
+| `font_choice` | Combo (Style-linked) | `Auto (推奨)` | Font variant linked to handwriting style (Auto applies recommended default) |
 | `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | Pen ink color and physical bleeding/texture |
 | `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning |
 | `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |

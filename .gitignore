@@ -13,6 +13,8 @@ tests/temp_fonts/
 assets/investigation/
 assets/investigation_v2/
 assets/demo_smart_default/
+assets/font_comparisons/
+assets/showcase_fonts/
 build/
 dist/
 *.egg-info/

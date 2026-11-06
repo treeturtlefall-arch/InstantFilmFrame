@@ -151,6 +151,19 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.assertIn("subject_mask", opt)
         self.assertEqual(opt["subject_mask"][0], "MASK")
 
+    def test_node_font_choice_integration(self):
+        # handwriting_style と font_choice を指定したノード実行テスト
+        tensor_in = torch.full((1, 128, 128, 3), 0.5, dtype=torch.float32)
+        out_img, win_mask, card_mask, out_text = self.node.apply_frame(
+            image=tensor_in,
+            frame_format="Portrait (Vertical)",
+            handwriting_style="Traveler Marker (太マーカー・油性マジック)",
+            font_choice="Yusei Magic (油性マジック)",
+            caption_text="Marker Yusei Test",
+        )
+        self.assertEqual(out_img.shape[0], 1)
+        self.assertIn("Marker Yusei Test", out_text)
+
     def test_subject_mask_in_node(self):
         # 横長画像 [1, 120, 240, 3] と 右上マスク [1, 120, 240] を渡して正常実行できること
         tensor_in = torch.zeros((1, 120, 240, 3), dtype=torch.float32)

@@ -18,6 +18,7 @@ try:
         PAPER_TONES,
         INK_COLORS,
         HANDWRITING_STYLES,
+        FONT_CHOICES,
         LAYOUT_MODES,
     )
     from .instant_frame import render_instant_film_frame
@@ -33,6 +34,7 @@ except (ImportError, ValueError):
         PAPER_TONES,
         INK_COLORS,
         HANDWRITING_STYLES,
+        FONT_CHOICES,
         LAYOUT_MODES,
     )
     from instant_frame import render_instant_film_frame
@@ -61,7 +63,8 @@ class InstantFilmFrame:
                 # Level 5: 手書きタイポグラフィ & インク
                 "caption_text": ("STRING", {"default": "", "multiline": False}),
                 "date_string": ("STRING", {"default": "'98 12 24"}),
-                "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (丁寧な日常ボールペン)"}),
+                "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (日常メモ・大人の走り書き)"}),
+                "font_choice": (FONT_CHOICES, {"default": "Auto (推奨)"}),
                 "ink_color": (list(INK_COLORS.keys()), {"default": "Ballpoint Blue"}),
                 "layout_mode": (LAYOUT_MODES, {"default": "Center Caption + Right Date"}),
                 "font_scale": ("FLOAT", {"default": 1.0, "min": 0.5, "max": 2.0, "step": 0.05}),
@@ -102,7 +105,8 @@ class InstantFilmFrame:
         paper_texture: int = 50,
         caption_text: str = "",
         date_string: str = "'98 12 24",
-        handwriting_style: str = "Diary Pen (丁寧な日常ボールペン)",
+        handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)",
+        font_choice: str = "Auto (推奨)",
         ink_color: str = "Ballpoint Blue",
         layout_mode: str = "Center Caption + Right Date",
         font_scale: float = 1.0,
@@ -126,6 +130,7 @@ class InstantFilmFrame:
             caption_text=caption_text,
             date_string=date_string,
             handwriting_style=handwriting_style,
+            font_choice=font_choice,
             ink_color=ink_color,
             layout_mode=layout_mode,
             font_scale=font_scale,
