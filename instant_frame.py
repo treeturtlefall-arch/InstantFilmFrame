@@ -500,23 +500,23 @@ def _generate_scanned_instant_paper(
         return flat, np.zeros((canvas_h, canvas_w), dtype=np.float32)
 
     # =========================================================================
-    # カーブの二重分離設計
+    # カーブの二重分離設計（改善版）:
     # 1. struct_curve: 物理カードのマテリアル感（立体感・ダイカット・サテン光沢・アゴ構造）
     # 2. aging_curve: 経年劣化（黄ばみ・カビ斑点・薬液染み・波打ち・繊維くず）
-    #    eff_s <= 0.40 では完全ゼロ。0.40 を超えて初めて立ち上がる
+    #    0〜100 でリニアかつ美しく紙質とエイジングが立ち上がる滑らかな連続関数
     # =========================================================================
-    struct_curve = eff_s ** 0.85
+    struct_curve = eff_s ** 0.70
 
-    if eff_s <= 0.40:
+    if eff_s <= 0.08:
         aging_curve = 0.0
     else:
-        aging_curve = ((eff_s - 0.40) / 0.60) ** 2.2
+        aging_curve = ((eff_s - 0.08) / 0.92) ** 1.35
 
-    # 白枠の暗化（グレー化）防止: 0〜40では清潔な白（Pure White）を完全維持
+    # 白枠の暗化（グレー化）防止をしつつ、自然な温かみとエイジングを付与
     if not is_dark:
-        base_rgb = raw_base_rgb - (0.003 * struct_curve + 0.035 * aging_curve)
+        base_rgb = raw_base_rgb - (0.006 * struct_curve + 0.045 * aging_curve)
     else:
-        base_rgb = raw_base_rgb + (0.010 * eff_s)
+        base_rgb = raw_base_rgb + (0.015 * eff_s)
 
     y_px = np.arange(canvas_h, dtype=np.float32)[:, None]
     x_px = np.arange(canvas_w, dtype=np.float32)[None, :]
@@ -547,11 +547,12 @@ def _generate_scanned_instant_paper(
     pod_dome_x = np.clip(np.sin(np.clip(pod_center_norm, 0.0, 1.0) * math.pi), 0.0, 1.0) ** 0.6
     pod_bias = 1.0 + rng.uniform(-0.15, 0.15) * (pod_center_norm - 0.5)
 
+    # 薬液ポッドの立体感（視認性向上）
     chin_3d_shading = in_chin * (
-        0.014 * pod_slope_light * pod_dome_x * pod_bias
-        + 0.009 * (pod_dome_y * pod_dome_x - 0.35)
-        + 0.013 * (trap_top_crease + trap_top_ridge) * pod_dome_x
-        + 0.010 * (crease_l + crease_r) * (pod_dome_y ** 0.6)
+        0.024 * pod_slope_light * pod_dome_x * pod_bias
+        + 0.015 * (pod_dome_y * pod_dome_x - 0.35)
+        + 0.022 * (trap_top_crease + trap_top_ridge) * pod_dome_x
+        + 0.016 * (crease_l + crease_r) * (pod_dome_y ** 0.6)
     )
 
     dist_left = x_px
@@ -564,10 +565,10 @@ def _generate_scanned_instant_paper(
     d_outer_1d = np.arange(d_max, dtype=np.float32)
     outer_idx = dist_outer.astype(np.int32)
 
-    outer_bevel_lut = -0.026 * np.exp(-d_outer_1d / max(1.8, m_side * 0.06))
+    outer_bevel_lut = -0.040 * np.exp(-d_outer_1d / max(1.8, m_side * 0.06))
     seal_pos = max(4.0, m_side * 0.20)
     seal_w = max(1.2, m_side * 0.035)
-    heat_seal_lut = -0.008 * np.exp(-((d_outer_1d - seal_pos) / seal_w) ** 2) + 0.006 * np.exp(
+    heat_seal_lut = -0.014 * np.exp(-((d_outer_1d - seal_pos) / seal_w) ** 2) + 0.010 * np.exp(
         -((d_outer_1d - (seal_pos + seal_w * 1.1)) / seal_w) ** 2
     )
 
@@ -579,7 +580,7 @@ def _generate_scanned_instant_paper(
     bevel_w = max(2.2, m_side * 0.10)
     d_win_max = int(max(canvas_w, canvas_h))
     d_win_grid = np.arange(d_win_max + 1, dtype=np.float32)
-    win_bevel_lut = (-0.013 * np.exp(-d_win_grid / bevel_w) + 0.009 * np.exp(
+    win_bevel_lut = (-0.020 * np.exp(-d_win_grid / bevel_w) + 0.014 * np.exp(
         -((d_win_grid - bevel_w * 1.25) / (bevel_w * 0.75)) ** 2
     )).astype(np.float32)
     dist_from_win_idx = np.sqrt(dx_win * dx_win + dy_win * dy_win).astype(np.int32)
@@ -615,27 +616,27 @@ def _generate_scanned_instant_paper(
     canvas_np[:, :] = base_rgb
 
     # 工業構造の立体感
-    amp = 0.30 + 0.70 * struct_curve
+    amp = 0.20 + 0.80 * struct_curve
     grain_amp = amp * (0.80 + 0.20 * tone_grain_mul)
 
     if not is_dark:
         total_struct = chin_3d_shading + outer_bevel + heat_seal_line + win_bevel_shade
-        curl_scale = 0.002 * struct_curve + 0.024 * aging_curve
+        curl_scale = 0.005 * struct_curve + 0.030 * aging_curve
 
         luma_mod = total_struct * (1.00 * amp)
         if curl_scale > 0.0:
             luma_mod += macro_curl * curl_scale
         if struct_curve > 0.0:
-            luma_mod += smooth_density * (0.003 * struct_curve)
-        luma_mod += emboss_relief * (0.008 * grain_amp)
+            luma_mod += smooth_density * (0.008 * struct_curve)
+        luma_mod += emboss_relief * (0.022 * grain_amp)
         canvas_np += luma_mod[:, :, None]
 
         # サテン光沢ハイライト（清潔で高級感のある反射）
         sheen_rgb = np.array([1.0, 0.99, 0.97], dtype=np.float32)
-        sheen_mod = max(0.3, 1.0 - 0.4 * aging_curve)
-        canvas_np += sheen_highlight[:, :, None] * sheen_rgb * (0.012 * amp * sheen_mod)
+        sheen_mod = max(0.3, 1.0 - 0.3 * aging_curve)
+        canvas_np += sheen_highlight[:, :, None] * sheen_rgb * (0.020 * amp * sheen_mod)
 
-        # 外周エッジ＆四隅の酸化・日焼け・黄ばみ (aging_curve がある場合のみ)
+        # 外周エッジ＆四隅の酸化・日焼け・黄ばみ (aging_curve 連動)
         if aging_curve > 0.001:
             edge_prox_lut = np.exp(-d_outer_1d / max(14.0, m_side * 0.85))
             edge_prox = edge_prox_lut[outer_idx]
@@ -645,61 +646,60 @@ def _generate_scanned_instant_paper(
             aging_asym = np.clip(0.60 + 0.55 * _generate_smooth_field(canvas_h, canvas_w, rng, grid_div=3), 0.15, 1.8)
             oxidation_mask = np.clip((edge_prox * 0.60 + corner_prox * 0.55) * aging_asym, 0.0, 2.0)
 
-            aging_tint = np.array([-0.035, -0.085, -0.190], dtype=np.float32)
+            aging_tint = np.array([-0.040, -0.095, -0.210], dtype=np.float32)
             is_pure_white = (paper_tone["rgb"] == PAPER_TONES["Pure White"]["rgb"])
-            aging_scale = (0.35 if is_pure_white else 0.85 * tone_grain_mul) * (1.30 * aging_curve)
+            aging_scale = (0.50 if is_pure_white else 0.90 * tone_grain_mul) * (1.20 * aging_curve)
             canvas_np += oxidation_mask[:, :, None] * aging_tint * aging_scale
 
             # 薬液ポッドの経年化学浸透染み
-            pod_stain_tint = np.array([-0.020, -0.050, -0.110], dtype=np.float32)
+            pod_stain_tint = np.array([-0.025, -0.060, -0.125], dtype=np.float32)
             pod_bleed_asym = 0.7 + 0.3 * np.sin(x_px / 40.0 + seed)
             canvas_np += (in_chin * (pod_dome_y ** 1.3) * pod_dome_x * pod_bleed_asym)[:, :, None] * pod_stain_tint * (
-                1.30 * aging_curve * tone_grain_mul
+                1.20 * aging_curve * tone_grain_mul
             )
 
-        # フォクシング・経年斑点 (aging_curve が 0.20 を超えたヴィンテージ領域のみ)
-        if aging_curve > 0.20:
+        # フォクシング・経年斑点 (aging_curve が 0.15 を超えたヴィンテージ領域)
+        if aging_curve > 0.15:
             foxing_noise = np.clip(_generate_smooth_field(canvas_h, canvas_w, rng, grid_div=6) - 0.25, 0.0, 2.0)
-            foxing_tint = np.array([-0.015, -0.032, -0.065], dtype=np.float32)
-            canvas_np += foxing_noise[:, :, None] * foxing_tint * (aging_curve * 0.90 * tone_grain_mul)
+            foxing_tint = np.array([-0.020, -0.040, -0.080], dtype=np.float32)
+            canvas_np += foxing_noise[:, :, None] * foxing_tint * (aging_curve * 1.10 * tone_grain_mul)
 
     else:
         # Matte Black (黒枠)
-        total_struct = chin_3d_shading + outer_bevel * 0.5 + heat_seal_line + win_bevel_shade
+        total_struct = chin_3d_shading + outer_bevel * 0.6 + heat_seal_line + win_bevel_shade
         luma_mod = total_struct * (1.00 * amp)
-        luma_mod += macro_curl * (0.005 * struct_curve + 0.015 * aging_curve)
-        luma_mod += emboss_relief * (0.008 * grain_amp)
-        luma_mod += sheen_highlight * (0.015 * amp)
+        luma_mod += macro_curl * (0.008 * struct_curve + 0.020 * aging_curve)
+        luma_mod += emboss_relief * (0.022 * grain_amp)
+        luma_mod += sheen_highlight * (0.025 * amp)
         canvas_np += luma_mod[:, :, None]
         if aging_curve > 0.001:
             edge_wear_lut = np.exp(-d_outer_1d / max(4.0, m_side * 0.25))
             edge_wear = edge_wear_lut[outer_idx]
             corner_wear = (np.exp(-dist_left / 20.0) + np.exp(-dist_right / 20.0)) * (np.exp(-dist_top / 20.0) + np.exp(-dist_bot / 20.0))
-            canvas_np += (edge_wear * 0.6 + corner_wear * 0.8)[:, :, None] * (0.080 * aging_curve)
+            canvas_np += (edge_wear * 0.6 + corner_wear * 0.8)[:, :, None] * (0.100 * aging_curve)
 
-    # 5. 微細繊維・チリ（本数を大幅に抑制し、画用紙感を排除）
+    # 5. 微細繊維・チリ（本数を適切に管理し、自然な紙質を表現）
     canvas_np = np.clip(canvas_np, 0.0, 1.0)
     
-    # 繊維はエイジング劣化時（aging_curve > 0.05）のみごくわずかに発生
-    if aging_curve > 0.05:
+    # 繊維はエイジング劣化時（aging_curve > 0.02）から自然に発生
+    if aging_curve > 0.02:
         detail_layer = Image.new("L", (canvas_w, canvas_h), 0)
         draw_det = ImageDraw.Draw(detail_layer)
 
-        # 本数を以前の約 1/8 に抑制
-        num_fibers = int(round((canvas_w * canvas_h) / 48000.0 * aging_curve * tone_grain_mul))
+        num_fibers = int(round((canvas_w * canvas_h) / 36000.0 * (struct_curve * 0.4 + aging_curve * 0.6) * tone_grain_mul))
         for _ in range(num_fibers):
             fx = py_rng.uniform(0, canvas_w - 1)
             fy = py_rng.uniform(0, canvas_h - 1)
             if win_x0 <= fx <= win_x1 and win_y0 <= fy <= win_y1:
                 continue
-            f_len = py_rng.uniform(2.0, 4.5)
+            f_len = py_rng.uniform(2.5, 5.5)
             f_ang = py_rng.uniform(0, math.pi * 2)
             xm = fx + math.cos(f_ang) * (f_len * 0.5) + py_rng.uniform(-0.5, 0.5)
             ym = fy + math.sin(f_ang) * (f_len * 0.5) + py_rng.uniform(-0.5, 0.5)
             fx2 = fx + math.cos(f_ang) * f_len
             fy2 = fy + math.sin(f_ang) * f_len
 
-            alpha = int(py_rng.uniform(8, 18) * min(1.2, aging_curve))
+            alpha = int(py_rng.uniform(10, 24) * min(1.2, aging_curve * 1.5))
             draw_det.line([(fx, fy), (xm, ym), (fx2, fy2)], fill=alpha, width=1)
 
         # チリ（スキャナーの微小ダスト）

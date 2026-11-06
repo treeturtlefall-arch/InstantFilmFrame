@@ -1,44 +1,136 @@
-# InstantFilmFrame (ComfyUI Custom Node)
+<div align="center">
 
-[English](README.md) | **日本語**
+# 📷 InstantFilmFrame
 
-![Hero Showcase](assets/prototype_test.png)
-![Emulation Steps](assets/emulation_strength_steps.png)
+### インスタント写真の物理フレーム質感、0〜100化学現像、そして余白の手書きタイポグラフィを再現する ComfyUI カスタムノード
 
-インスタント写真（ポラロイド / チェキ等）の**物理フレーム質感**、`0〜100` スライダーで非破壊から本格ヴィンテージ現像まで自在に調整できる**化学現像トーンエミュレーション**、そして**書き手の人物像（パーソナリティ）が滲み出る余白の手書き短文・日付記入**を再現する ComfyUI 専用カスタムノードパッケージです。
+[![Version](https://img.shields.io/badge/version-v1.0.0-ff8c00?style=flat-square)](https://github.com/treeturtlefall-arch/InstantFilmFrame/releases)
+[![ComfyUI](https://img.shields.io/badge/ComfyUI-Custom_Node-2ea44f?style=flat-square)](https://github.com/comfyanonymous/ComfyUI)
+[![Python](https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Physics Engine](https://img.shields.io/badge/physics-Die__Cut__%26__Chemical__Dev-e04000?style=flat-square)](#-なぜ物理エミュレーションphysical-modelingなのか)
+[![License: MIT](https://img.shields.io/badge/code-MIT-blue?style=flat-square)](LICENSE)
+[![Fonts: OFL 1.1](https://img.shields.io/badge/fonts-SIL_OFL_1.1-8a2be2?style=flat-square)](fonts/LICENSE-OFL.txt)
+
+**[🇺🇸 English](README.md)** | **[🇯🇵 日本語 (Japanese)](README_ja.md)**
+
+[なぜ物理エミュレーションなのか？](#-なぜ物理エミュレーションphysical-modelingなのか) •
+[0〜100 化学現像](#-0100-光化学現像エミュレーション-emulation_strength) •
+[印画紙質感スライダー](#-0100-印画紙質感--経年変化スライダー-paper_texture) •
+[作例ギャラリー](#-代表作例ギャラリー-showcase-gallery) •
+[手書きタイポグラフィ](#-書き手の個性を宿す手書きタイポグラフィ--ペン物理) •
+[パラメータ仕様](#%EF%B8%8F-パラメータ仕様) •
+[インストール](#-インストール方法)
+
+<br>
+
+![InstantFilmFrame Hero Banner](assets/hero_banner.png)
+
+*単なる「四角い枠画像の貼り付け」からの完全脱却。実寸ミリ規格のダイカット立体感、0〜100の光化学現像、そして書き手の個性を宿す手書きインクの毛細管滲みを物理再現。*
+
+</div>
 
 ---
 
-## 🌟 主な特徴
+## 🔬 なぜ「物理エミュレーション（Physical Modeling）」なのか？
 
-### 1. 0〜100 シームレス現像スライダー (`emulation_strength`)
-- **`0`（完全非破壊バイパス）**: 入力画像の元ピクセルを100%そのまま維持。ComfyUI の別ノードで色調補正を行いたい場合や、純粋なフレーム付加のみを行いたい場合に最適です。
-- **`1〜100`（化学現像エミュレーション）**: インスタント写真特有の物理・光化学現象を滑らかに付加：
-  - **黒浮き（Lifted Blacks）**: インスタントフィルム特有のシアン・パープル・青緑がかったシャドウの浮き。
-  - **クリーム色ハイライトロールオフ**: 柔らかく粘りのあるハイライトの階調と温かみ。
-  - **プラスチックレンズ周辺減光（Vignette）**: 四隅の自然な光量落ち。
-  - **内窓ドロップシャドウ（Inner Recess Shadow）**: 厚紙フレームの窓の縁が写真表面に落とす微細な影（埋め込まれ感・立体感の向上）。
-  - **銀塩粒子＆紙面グレイン**: 微細な粒子ノイズ。
+本物のインスタント写真（チェキやポラロイド）は、 **「写真の上に白い板を乗せたもの」ではありません ** 。
 
-### 2. 世界観を再現する厳選5大プリセット
-ワンクリックで時代やカルチャーの象徴的なスタイルを呼び出せます：
-- **`Classic 70s Square (SX-70)`**: 正方形 (1:1)、経年アイボリー紙、温かみのあるクリームハイライト、油性太マジック（無造作な旅人・写真家）。
-- **`Nostalgic 90s Snap (600)`**: 正方形 (1:1)、クリーンホワイト紙、90年代特有のノスタルジック発色、青ボールペン（日常の記録者・家族アルバム）。
-- **`Heisei Cheki Mini (Pop)`**: 縦長 (3:4)、クリーンホワイト紙、ハイキー・肌色重視トーン、チェキ丸文字ポップ ＋ ポスカピンク（放課後・推し活・平成チェキ）。
-- **`Archival Field Note (Doc)`**: 横長 (4:3)、経年記録紙、渋い彩度減衰、端正な万年筆ペン字 ＋ 濃紺インク（几帳面な研究者・探偵）。
-- **`Midnight Dark Frame (Noir)`**: 正方形 (1:1)、マットブラック枠、コントラスト高めのシネマティックトーン、繊細な独白スクリプト ＋ メタリックシルバー（静かな独白・映画のワンシーン）。
+厚紙の窓枠から感光印画紙が覗く構造になっており、打ち抜き刃による ** 微細なダイカット角丸 ** や、紙の厚みが写真表面に落とす ** ふんわりとした落ち影（Inner Drop Shadow）** 、そして下部余白（アゴ）に封入された現像薬液ポッドの立体的な膨らみを持っています。さらに、余白に書かれた文字はデジタルフォントのベタ塗りではなく、 ** 紙の繊維へ染み込んだ油性インクの毛細管滲みや筆圧のゆらぎ ** を伴っています。
 
-### 3. 書き手の個性を表す手書きフォント（全20書体 ＆ 2階層スマートセレクター）
-余白に書き込む文字は、単なるテキストではなく「誰がその写真を撮って文字を書いたのか」を雄弁に物語ります。世界観スタイル枠（`handwriting_style`）を選択すると、対応するフォント候補（`font_choice`）が動的に連動。さらに**漢字非収録フォントでも自動的に約16,100文字網羅の『適当ポエム』へフォールバックする欧和混植パイプライン**を標準装備：
-- **Diary Pen (日常メモ・大人の走り書き)**: `適当ポエム` (推奨・全JIS水準網羅), `適当ポエム Bold`, `Zen Kurenaido`, `Yomogi`, `851手書き雑`, `無心`
-- **Heisei Pop (チェキ・ポスカ丸文字)**: `瀬戸フォント` (推奨), `Hachi Maru Pop`, `FZコロタ`
-- **Traveler Marker (太マーカー・油性マジック)**: `適当ポエム Bold` (推奨), `Yusei Magic`, `851マカポップ`, `RocknRoll One`
-- **Archivist Note (万年筆・記録・古文書)**: `Yuji Syuku (佑字 肅)` (推奨), `Klee One`, `なにフォント`, `851チカラヅヨク`
-- **Cinema Monologue (繊細独白・英字スクリプト)**: `しねきゃぷしょん` (推奨・映画字幕), `Caveat Brush`, `Pinyon Script`, `Slackside One`
-- **All Fonts (全書体から選択)**: 全20書体からフラットに直接選択も可能
+従来のデジタル合成（単純な透過PNG枠の重ね合わせや標準フォントの均一配置）では「ステッカーを貼ったような違和感」が拭えませんでした。 **InstantFilmFrame** は、光学・幾何・インク物理の多層パイプラインによって本物の実在感を再現します：
 
-### 4. 人間にもAIエージェントにも親和性の高い設計
-`caption_text` と `date_string` の入力フィールドは、ユーザーが自分で思い出を書き込むだけでなく、**AIエージェント（Muse / Claude / Gemini / Antigravity 等）が画像の内容を読み取って気の利いたキャプションを自動記入する** ワークフローにも最適化されています。
+| 項目・設計思想 | 従来の素朴な枠合成 | 一般的な枠付けノード | **InstantFilmFrame（物理モデリング）** |
+| :--- | :---: | :---: | :---: |
+| ** 写真窓の四隅（金型加工）** | ❌ 完全な直角90度ピン角 | ⚠️ 単純な角丸のみ | ✅ ** 金型実寸ダイカット微小角丸 **（`inner_radius: 0.45%`） |
+| ** フレームの厚みと立体深度 ** | ❌ 影のない平面ベタ塗り | ⚠️ 均一なドロップシャドウ | ✅ ** 内側ガウス落ち影 ＆ 断面ハイライト **（厚紙の立体深度） |
+| ** 余白の手書き文字 ** | ❌ 機械的直列配置のデジタル文字 | ❌ 均一フォント貼り付け | ✅ ** 有機的1文字ゆらぎ **（微小回転・Yジッター・ベースライン整合） |
+| ** ペンのインク物理質感 ** | ❌ 単一RGBの平坦な塗り | ❌ アルファ合成のみ | ✅ ** 毛細管インク滲み ＆ 物理プロファイル **（マッキー・ポスカ・銀ペンラメ） |
+| ** 写真とフレームの調和 ** | ❌ 元画像が枠から浮いて孤立 | ⚠️ 一律のLUT適用 | ✅ **0〜100 化学現像エミュレーション **（黒浮き・ロールオフ・周辺減光・色素雲） |
+| ** 現代AI構図への適合 ** | ❌ 正方形1:1のみ（要クロップ） | ⚠️ 固定サイズ引き伸ばし | ✅ ** 構図ファースト（Portrait 3:4 / Square 1:1 / Landscape 16:10）** |
+
+<br>
+
+![Why InstantFilmFrame Comparison](assets/comparison_flat_vs_physics.png)
+
+---
+
+## 🧪 0〜100 光化学現像エミュレーション (`emulation_strength`)
+
+写真乳剤の化学現像をシームレスに調整できる連続スライダーです。外部ノードで色調補正を行いたいクリエイターのための ** 完全非破壊バイパス (`0`)** から、濃厚なヴィンテージ化学現像 (`100`) まで無段階にコントロールできます：
+
+![Emulation Strength Steps](assets/emulation_strength_steps.png)
+
+- **`0%` (Non-Destructive Bypass)**:
+  元画像のピクセル色調を **100%完全維持 ** 。フレームと余白文字のみを合成し、入力画像の色合いを一切損ないません。
+- **`25%` (Subtle Tone)**:
+  わずかな光学ソフトネスとコントラスト緩和。自然な階調を保ちつつデジタルの硬さを除去。
+- **`50%` (Balanced Film - 推奨デフォルト)**:
+  自然な黒浮き（Lifted Blacks）とプラスチックレンズ周辺減光（Vignetting）。日常スナップに最適な黄金バランス。
+- **`75%` (Vivid Instant)**:
+  特徴的なクリーム色ハイライトロールオフ（Shoulder）と、インスタント特有の青紫・青緑の深いスプリットトーニング。
+- **`100%` (Deep Chemistry)**:
+  濃厚な色素雲グレイン（Luminance-Weighted Dye Cloud Grain）、ローラー薬液展開ムラ、トンネル減光が重厚に乗った極限現像。
+
+---
+
+## 📜 0〜100 印画紙質感 ＆ 経年変化スライダー (`paper_texture`)
+
+印画紙カード自体の物理マテリアル感と経年エイジングを、数理カーブによって滑らかにコントロールします：
+
+![Paper Texture Steps](assets/paper_texture_steps.png)
+
+- **`0%` (Flat Digital)**:
+  テクスチャ・ノイズのない完全フラットなデジタルベタ塗り。
+- **`25%` (Smooth Polymer)**:
+  現代の新品チェキのような、滑らかで清廉な工業ポリマーカード（ダイカットベベルと微細なサテン光沢）。
+- **`50%` (Natural Fiber - 推奨デフォルト)**:
+  パルプ繊維の自然な凹凸、アゴの波打ち、かすかな日焼けの温かみが調和した本物の印画紙カード。
+- **`75%` (Mild Aging)**:
+  アルバム保管による優しい日焼けとエッジ付近のアンバー酸化グラデーション。
+- **`100%` (Vintage Patina)**:
+  数十年経過したかのような重厚な日焼け（黄ばみ）、フォクシング（カビ・酸化斑点）、豊かな繊維感。
+
+---
+
+## 🎨 代表作例ギャラリー (Showcase Gallery)
+
+構図（Portrait / Square / Landscape）、用紙カラー（4色）、現像トーン、そして手書きタイポグラフィの組み合わせ例です：
+
+![Showcase Gallery](assets/showcase_gallery/overview_grid.jpg)
+
+1. ** 少女 × ビーチおにぎりチェキ (`Portrait / 3:4`)**:
+   instax mini 実寸 × Modern Clear（人肌ハイキー） × Pure White × ポスカピンク × 瀬戸フォント
+2. ** 少女 × 室内自然光ポートレート (`Portrait / 3:4`)**:
+   instax mini 実寸 × Modern Clear × Pure White × 油性マッキー黒 × Zen Kurenaido（Left Stacked 2段組み）
+3. ** 女性 × クラシックカー海辺 (`Square / 1:1`)**:
+   Polaroid 600/SX-70 実寸 × 70s Warm Vintage × Warm Ivory × マッキー黒 × RocknRoll One
+4. ** 女性 × 深夜のバー (`Square / 1:1`)**:
+   Polaroid 実寸 × Cinematic Noir × Matte Black（黒枠紙） × メタリック銀ペン × しねきゃぷしょん
+5. ** 女性 × ラウンジソファ (`Landscape / 16:10`)**:
+   instax WIDE 実寸 × 90s Cool Snap × Pure White × マッキー青 × 適当ポエム
+6. ** 少女 × 真夏のビーチ (`Portrait / 3:4`)**:
+   instax mini 実寸 × Archival Sepia × Aged Vintage（黄ばみ紙） × スタンプ紺 × Klee One
+
+---
+
+## ✍️ 書き手の個性を宿す手書きタイポグラフィ ＆ ペン物理
+
+余白に書き込む文字は、単なるキャプションではなく **「誰がその写真を撮って文字を書いたのか」** というキャラクター性を表現します。
+
+### 1. 2階層スマートセレクター（`handwriting_style` ⇄ `font_choice`）
+世界観スタイル枠（第1階層）を選ぶだけで、おすすめの厳選フォント（第2階層）が自動適用されます：
+- **`Diary Pen (日常メモ・大人の走り書き)`**: 『適当ポエム』(推奨), 『Zen Kurenaido』, 『Yomogi』, 『851手書き雑』, 『無心』
+- **`Heisei Pop (チェキ・ポスカ丸文字)`**: 『瀬戸フォント』(推奨), 『Hachi Maru Pop』, 『FZコロタ』
+- **`Traveler Marker (太マーカー・油性マジック)`**: 『適当ポエム Bold』(推奨), 『RocknRoll One』, 『Yusei Magic』, 『851マカポップ』
+- **`Archivist Note (万年筆・記録・古文書)`**: 『Yuji Syuku (佑字 肅)』(推奨), 『Klee One』, 『なにフォント』, 『851チカラヅヨク』
+- **`Cinema Monologue (繊細独白・英字スクリプト)`**: 『しねきゃぷしょん』(推奨・映画字幕), 『Caveat Brush』, 『Pinyon Script』, 『Slackside One』
+- **`All Fonts (全書体から選択)`**: 全20書体からフラットに直接選択も可能
+
+### 2. 漢字欠落防止（約16,100文字自動フォールバック）
+英字専用フォントやカナ特化フォントで日本語漢字を入力しても、四角い豆腐（□）を出さず、自動的に ** 約16,100文字網羅の『適当ポエム』** へフォールバックする安心設計を搭載。
+
+### 3. ペン別インク物理プロファイル（全14色）
+油性マッキーの毛細管浸透、ポスカの不透明顔料マット盛り上がり、メタリック銀ペンのラメ反射光沢、ボールペンのかすれ、公文スタンプインクの濃淡を物理エミュレート。
 
 ---
 
@@ -46,20 +138,20 @@
 
 | パラメータ名 | 型 / 選択肢 | デフォルト | 説明 |
 |---|---|---|---|
-| `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | 最適な実在フィルム構図（チェキ / ポラロイド / ワイド） |
+| `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | 最適な実在フィルム構図（チェキ mini / ポラロイド 600 / WIDE） |
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | アスペクト適合方式（窓いっぱい / 自動判別 / 原画比率維持） |
-| `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊、`1〜100`で構図連動化学現像エミュレート |
+| `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊バイパス、`1〜100`で化学現像エミュレート |
 | `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | 印画紙カードの用紙カラー（Autoで構図連動） |
 | `paper_texture` | INT スライダー (`0`〜`100`) | `50` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
-| `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語対応） |
+| `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語・記号対応） |
 | `date_string` | STRING | `today` | 日付文字列（`today`, `random`, または任意の日付文字列） |
 | `handwriting_style` | ドロップダウン (5大スタイル + 全書体) | `Diary Pen (日常メモ・大人の走り書き)` | 書き手のパーソナリティ・世界観スタイル枠 |
 | `font_choice` | ドロップダウン (スタイル連動) | `Auto` | スタイル枠連動の個別フォント選択（Autoで看板フォント自動適用） |
-| `ink_color` | ドロップダウン (全14種: マッキー、ポスカ、ラメ、ボールペン等) | `Marker Black (油性マッキー黒)` | ペンのインク色と物理質感（油性マーカー、不透明顔料、金属ラメ等） |
-| `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト |
+| `ink_color` | ドロップダウン (全14種) | `Marker Black (油性マッキー黒)` | ペンのインク色と物理質感（油性マーカー、不透明顔料、金属ラメ等） |
+| `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト（中央、左揃え2段、文字のみ、日付のみ） |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
-| `handwriting_wobble` | INT スライダー (`0`〜`100`) | `50` | 手書き文字の揺らぎ度（`0`: 完全デジタル整列、`50`: 自然な手書き、`100`: ラフな走り書き） |
-| `subject_mask` | MASK (optional) | `None` | SAM等の被写体マスク（Auto Smart Subject時に被写体を自動追従） |
+| `handwriting_wobble` | INT スライダー (`0`〜`100`) | `50` | 手書き文字の揺らぎ度（`0`: デジタル整列、`50`: 自然、`100`: ラフな走り書き） |
+| `subject_mask` | MASK (optional) | `None` | SAM等の被写体マスク（被写体を黄金比位置へ自動追従） |
 | `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, etc.) |
 | `crop_zoom` | FLOAT (`1.0`〜`3.0`, optional) | `1.0` | クロップ拡大率（端や四隅の被写体をクローズアップ） |
 | `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`, optional) | `0.0` | アンカー位置からの微調整オフセット |
@@ -76,8 +168,21 @@
 
 ## 📦 インストール方法
 
+### ComfyUI Manager からのインストール（推奨）
+1. ComfyUI Manager を開きます。
+2. **`InstantFilmFrame`** を検索して `Install` をクリックします。
+3. ComfyUI を再起動します。
+
+### 手動インストール（Git）
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/treeturtlefall-arch/InstantFilmFrame.git
 ```
 ComfyUI を再起動後、ノード追加メニューより **`image` > `film` > `Instant Film Frame (Caption & Emulation)`** を選択してください。
+
+---
+
+## 📄 ライセンス
+
+- ** プログラムコード **: [MIT License](LICENSE)
+- ** 同梱フォント **: [SIL Open Font License 1.1](fonts/LICENSE-OFL.txt) 等のオープンライセンスに準拠しており、商用・非商用問わず自由にご利用いただけます。
