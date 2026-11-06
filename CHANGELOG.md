@@ -2,6 +2,13 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.9.4] - 2026-11-06
+### Changed
+- **`date_string` のデフォルト値を `"today"` に変更**:
+  - `InstantFrameConfig.date_string` および ComfyUI ノード (`nodes.py`) の `date_string` 初期値を固定日付 (`"'98 12 24"`) から動的当日日付 (`"today"`) に変更。
+  - 公式ワークフロー JSON (`instant_film_frame_workflow.json`) およびドキュメント（`README.md`, `README_ja.md`）の仕様テーブルを同期更新。
+  - デフォルト値の単体テストを拡充。
+
 ## [0.9.3] - 2026-11-06
 ### Added
 - **手書き文字の「揺らぎ（Human Wobble）」物理モデル ＆ 0〜100 スライダー (`handwriting_wobble`)**:

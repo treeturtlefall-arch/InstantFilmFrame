@@ -141,6 +141,7 @@ class TestInstantFilmFrame(unittest.TestCase):
         # 1. デフォルト値が 50 であること
         cfg_default = InstantFrameConfig()
         self.assertEqual(cfg_default.paper_texture, 50)
+        self.assertEqual(cfg_default.date_string, "today")
 
         # 2. paper_texture=50（新デフォルト）で白枠純度が維持されていること（暗化が極微小）
         out_def, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_default)

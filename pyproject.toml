@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-instant-film-frame"
-version = "0.9.3"
+version = "0.9.4"
 description = "Simulates authentic instant film (Polaroid/instax style) frames, physical marker handwriting captions, and adjustable chemical film emulation (0-100) in ComfyUI."
 readme = "README.md"
 license = { text = "MIT" }

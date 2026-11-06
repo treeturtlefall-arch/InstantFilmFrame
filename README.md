@@ -52,7 +52,7 @@ The caption and date fields are designed for both human manual input and AI agen
 | `paper_tone` | `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Pure White` | Frame paper color |
 | `paper_texture` | INT Slider (`0` to `100`) | `50` | Paper physical texture (Material & Aging separated engine) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin |
-| `date_string` | STRING | `'98 12 24` | Date text (`auto`, `today`, `random`, or custom string) |
+| `date_string` | STRING | `today` | Date text (`auto`, `today`, `random`, or custom string) |
 | `handwriting_style` | Combo (5 Styles + All) | `Diary Pen (日常メモ・大人の走り書き)` | Handwriting personality & style category |
 | `font_choice` | Combo (Style-linked) | `Auto (推奨)` | Font variant linked to handwriting style (Auto applies recommended default) |
 | `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | Pen ink color and physical bleeding/texture |

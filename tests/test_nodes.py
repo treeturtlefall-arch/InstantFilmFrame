@@ -149,6 +149,9 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         # handwriting_wobble のデフォルト値が 50 に設定されていること
         self.assertIn("handwriting_wobble", req)
         self.assertEqual(req["handwriting_wobble"][1]["default"], 50)
+        # date_string のデフォルト値が "today" に設定されていること
+        self.assertIn("date_string", req)
+        self.assertEqual(req["date_string"][1]["default"], "today")
         # optional に subject_mask が存在すること
         opt = input_types["optional"]
         self.assertIn("subject_mask", opt)

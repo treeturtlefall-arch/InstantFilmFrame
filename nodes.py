@@ -62,7 +62,7 @@ class InstantFilmFrame:
                 "paper_texture": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 5: 手書きタイポグラフィ & インク
                 "caption_text": ("STRING", {"default": "", "multiline": False}),
-                "date_string": ("STRING", {"default": "'98 12 24"}),
+                "date_string": ("STRING", {"default": "today"}),
                 "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (日常メモ・大人の走り書き)"}),
                 "font_choice": (FONT_CHOICES, {"default": "Auto (推奨)"}),
                 "ink_color": (list(INK_COLORS.keys()), {"default": "Ballpoint Blue"}),
@@ -90,7 +90,7 @@ class InstantFilmFrame:
     CATEGORY = "image/film"
 
     @classmethod
-    def IS_CHANGED(cls, image, date_string="'98 12 24", **kwargs):
+    def IS_CHANGED(cls, image, date_string="today", **kwargs):
         raw_key = str(date_string).strip().lower()
         if raw_key in ("auto", "today", "now"):
             return float("NaN")
@@ -105,7 +105,7 @@ class InstantFilmFrame:
         paper_tone: str = "Pure White",
         paper_texture: int = 50,
         caption_text: str = "",
-        date_string: str = "'98 12 24",
+        date_string: str = "today",
         handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)",
         font_choice: str = "Auto (推奨)",
         ink_color: str = "Ballpoint Blue",

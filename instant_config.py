@@ -588,7 +588,7 @@ class InstantFrameConfig:
     paper_texture: int = 50       # 0 to 100 (default: 50, Clean & Smooth Semi-Gloss Card)
     # Level 5: 手書きタイポグラフィ
     caption_text: str = ""
-    date_string: str = "'98 12 24"
+    date_string: str = "today"
     handwriting_style: Optional[str] = None
     font_choice: str = "Auto (推奨)"
     ink_color: Optional[str] = None

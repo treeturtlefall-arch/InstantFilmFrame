@@ -52,7 +52,7 @@
 | `paper_tone` | `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Pure White` | 印画紙カードの用紙カラー |
 | `paper_texture` | INT スライダー (`0`〜`100`) | `50` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
 | `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語対応） |
-| `date_string` | STRING | `'98 12 24` | 日付文字列（`auto`, `today`, `random`, または任意文字） |
+| `date_string` | STRING | `today` | 日付文字列（`auto`, `today`, `random`, または任意文字） |
 | `handwriting_style` | ドロップダウン (5大スタイル + 全書体) | `Diary Pen (日常メモ・大人の走り書き)` | 書き手のパーソナリティ・世界観スタイル枠 |
 | `font_choice` | ドロップダウン (スタイル連動) | `Auto (推奨)` | スタイル枠連動の個別フォント選択（Autoで看板フォント自動適用） |
 | `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | ペンのインク色と物理質感 |
