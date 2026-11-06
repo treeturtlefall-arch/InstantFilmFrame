@@ -87,6 +87,42 @@ DIRECT_DOWNLOADS = [
         "filename": "NaniFont-Regular.ttf",
         "url": "https://raw.githubusercontent.com/max32002/nanifont/master/ttf/NaniFont-Regular.ttf",
     },
+    # 13. RocknRoll One (OFL 1.1)
+    {
+        "name": "RocknRoll One",
+        "filename": "RocknRollOne-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/rocknrollone/RocknRollOne-Regular.ttf",
+    },
+    # 14. Zen Kurenaido (OFL 1.1)
+    {
+        "name": "Zen Kurenaido",
+        "filename": "ZenKurenaido-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/zenkurenaido/ZenKurenaido-Regular.ttf",
+    },
+    # 15. Yomogi (OFL 1.1)
+    {
+        "name": "Yomogi",
+        "filename": "Yomogi-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/yomogi/Yomogi-Regular.ttf",
+    },
+    # 16. Hachi Maru Pop (OFL 1.1)
+    {
+        "name": "Hachi Maru Pop",
+        "filename": "HachiMaruPop-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/hachimarupop/HachiMaruPop-Regular.ttf",
+    },
+    # 17. Klee One (OFL 1.1)
+    {
+        "name": "Klee One",
+        "filename": "KleeOne-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/kleeone/KleeOne-Regular.ttf",
+    },
+    # 18. Caveat Brush (OFL 1.1)
+    {
+        "name": "Caveat Brush",
+        "filename": "CaveatBrush-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveatbrush/CaveatBrush-Regular.ttf",
+    },
 ]
 
 # ZIP形式のダウンロード対象

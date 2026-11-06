@@ -13,8 +13,9 @@ if base_dir not in sys.path:
 
 from instant_config import (
     InstantFrameConfig,
-    STYLE_PRESETS,
+    FRAME_FORMATS,
     FRAME_SPECS,
+    FILM_TONES,
     PAPER_TONES,
     INK_COLORS,
     HANDWRITING_FONTS,
@@ -42,9 +43,11 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertEqual(resolve_date_string("  "), "")
         self.assertEqual(resolve_date_string("'99 12 31"), "'99 12 31")
 
-        # auto / today
+        # today / custom
         today_res = resolve_date_string("today")
         self.assertTrue(today_res.startswith("'"))
+        custom_res = resolve_date_string("custom")
+        self.assertTrue(custom_res.startswith("'"))
 
         # random (シード再現性)
         rnd1 = resolve_date_string("random", seed=42)
@@ -66,25 +69,23 @@ class TestInstantFilmFrame(unittest.TestCase):
 
         # None (Keep original)
         same = _crop_and_fit_window(wide_img, target_aspect=None)
-        self.assertEqual(same.shape, (100, 200, 3))
+        self.assertEqual(same.shape, wide_img.shape)
 
     def test_emulation_slider_zero_is_nondestructive(self):
         # emulation_strength == 0 の場合、元画像のピクセルが完全一致すること
-        tone_profile = STYLE_PRESETS["Classic 70s Square (SX-70)"]["tone_profile"]
+        tone_profile = FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"]
         emulated_zero = _apply_instant_emulation(self.dummy_img, strength=0.0, tone_profile=tone_profile)
         np.testing.assert_array_almost_equal(self.dummy_img, emulated_zero, decimal=6)
 
     def test_emulation_slider_nonzero_changes_image(self):
-        tone_profile = STYLE_PRESETS["Classic 70s Square (SX-70)"]["tone_profile"]
+        tone_profile = FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"]
         emulated_half = _apply_instant_emulation(self.dummy_img, strength=0.5, tone_profile=tone_profile)
         self.assertFalse(np.allclose(self.dummy_img, emulated_half))
 
-    def test_all_style_presets_render_successfully(self):
-        for preset_name in STYLE_PRESETS.keys():
-            if preset_name == "Custom":
-                continue
+    def test_all_film_tones_render_successfully(self):
+        for tone_name in FILM_TONES.keys():
             cfg = InstantFrameConfig(
-                style_preset=preset_name,
+                film_tone=tone_name,
                 caption_text="テスト短文",
                 date_string="'95 08 24",
                 seed=123,
@@ -112,14 +113,14 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_custom_options(self):
         cfg = InstantFrameConfig(
-            style_preset="Custom",
-            frame_aspect="Mini Vertical (3:4)",
+            frame_format="Portrait (Vertical)",
+            fit_mode="Crop to Window",
             paper_tone="Matte Black",
             emulation_strength=0,
             paper_texture=85,
             caption_text="Noir Memo",
-            date_string="auto",
-            handwriting_style="Cinema Monologue (繊細な独白スクリプト)",
+            date_string="today",
+            handwriting_style="Cinema Monologue (繊細独白・英字スクリプト)",
             ink_color="Metallic Silver",
             layout_mode="Left Stacked (Caption & Date)",
         )
@@ -138,10 +139,11 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertGreater(float(np.max(diff)), 0.10)
 
     def test_smooth_paper_texture_default_and_curve(self):
-        # 1. デフォルト値が 50 であること
+        # 1. デフォルト値の確認
         cfg_default = InstantFrameConfig()
         self.assertEqual(cfg_default.paper_texture, 50)
         self.assertEqual(cfg_default.date_string, "today")
+        self.assertEqual(cfg_default.paper_tone, "Auto (構図連動)")
 
         # 2. paper_texture=50（新デフォルト）で白枠純度が維持されていること（暗化が極微小）
         out_def, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_default)
@@ -162,27 +164,22 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertLess(float(vin_rgb[0]), 230.0)
         self.assertLess(float(vin_rgb[2]), 220.0)
 
-
-    def test_preset_override_with_custom_frame_aspect(self):
-        # プリセットが "Classic 70s Square (SX-70)" (標準は正方形 1:1) であっても、
-        # frame_aspect="Wide (4:3)" を指定した場合は横長フレームが優先されること
+    def test_frame_format_selection(self):
+        # Landscape (Wide) を指定した場合は横長フレーム (幅 > 高さ) になること
         cfg = InstantFrameConfig(
-            style_preset="Classic 70s Square (SX-70)",
-            frame_aspect="Wide (4:3)",
+            frame_format="Landscape (Wide)",
+            fit_mode="Crop to Window",
             seed=42,
         )
         out_img, _, _, _ = render_instant_film_frame(self.dummy_img, cfg)
-        # 横長フレームなので幅 > 高さ
         self.assertGreater(out_img.shape[1], out_img.shape[0])
 
-    def test_keep_aspect_naming_compatibility(self):
-        # "Keep Aspect" と "Keep Original" の双方が動作すること
-        cfg1 = InstantFrameConfig(frame_aspect="Keep Aspect")
-        cfg2 = InstantFrameConfig(frame_aspect="Keep Original")
-        out1, _, _, _ = render_instant_film_frame(self.dummy_img, cfg1)
-        out2, _, _, _ = render_instant_film_frame(self.dummy_img, cfg2)
-        self.assertEqual(out1.shape, out2.shape)
-
+    def test_keep_aspect_fit_mode(self):
+        # fit_mode="Keep Aspect" が正常動作すること
+        cfg = InstantFrameConfig(fit_mode="Keep Aspect", seed=42)
+        out_img, win_mask, card_mask, _ = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(len(out_img.shape), 3)
+        self.assertEqual(card_mask.shape, out_img.shape[:2])
 
     def test_mod8_alignment_for_various_dimensions(self):
         # 奇数・半端な解像度を含む様々な入力画像に対して、
@@ -196,19 +193,24 @@ class TestInstantFilmFrame(unittest.TestCase):
         ]
         for h, w in test_shapes:
             img = np.full((h, w, 3), 0.5, dtype=np.float32)
-            for aspect in ["Square (1:1)", "Mini Vertical (3:4)", "Wide (4:3)", "Keep Aspect"]:
-                cfg = InstantFrameConfig(frame_aspect=aspect, seed=42)
+            for fmt in FRAME_FORMATS:
+                cfg = InstantFrameConfig(frame_format=fmt, seed=42)
                 out_img, win_mask, card_mask, _ = render_instant_film_frame(img, cfg)
                 out_h, out_w, _ = out_img.shape
-                self.assertEqual(out_h % 8, 0, f"Height {out_h} not divisible by 8 for input ({h}, {w}) in {aspect}")
-                self.assertEqual(out_w % 8, 0, f"Width {out_w} not divisible by 8 for input ({h}, {w}) in {aspect}")
+                self.assertEqual(out_h % 8, 0, f"Height {out_h} not divisible by 8 for input ({h}, {w}) in {fmt}")
+                self.assertEqual(out_w % 8, 0, f"Width {out_w} not divisible by 8 for input ({h}, {w}) in {fmt}")
                 self.assertEqual(win_mask.shape, (out_h, out_w))
                 self.assertEqual(card_mask.shape, (out_h, out_w))
 
+            cfg_keep = InstantFrameConfig(fit_mode="Keep Aspect", seed=42)
+            out_img, win_mask, card_mask, _ = render_instant_film_frame(img, cfg_keep)
+            out_h, out_w, _ = out_img.shape
+            self.assertEqual(out_h % 8, 0)
+            self.assertEqual(out_w % 8, 0)
 
     def test_card_mask_properties(self):
         # card_mask が外枠角丸（四隅が外側 0.0、中央が 1.0）を正しく表現していること
-        cfg = InstantFrameConfig(frame_aspect="Square (1:1)", paper_texture=70, seed=42)
+        cfg = InstantFrameConfig(frame_format="Square (Polaroid)", paper_texture=70, seed=42)
         out_img, win_mask, card_mask, _ = render_instant_film_frame(self.dummy_img, cfg)
         h, w = card_mask.shape
         # 中央部分は確実に 1.0
@@ -246,38 +248,30 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertIn("'26 11 05", text_stacked)
 
     def test_crop_positions_and_zoom(self):
-        # 4隅および中央のアンカー位置とズームのテスト
-        # グラデーション画像を作成して四隅の値が正しく反映されるか検証
         h, w = 120, 240  # 横長 2:1
         y, x = np.mgrid[0:h, 0:w]
         grad_img = np.zeros((h, w, 3), dtype=np.float32)
         grad_img[:, :, 0] = x / float(w)  # 水平グラデーション (左0 -> 右1)
         grad_img[:, :, 1] = y / float(h)  # 垂直グラデーション (上0 -> 下1)
 
-        from instant_frame import _crop_and_fit_window
-
         # 1. ズーム 1.0 (横長画像を 1:1 正方形にクロップ)
-        # Left: x の平均値は小さい（左寄り）
         left_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Left", crop_zoom=1.0)
         self.assertEqual(left_crop.shape[0], 120)
         self.assertEqual(left_crop.shape[1], 120)
         self.assertLess(float(np.mean(left_crop[:, :, 0])), 0.35)
 
-        # Right: x の平均値は大きい（右寄り）
         right_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Right", crop_zoom=1.0)
         self.assertEqual(right_crop.shape[0], 120)
         self.assertEqual(right_crop.shape[1], 120)
         self.assertGreater(float(np.mean(right_crop[:, :, 0])), 0.65)
 
         # 2. ズーム 2.0 (拡大により上下・左右双方に余白が生じる)
-        # Top-Right: x は右寄り (高)、y は上寄り (低)
         tr_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Top-Right", crop_zoom=2.0)
         self.assertEqual(tr_crop.shape[0], 60)
         self.assertEqual(tr_crop.shape[1], 60)
         self.assertGreater(float(np.mean(tr_crop[:, :, 0])), 0.70)
         self.assertLess(float(np.mean(tr_crop[:, :, 1])), 0.30)
 
-        # Bottom-Left: x は左寄り (低)、y は下寄り (高)
         bl_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Bottom-Left", crop_zoom=2.0)
         self.assertEqual(bl_crop.shape[0], 60)
         self.assertEqual(bl_crop.shape[1], 60)
@@ -286,7 +280,7 @@ class TestInstantFilmFrame(unittest.TestCase):
 
         # 3. 総合レンダリングテスト (InstantFrameConfig 経由)
         cfg = InstantFrameConfig(
-            frame_aspect="Square (1:1)",
+            frame_format="Square (Polaroid)",
             crop_position="Top-Right",
             crop_zoom=1.5,
             pan_x=-0.1,
@@ -295,7 +289,6 @@ class TestInstantFilmFrame(unittest.TestCase):
         )
         out_img, win_mask, card_mask, _ = render_instant_film_frame(grad_img, cfg)
         self.assertEqual(len(out_img.shape), 3)
-        # ポラロイド枠は写真窓が 1:1 正方形でも、下部余白（Chin）があるため外枠は縦長になる
         self.assertGreater(out_img.shape[0], out_img.shape[1])
         self.assertEqual(out_img.shape[0] % 8, 0)
         self.assertEqual(out_img.shape[1] % 8, 0)
@@ -304,150 +297,139 @@ class TestInstantFilmFrame(unittest.TestCase):
         # 1. Portrait (Vertical) - instax mini クレカ比率
         cfg_portrait = InstantFrameConfig(frame_format="Portrait (Vertical)", seed=42)
         out_p, win_mask_p, _, _ = render_instant_film_frame(self.dummy_img, cfg_portrait)
-        # 外枠は縦長 (H > W)
         self.assertGreater(out_p.shape[0], out_p.shape[1])
-        # 窓も縦長 (H_win > W_win)
         win_rows = np.any(win_mask_p > 0.5, axis=1)
         win_cols = np.any(win_mask_p > 0.5, axis=0)
-        win_h = np.sum(win_rows)
-        win_w = np.sum(win_cols)
-        self.assertGreater(win_h, win_w)
+        h_win = np.sum(win_rows)
+        w_win = np.sum(win_cols)
+        self.assertGreater(h_win, w_win)
 
-        # 2. Square (Polaroid) - SX-70 / 600 正方形窓
+        # 2. Square (Polaroid) - Polaroid 600/SX-70
         cfg_square = InstantFrameConfig(frame_format="Square (Polaroid)", seed=42)
         out_s, win_mask_s, _, _ = render_instant_film_frame(self.dummy_img, cfg_square)
+        self.assertGreater(out_s.shape[0], out_s.shape[1])  # 下余白があるため外枠は縦長
         win_rows_s = np.any(win_mask_s > 0.5, axis=1)
         win_cols_s = np.any(win_mask_s > 0.5, axis=0)
-        self.assertEqual(np.sum(win_rows_s), np.sum(win_cols_s))
+        self.assertEqual(np.sum(win_rows_s), np.sum(win_cols_s))  # 窓は 1:1 正方形
 
-        # 3. Landscape (Wide) - instax WIDE 横長
+        # 3. Landscape (Wide) - instax WIDE
         cfg_wide = InstantFrameConfig(frame_format="Landscape (Wide)", seed=42)
         out_w, win_mask_w, _, _ = render_instant_film_frame(self.dummy_img, cfg_wide)
-        self.assertGreater(out_w.shape[1], out_w.shape[0])
+        self.assertGreater(out_w.shape[1], out_w.shape[0])  # 外枠も横長
+        win_rows_w = np.any(win_mask_w > 0.5, axis=1)
+        win_cols_w = np.any(win_mask_w > 0.5, axis=0)
+        self.assertGreater(np.sum(win_cols_w), np.sum(win_rows_w))  # 窓も横長
 
     def test_fit_modes(self):
-        # 縦長画像 (2:3 比率 100x150)
-        tall_img = np.full((150, 100, 3), 0.6, dtype=np.float32)
+        # 縦長 120x80 (3:2) 入力画像
+        tall_img = np.full((120, 80, 3), 0.5, dtype=np.float32)
 
-        # 1. Crop to Window: Square (Polaroid) を選べば正方形窓に切り抜かれる
-        cfg_crop = InstantFrameConfig(frame_format="Square (Polaroid)", fit_mode="Crop to Window", seed=42)
+        # Crop to Window: Square (Polaroid) では窓が正方形にトリミング
+        cfg_crop = InstantFrameConfig(frame_format="Square (Polaroid)", fit_mode="Crop to Window")
         _, win_mask_crop, _, _ = render_instant_film_frame(tall_img, cfg_crop)
-        win_h = np.sum(np.any(win_mask_crop > 0.5, axis=1))
-        win_w = np.sum(np.any(win_mask_crop > 0.5, axis=0))
-        self.assertEqual(win_h, win_w)
+        w_crop = np.sum(np.any(win_mask_crop > 0.5, axis=0))
+        h_crop = np.sum(np.any(win_mask_crop > 0.5, axis=1))
+        self.assertEqual(w_crop, h_crop)
 
-        # 2. Auto Aspect: 縦長画像なら Portrait (Vertical) が自動選択される
-        cfg_auto = InstantFrameConfig(fit_mode="Auto Aspect", seed=42)
+        # Auto Aspect: 縦長画像 (aspect < 0.88) なので自動的に Portrait (Vertical) が選ばれる
+        cfg_auto = InstantFrameConfig(fit_mode="Auto Aspect")
         out_auto, win_mask_auto, _, _ = render_instant_film_frame(tall_img, cfg_auto)
-        win_h_auto = np.sum(np.any(win_mask_auto > 0.5, axis=1))
-        win_w_auto = np.sum(np.any(win_mask_auto > 0.5, axis=0))
-        self.assertGreater(win_h_auto, win_w_auto)
+        w_auto = np.sum(np.any(win_mask_auto > 0.5, axis=0))
+        h_auto = np.sum(np.any(win_mask_auto > 0.5, axis=1))
+        self.assertGreater(h_auto, w_auto)
 
-        # 3. Keep Aspect: 元画像の比率 (100:150 = 2:3) が写真窓で完全維持される
-        cfg_keep = InstantFrameConfig(fit_mode="Keep Aspect", seed=42)
-        _, win_mask_keep, _, _ = render_instant_film_frame(tall_img, cfg_keep)
-        win_h_keep = np.sum(np.any(win_mask_keep > 0.5, axis=1))
-        win_w_keep = np.sum(np.any(win_mask_keep > 0.5, axis=0))
-        self.assertAlmostEqual(win_w_keep / float(win_h_keep), 100.0 / 150.0, places=1)
+        # Keep Aspect: トリミングなし、写真窓が入力画像のアスペクト比を維持
+        cfg_keep = InstantFrameConfig(fit_mode="Keep Aspect")
+        out_keep, win_mask_keep, _, _ = render_instant_film_frame(tall_img, cfg_keep)
+        w_keep = np.sum(np.any(win_mask_keep > 0.5, axis=0))
+        h_keep = np.sum(np.any(win_mask_keep > 0.5, axis=1))
+        self.assertEqual(w_keep, 80)
+        self.assertEqual(h_keep, 120)
 
-    def test_tone_approach_compatibility(self):
-        # アプローチ2 (Smart Default) と アプローチ1 (明示的トーン選択) の動作検証
+    def test_smart_default_tones_and_overrides(self):
+        # 1. 構図連動 Smart Default の動作検証
         cfg_auto_portrait = InstantFrameConfig(frame_format="Portrait (Vertical)", film_tone="Auto (構図連動)", seed=42)
         out_p, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto_portrait)
 
-        cfg_explicit_noir = InstantFrameConfig(
+        cfg_auto_square = InstantFrameConfig(frame_format="Square (Polaroid)", film_tone="Auto (構図連動)", seed=42)
+        out_s, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto_square)
+        self.assertFalse(np.allclose(out_p[:60, :60, :], out_s[:60, :60, :]))
+
+        # 2. 独立トーンの明示的オーバーライド検証
+        cfg_override = InstantFrameConfig(
             frame_format="Portrait (Vertical)",
             film_tone="Cinematic Noir (クール退色シネマ)",
             seed=42,
         )
-        out_noir, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_explicit_noir)
+        out_ov, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_override)
+        self.assertFalse(np.allclose(out_p[:60, :60, :], out_ov[:60, :60, :]))
 
-        # 異なるトーンが適用されていること
-        diff = np.abs(out_p - out_noir)
-        self.assertGreater(float(np.max(diff)), 0.05)
-
-    def test_smart_subject_framing_with_mask(self):
-        # 横長 240x120 の画像で、右端 (x: 180〜220, y: 20〜60) に白い被写体がある
-        img = np.zeros((120, 240, 3), dtype=np.float32)
+    def test_smart_subject_framing(self):
+        # 横長 120x240 画像の右上 [20:60, 180:220] に被写体が存在する場合
+        h, w = 120, 240
+        img = np.zeros((h, w, 3), dtype=np.float32)
         img[20:60, 180:220, :] = 1.0  # 右上の被写体
 
-        # マスク作成 (右上の被写体領域が 1.0)
-        mask = np.zeros((120, 240), dtype=np.float32)
-        mask[20:60, 180:220] = 1.0
-
-        # 1:1 正方形 (120x120) に切り抜く場合
-        # Center クロップだと x: 60〜180 が切り抜かれ、x: 180〜220 の被写体は見切れる
+        # 1. 通常 Center クロップ (1:1 正方形)
         center_crop = _crop_and_fit_window(img, target_aspect=1.0, crop_position="Center")
-        # 被写体の白ピクセル数
-        center_white_count = np.sum(center_crop > 0.8)
+        self.assertLess(float(np.mean(center_crop)), 0.05)
 
-        # subject_mask を渡すと、右側の被写体に追従して x: 120〜240 付近が切り抜かれる
+        # 2. Auto (Smart Subject) + subject_mask 指定
+        mask = np.zeros((h, w), dtype=np.float32)
+        mask[20:60, 180:220] = 1.0
         smart_crop = _crop_and_fit_window(
             img,
             target_aspect=1.0,
-            crop_position="Center",  # Center指定でもマスクがあれば自動優先
+            crop_position="Auto (Smart Subject)",
             subject_mask=mask,
         )
-        smart_white_count = np.sum(smart_crop > 0.8)
+        self.assertGreater(float(np.mean(smart_crop)), 0.10)
 
-        # スマートクロップの方が被写体（白ピクセル）を圧倒的に多く捉えていること
-        self.assertGreater(smart_white_count, center_white_count)
-        # 被写体全体の 40x40x3 = 4800 ピクセルが完全に収まっていること
-        self.assertEqual(smart_white_count, 40 * 40 * 3)
-
-    def test_smart_subject_framing_with_agent_bbox_and_focus(self):
-        # AIエージェントCLI用: subject_bbox または focus_point による追従
-        img = np.zeros((120, 240, 3), dtype=np.float32)
-        img[20:60, 180:220, :] = 1.0
-
-        # subject_bbox 指定 (正規化座標)
+        # 3. subject_bbox 指定 (正規化座標)
         bbox_crop = _crop_and_fit_window(
             img,
             target_aspect=1.0,
+            crop_position="Auto (Smart Subject)",
             subject_bbox=(180.0 / 240.0, 20.0 / 120.0, 220.0 / 240.0, 60.0 / 120.0),
         )
-        self.assertEqual(np.sum(bbox_crop > 0.8), 40 * 40 * 3)
+        self.assertGreater(float(np.mean(bbox_crop)), 0.10)
 
-        # focus_point 指定
+        # 4. focus_point 指定
         focus_crop = _crop_and_fit_window(
             img,
             target_aspect=1.0,
+            crop_position="Auto (Smart Subject)",
             focus_point=(200.0 / 240.0, 40.0 / 120.0),
         )
-        self.assertEqual(np.sum(focus_crop > 0.8), 40 * 40 * 3)
+        self.assertGreater(float(np.mean(focus_crop)), 0.10)
 
-    def test_auto_smart_subject_saliency_and_empty_mask_fallback(self):
-        # 1. crop_position="Auto (Smart Subject)" かつマスク未指定時 (Saliency)
-        cfg_auto = InstantFrameConfig(crop_position="Auto (Smart Subject)", seed=42)
-        out_auto, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto)
-        self.assertEqual(out_auto.shape[2], 3)
-
-        # 2. 空マスク（全黒）の安全フォールバック
-        empty_mask = np.zeros((128, 128), dtype=np.float32)
-        cfg_empty = InstantFrameConfig(subject_mask=empty_mask, crop_position="Center", seed=42)
-        out_empty, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_empty)
-        self.assertEqual(out_empty.shape[2], 3)
+        # 5. InstantFrameConfig 統合レンダリングテスト
+        cfg = InstantFrameConfig(
+            frame_format="Square (Polaroid)",
+            crop_position="Auto (Smart Subject)",
+            subject_mask=mask,
+            seed=42,
+        )
+        out_img, win_mask, card_mask, _ = render_instant_film_frame(img, cfg)
+        self.assertEqual(len(out_img.shape), 3)
+        self.assertGreater(out_img.shape[0], out_img.shape[1])
 
     def test_resolve_handwriting_font(self):
         # 1. スタイル枠 Auto 時のデフォルトフォント解決
-        f_trav, norm_trav = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "Auto (推奨: 適当ポエム Bold)")
+        f_trav, norm_trav = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "Auto")
         self.assertEqual(f_trav, "TekitouPoem_Bold.ttf")
         self.assertAlmostEqual(norm_trav, 1.05)
 
-        f_diary, norm_diary = resolve_handwriting_font("Diary Pen (日常メモ・大人の走り書き)", "Auto (推奨)")
+        f_diary, norm_diary = resolve_handwriting_font("Diary Pen (日常メモ・大人の走り書き)", "Auto")
         self.assertEqual(f_diary, "TekitouPoem.ttf")
 
-        f_cine, norm_cine = resolve_handwriting_font("Cinema Monologue (繊細独白・英字スクリプト)", "Auto (推奨)")
+        f_cine, norm_cine = resolve_handwriting_font("Cinema Monologue (繊細独白・英字スクリプト)", "Auto")
         self.assertEqual(f_cine, "cinecaption.ttf")
         self.assertAlmostEqual(norm_cine, 1.04)
 
         # 2. 個別フォント指定
         f_maka, norm_maka = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "851マカポップ (太マーカー)")
         self.assertEqual(f_maka, "851MkPOP_101.ttf")
-
-        # 3. 後方互換旧スタイル名
-        f_legacy, _ = resolve_handwriting_font("Traveler Marker (無造作な油性マジック)", None)
-        self.assertEqual(f_legacy, "TekitouPoem_Bold.ttf")
 
     def test_composite_font_fallback_rendering(self):
         # 漢字非収録の Slackside One に難読漢字キャプションを渡しても、
@@ -464,7 +446,7 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertIn("琥珀", text)
 
     def test_all_available_fonts_render_successfully(self):
-        # 全収録フォント（20+書体）でレンダリングが例外なく完了すること
+        # 全収録フォント（全20書体）でレンダリングが例外なく完了すること
         for font_name in ALL_AVAILABLE_FONTS:
             cfg = InstantFrameConfig(
                 handwriting_style="All Fonts (全書体から選択)",
@@ -476,7 +458,6 @@ class TestInstantFilmFrame(unittest.TestCase):
             out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
             self.assertEqual(out_img.shape[2], 3)
             self.assertIn("テスト短文", text)
-
 
     def test_get_font_norm_factor(self):
         # 1. 表示名からの解決

@@ -9,15 +9,14 @@ import numpy as np
 try:
     from .instant_config import (
         InstantFrameConfig,
-        STYLE_PRESETS,
         FRAME_FORMATS,
         FIT_MODES,
-        FRAME_ASPECTS,
         CROP_POSITIONS,
         FILM_TONES,
-        PAPER_TONES,
+        PAPER_CHOICES,
         INK_COLORS,
         HANDWRITING_STYLES,
+        STYLE_FONT_GROUPS,
         FONT_CHOICES,
         LAYOUT_MODES,
     )
@@ -25,15 +24,14 @@ try:
 except (ImportError, ValueError):
     from instant_config import (
         InstantFrameConfig,
-        STYLE_PRESETS,
         FRAME_FORMATS,
         FIT_MODES,
-        FRAME_ASPECTS,
         CROP_POSITIONS,
         FILM_TONES,
-        PAPER_TONES,
+        PAPER_CHOICES,
         INK_COLORS,
         HANDWRITING_STYLES,
+        STYLE_FONT_GROUPS,
         FONT_CHOICES,
         LAYOUT_MODES,
     )
@@ -58,13 +56,13 @@ class InstantFilmFrame:
                 # Level 3: 現像エミュレーション (0-100 スライダー, 構図連動 Smart Default)
                 "emulation_strength": ("INT", {"default": 65, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 4: 印画紙マテリアル
-                "paper_tone": (list(PAPER_TONES.keys()), {"default": "Pure White"}),
+                "paper_tone": (PAPER_CHOICES, {"default": "Auto (構図連動)"}),
                 "paper_texture": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 5: 手書きタイポグラフィ & インク
                 "caption_text": ("STRING", {"default": "", "multiline": False}),
                 "date_string": ("STRING", {"default": "today"}),
                 "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (日常メモ・大人の走り書き)"}),
-                "font_choice": (FONT_CHOICES, {"default": "Auto (推奨)"}),
+                "font_choice": (FONT_CHOICES, {"default": "Auto", "style_font_groups": STYLE_FONT_GROUPS}),
                 "ink_color": (list(INK_COLORS.keys()), {"default": "Ballpoint Blue"}),
                 "layout_mode": (LAYOUT_MODES, {"default": "Center Caption + Right Date"}),
                 "font_scale": ("FLOAT", {"default": 1.0, "min": 0.5, "max": 2.0, "step": 0.05}),
@@ -77,10 +75,7 @@ class InstantFilmFrame:
                 "pan_x": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
                 "pan_y": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
-                # 将来アプローチ1用 & 後方互換用スロット
                 "film_tone": (list(FILM_TONES.keys()), {"default": "Auto (構図連動)"}),
-                "style_preset": (list(STYLE_PRESETS.keys()), {"default": "Custom"}),
-                "frame_aspect": (FRAME_ASPECTS, {"default": "Portrait (Vertical)"}),
             },
         }
 
@@ -92,7 +87,7 @@ class InstantFilmFrame:
     @classmethod
     def IS_CHANGED(cls, image, date_string="today", **kwargs):
         raw_key = str(date_string).strip().lower()
-        if raw_key in ("auto", "today", "now"):
+        if raw_key in ("today", "custom"):
             return float("NaN")
         return ""
 
@@ -102,12 +97,12 @@ class InstantFilmFrame:
         frame_format: str = "Portrait (Vertical)",
         fit_mode: str = "Crop to Window",
         emulation_strength: int = 65,
-        paper_tone: str = "Pure White",
+        paper_tone: str = "Auto (構図連動)",
         paper_texture: int = 50,
         caption_text: str = "",
         date_string: str = "today",
         handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)",
-        font_choice: str = "Auto (推奨)",
+        font_choice: str = "Auto",
         ink_color: str = "Ballpoint Blue",
         layout_mode: str = "Center Caption + Right Date",
         font_scale: float = 1.0,
@@ -118,10 +113,7 @@ class InstantFilmFrame:
         pan_y: float = 0.0,
         seed: int = 0,
         film_tone: str = "Auto (構図連動)",
-        style_preset: str = None,
-        frame_aspect: str = None,
         subject_mask: torch.Tensor = None,
-        **kwargs,
     ):
         config = InstantFrameConfig(
             frame_format=frame_format,
@@ -143,8 +135,6 @@ class InstantFilmFrame:
             pan_y=pan_y,
             seed=seed,
             film_tone=film_tone,
-            style_preset=style_preset,
-            frame_aspect=frame_aspect,
         )
 
         batch_size = image.shape[0]

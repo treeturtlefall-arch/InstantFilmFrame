@@ -2,6 +2,37 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.10.0] - 2026-11-06
+### Removed (後方互換レイヤーの完全断捨離)
+- **旧スタイルプリセット (`style_preset`) の完全廃止**:
+  - `nodes.py`, `instant_config.py`, `instant_frame.py`, `web/js/instant_film_frame.js` から `STYLE_PRESETS` および `style_preset` 入力スロットを完全削除。構図ファースト（Portrait / Square / Landscape）の明快な階層に一本化。
+- **旧フレームアスペクト (`frame_aspect`) の完全廃止**:
+  - `FRAME_ASPECTS` および `frame_aspect` 入力スロットを削除（`frame_format` と `fit_mode` に集約）。
+- **旧エイリアス・互換シンボルの完全削除**:
+  - `FRAME_SPECS` から旧エイリアス5件 (`Mini Vertical (3:4)`, `Square (1:1)`, `Wide (4:3)`, `Keep Original`, `Keep Aspect (Original)`) を削除。
+  - `DEFAULT_FORMAT_TONES` から旧構図名エイリアスを削除。
+  - `STYLE_DEFAULT_FONTS`, `HANDWRITING_FONTS`, `FONT_NORM_FACTORS` から旧スタイル名エイリアス（6件）および統合元フォント名（`内海フォント`, `Yuji Boku`, `Yuji Mai`）を削除。
+  - コアエンジン内の未使役互換関数 `_get_font()` を削除。
+  - `nodes.py` の `apply_frame` から未知の互換キーワード引数（`**kwargs`）を削除し、厳密な引数検証を実現。
+
+### Changed & Optimized (設定・アーキテクチャ最適化)
+- **印画紙用紙カラーの Smart Default 化**:
+  - `paper_tone` に `Auto (構図連動)` を新設し、ノードのデフォルト値に設定。構図選択（Square選択時にWarm Ivory、Portrait/Landscape選択時にPure White）と用紙カラーが美しく自動連動。
+- **フォント選択ウィジェットの「Auto」表記統一**:
+  - `font_choice` の各スタイル推奨表記をシンプルな `"Auto"` 1つに統一。
+- **JS・Python 間のフォント定義二重管理を解消**:
+  - `nodes.py` の `font_choice` ウィジェットオプション経由で `STYLE_FONT_GROUPS` をフロントエンドへ連携。
+  - `web/js/instant_film_frame.js` から約160行の重複ハードコード（旧プリセット・スタイル辞書・旧スタイルマップ）を全廃し、78行に劇的スリム化。
+- **日付パーサー (`date_string`) の仕様明確化**:
+  - `today`（当日動的取得）、`random`（過去日付ランダム）、`custom`（自由記述文字列または当日日付）の3パターンとして整理。
+- **データクラス (`InstantFrameConfig`) の具象デフォルト値化**:
+  - `Optional[str] = None` の多層フォールバックを整理し、明快なデフォルト値を持つ堅牢な構造へ刷新。
+- **補助スクリプトの同期**:
+  - `generate_font_showcase.py`: 実在する同梱フォント20書体に同期。
+  - `download_handwriting_fonts.py`: Google Fonts 収録分を含めた全20フォントの自動取得に対応。
+- **テストスイートの刷新**:
+  - 旧互換引数テストを新世代API検証（`test_frame_format_selection`, `test_keep_aspect_fit_mode`, `test_all_film_tones_render_successfully` 等）へ更新し、全35テスト通過。
+
 ## [0.9.4] - 2026-11-06
 ### Changed
 - **`date_string` のデフォルト値を `"today"` に変更**:

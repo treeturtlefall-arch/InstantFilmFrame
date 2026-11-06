@@ -20,7 +20,6 @@ try:
         HANDWRITING_FONTS,
         FONT_NORM_FACTORS,
         INK_PHYSICS,
-        STYLE_PRESETS,
         FILM_TONES,
         DEFAULT_FORMAT_TONES,
         DEFAULT_FORMAT_PAPERS,
@@ -39,7 +38,6 @@ except (ImportError, ValueError):
         HANDWRITING_FONTS,
         FONT_NORM_FACTORS,
         INK_PHYSICS,
-        STYLE_PRESETS,
         FILM_TONES,
         DEFAULT_FORMAT_TONES,
         DEFAULT_FORMAT_PAPERS,
@@ -866,13 +864,6 @@ def _get_font_by_file(font_file: str, font_size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
-@functools.lru_cache(maxsize=64)
-def _get_font(style_name: str, font_size: int) -> ImageFont.FreeTypeFont:
-    """後方互換用: スタイル名またはフォント名からフォントを取得"""
-    font_file, _ = resolve_handwriting_font(style_name)
-    return _get_font_by_file(font_file, font_size)
-
-
 def _measure_char_width(char: str, font: ImageFont.FreeTypeFont) -> float:
     """1文字の横幅 (px) を計測"""
     try:
@@ -1161,20 +1152,10 @@ def render_instant_film_frame(
         rendered_text: 実際に描画されたテキスト (caption + date)
     """
     # Level 1: 構図（Frame Format）の解決
-    preset_data = STYLE_PRESETS.get(config.style_preset, {})
-    raw_format = config.frame_format or config.frame_aspect
-    if not raw_format and config.style_preset:
-        raw_format = preset_data.get("frame_format") or preset_data.get("frame_aspect")
-    if not raw_format:
-        raw_format = "Portrait (Vertical)"
+    eff_format = config.frame_format or "Portrait (Vertical)"
 
     # Level 2: アスペクト適合（Fit Mode）の解決
     fit_mode = config.fit_mode or "Crop to Window"
-    if raw_format in ("Keep Aspect", "Keep Original", "Keep Aspect (Original)"):
-        fit_mode = "Keep Aspect"
-        eff_format = "Portrait (Vertical)"
-    else:
-        eff_format = raw_format
 
     # Auto Aspect 判定: 入力画像の比率から最適な実在フィルム規格を自動選択
     in_h, in_w, _ = img_np.shape
@@ -1190,41 +1171,25 @@ def render_instant_film_frame(
     spec = FRAME_SPECS.get(eff_format, FRAME_SPECS["Portrait (Vertical)"])
     target_aspect = spec["aspect_ratio"] if fit_mode != "Keep Aspect" else None
 
-    # Level 3: フィルム現像トーンの解決 (アプローチ2: 構図連動 Smart Default)
+    # Level 3: フィルム現像トーンの解決 (構図連動 Smart Default または個別指定)
     emulation_val = config.emulation_strength
     paper_texture_val = config.paper_texture
 
     tone_key = config.film_tone
     if not tone_key or tone_key == "Auto (構図連動)":
         tone_key = DEFAULT_FORMAT_TONES.get(eff_format, "Modern Clear (instax風ハイキー)")
+    tone_profile = FILM_TONES.get(tone_key, FILM_TONES["Modern Clear (instax風ハイキー)"])
 
-    if config.style_preset and config.style_preset != "Custom" and "tone_profile" in preset_data:
-        tone_profile = preset_data["tone_profile"]
-    else:
-        tone_profile = FILM_TONES.get(tone_key, FILM_TONES["Modern Clear (instax風ハイキー)"])
-
-    # Level 4: 印画紙マテリアルの解決
+    # Level 4: 印画紙マテリアルの解決 (構図連動 Smart Default または個別指定)
     paper_tone_key = config.paper_tone
-    if not paper_tone_key and config.style_preset:
-        paper_tone_key = preset_data.get("paper_tone")
-    if not paper_tone_key:
+    if not paper_tone_key or paper_tone_key == "Auto (構図連動)":
         paper_tone_key = DEFAULT_FORMAT_PAPERS.get(eff_format, "Pure White")
     paper_tone = PAPER_TONES.get(paper_tone_key, PAPER_TONES["Pure White"])
 
     # Level 5: 手書きタイポグラフィ ＆ インクの解決
-    handwriting_style = config.handwriting_style
-    if not handwriting_style and config.style_preset:
-        handwriting_style = preset_data.get("handwriting_style")
-    if not handwriting_style:
-        handwriting_style = "Diary Pen (日常メモ・大人の走り書き)"
-
-    ink_color_key = config.ink_color
-    if not ink_color_key and config.style_preset:
-        ink_color_key = preset_data.get("ink_color")
-    if not ink_color_key:
-        ink_color_key = "Ballpoint Blue"
-
-    layout_mode = config.layout_mode or preset_data.get("layout_mode", "Center Caption + Right Date")
+    handwriting_style = config.handwriting_style or "Diary Pen (日常メモ・大人の走り書き)"
+    ink_color_key = config.ink_color or "Ballpoint Blue"
+    layout_mode = config.layout_mode or "Center Caption + Right Date"
     ink_rgb = INK_COLORS.get(ink_color_key, (32, 64, 150))
     ink_profile = INK_PHYSICS.get(ink_color_key, INK_PHYSICS["Ballpoint Blue"])
 

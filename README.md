@@ -49,20 +49,22 @@ The caption and date fields are designed for both human manual input and AI agen
 | `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | Composition format (instax mini / Polaroid / WIDE) |
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | Window fit mode (Fill / Auto detect / Keep ratio) |
 | `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive bypass, `1-100` = chemical film look |
-| `paper_tone` | `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Pure White` | Frame paper color |
+| `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | Frame paper color (Smart default linked to composition) |
 | `paper_texture` | INT Slider (`0` to `100`) | `50` | Paper physical texture (Material & Aging separated engine) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin |
-| `date_string` | STRING | `today` | Date text (`auto`, `today`, `random`, or custom string) |
+| `date_string` | STRING | `today` | Date text (`today`, `random`, `custom`, or any custom string) |
 | `handwriting_style` | Combo (5 Styles + All) | `Diary Pen (日常メモ・大人の走り書き)` | Handwriting personality & style category |
-| `font_choice` | Combo (Style-linked) | `Auto (推奨)` | Font variant linked to handwriting style (Auto applies recommended default) |
+| `font_choice` | Combo (Style-linked) | `Auto` | Font variant linked to handwriting style (Auto applies recommended default) |
 | `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | Pen ink color and physical bleeding/texture |
 | `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning |
 | `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |
 | `handwriting_wobble` | INT Slider (`0` to `100`) | `50` | Handwriting organic wobble (`0` = mechanical align, `50` = natural, `100` = expressive rough) |
-| `crop_position` | Combo (9 directions, optional) | `Center` | Framing anchor (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |
+| `subject_mask` | MASK (optional) | `None` | Subject mask for automatic framing (SAM mask support) |
+| `crop_position` | Combo (9 directions, optional) | `Center` | Framing anchor (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, etc.) |
 | `crop_zoom` | FLOAT (`1.0` to `3.0`, optional) | `1.0` | Crop zoom multiplier (enables framing corner & edge subjects) |
 | `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`, optional) | `0.0` | Fine position offset from the anchor |
 | `seed` | INT (optional) | `0` | Reproducible seed for random date and organic jitter |
+| `film_tone` | Combo (optional) | `Auto (構図連動)` | Standalone film development tone profile (Auto or explicit selection) |
 
 ### Outputs
 - `image` (`IMAGE`): Rendered instant photo tensor `[B, H, W, C]`.

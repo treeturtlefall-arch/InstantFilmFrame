@@ -24,7 +24,7 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.node = InstantFilmFrame()
 
     def test_single_image_batch(self):
-        # 1枚のバッチ [1, 128, 128, 3] (新パラメータシグネチャ)
+        # 1枚のバッチ [1, 128, 128, 3]
         tensor_in = torch.full((1, 128, 128, 3), 0.5, dtype=torch.float32)
         out_img, win_mask, card_mask, out_text = self.node.apply_frame(
             image=tensor_in,
@@ -32,36 +32,22 @@ class TestInstantFilmFrameNode(unittest.TestCase):
             fit_mode="Crop to Window",
             emulation_strength=60,
             paper_tone="Pure White",
-            caption_text="New Signature Test",
+            caption_text="Single Batch Test",
         )
         self.assertEqual(out_img.shape[0], 1)
         self.assertEqual(win_mask.shape[0], 1)
         self.assertEqual(card_mask.shape[0], 1)
         self.assertEqual(out_img.shape[1] % 8, 0)
         self.assertEqual(out_img.shape[2] % 8, 0)
-        self.assertIn("New Signature Test", out_text)
-
-    def test_backward_compatibility_node(self):
-        # 旧シグネチャ (style_preset, frame_aspect) による後方互換呼び出しテスト
-        tensor_in = torch.full((1, 128, 128, 3), 0.5, dtype=torch.float32)
-        out_img, win_mask, card_mask, out_text = self.node.apply_frame(
-            image=tensor_in,
-            style_preset="Classic 70s Square (SX-70)",
-            frame_aspect="Square (1:1)",
-            paper_tone="Warm Ivory",
-            emulation_strength=50,
-            caption_text="Legacy Test",
-        )
-        self.assertEqual(out_img.shape[0], 1)
-        self.assertIn("Legacy Test", out_text)
+        self.assertIn("Single Batch Test", out_text)
 
     def test_crop_position_and_zoom_node(self):
         # crop_position と crop_zoom を指定して問題なく動作すること
         tensor_in = torch.full((1, 160, 240, 3), 0.6, dtype=torch.float32)
         out_img, win_mask, card_mask, out_text = self.node.apply_frame(
             image=tensor_in,
-            style_preset="Classic 70s Square (SX-70)",
-            frame_aspect="Square (1:1)",
+            frame_format="Square (Polaroid)",
+            fit_mode="Crop to Window",
             paper_tone="Warm Ivory",
             emulation_strength=50,
             crop_position="Top-Right",
@@ -82,9 +68,9 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         tensor_in = torch.full((3, 128, 128, 3), 0.5, dtype=torch.float32)
         out_img, win_mask, card_mask, out_text = self.node.apply_frame(
             image=tensor_in,
-            style_preset="Nostalgic 90s Snap (600)",
-            frame_aspect="Keep Aspect",
-            paper_tone="Pure White",
+            frame_format="Portrait (Vertical)",
+            fit_mode="Keep Aspect",
+            paper_tone="Auto (構図連動)",
             emulation_strength=50,
             caption_text="Multi Batch",
             date_string="random",
@@ -98,7 +84,6 @@ class TestInstantFilmFrameNode(unittest.TestCase):
 
     def test_heterogeneous_batch_padding_safety(self):
         # 内部処理で異なる寸法が発生した場合のパディング安全性テスト
-        # 手動で異なるサイズの結果を作成してパディングロジックを直接検証
         img1 = torch.full((128, 128, 3), 0.8, dtype=torch.float32)
         img2 = torch.full((160, 144, 3), 0.4, dtype=torch.float32)
         mask1 = torch.ones((128, 128), dtype=torch.float32)
@@ -142,20 +127,24 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.assertEqual(stacked_mask.shape, (2, 160, 144))
 
     def test_node_input_types_defaults(self):
-        # paper_texture のデフォルト値が 50 に設定されていること
+        # 入力パラメータおよびデフォルト値の検証
         input_types = self.node.INPUT_TYPES()
         req = input_types["required"]
+        self.assertEqual(req["paper_tone"][1]["default"], "Auto (構図連動)")
         self.assertEqual(req["paper_texture"][1]["default"], 50)
-        # handwriting_wobble のデフォルト値が 50 に設定されていること
-        self.assertIn("handwriting_wobble", req)
+        self.assertEqual(req["font_choice"][1]["default"], "Auto")
+        self.assertIn("style_font_groups", req["font_choice"][1])
         self.assertEqual(req["handwriting_wobble"][1]["default"], 50)
-        # date_string のデフォルト値が "today" に設定されていること
-        self.assertIn("date_string", req)
         self.assertEqual(req["date_string"][1]["default"], "today")
-        # optional に subject_mask が存在すること
+
         opt = input_types["optional"]
         self.assertIn("subject_mask", opt)
         self.assertEqual(opt["subject_mask"][0], "MASK")
+        self.assertIn("film_tone", opt)
+        self.assertEqual(opt["film_tone"][1]["default"], "Auto (構図連動)")
+        # 削除された旧パラメータが存在しないこと
+        self.assertNotIn("style_preset", opt)
+        self.assertNotIn("frame_aspect", opt)
 
     def test_node_font_choice_integration(self):
         # handwriting_style と font_choice を指定したノード実行テスト

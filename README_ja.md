@@ -49,20 +49,22 @@
 | `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | 最適な実在フィルム構図（チェキ / ポラロイド / ワイド） |
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | アスペクト適合方式（窓いっぱい / 自動判別 / 原画比率維持） |
 | `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊、`1〜100`で構図連動化学現像エミュレート |
-| `paper_tone` | `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Pure White` | 印画紙カードの用紙カラー |
+| `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | 印画紙カードの用紙カラー（Autoで構図連動） |
 | `paper_texture` | INT スライダー (`0`〜`100`) | `50` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
 | `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語対応） |
-| `date_string` | STRING | `today` | 日付文字列（`auto`, `today`, `random`, または任意文字） |
+| `date_string` | STRING | `today` | 日付文字列（`today`, `random`, `custom`, または任意の日付文字列） |
 | `handwriting_style` | ドロップダウン (5大スタイル + 全書体) | `Diary Pen (日常メモ・大人の走り書き)` | 書き手のパーソナリティ・世界観スタイル枠 |
-| `font_choice` | ドロップダウン (スタイル連動) | `Auto (推奨)` | スタイル枠連動の個別フォント選択（Autoで看板フォント自動適用） |
+| `font_choice` | ドロップダウン (スタイル連動) | `Auto` | スタイル枠連動の個別フォント選択（Autoで看板フォント自動適用） |
 | `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | ペンのインク色と物理質感 |
 | `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
 | `handwriting_wobble` | INT スライダー (`0`〜`100`) | `50` | 手書き文字の揺らぎ度（`0`: 完全デジタル整列、`50`: 自然な手書き、`100`: ラフな走り書き） |
-| `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |
+| `subject_mask` | MASK (optional) | `None` | SAM等の被写体マスク（Auto Smart Subject時に被写体を自動追従） |
+| `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, etc.) |
 | `crop_zoom` | FLOAT (`1.0`〜`3.0`, optional) | `1.0` | クロップ拡大率（端や四隅の被写体をクローズアップ） |
 | `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`, optional) | `0.0` | アンカー位置からの微調整オフセット |
 | `seed` | INT (optional) | `0` | ランダム日付や手書き微小ゆらぎの再現用シード |
+| `film_tone` | ドロップダウン (optional) | `Auto (構図連動)` | 独立フィルム現像トーン（構図連動 Smart Default または個別指定） |
 
 ### 📤 出力スロット
 - **`image`** (`IMAGE`): フレーム・現像・手書き文字が合成された画像テンソル `[B, H, W, C]`

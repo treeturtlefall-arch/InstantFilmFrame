@@ -181,7 +181,7 @@
 - `emulation_strength` (`INT` / Slider `0`〜`100`, default `65`):
   - `0`: 写真の色調は完全非破壊バイパス（元画像ピクセル完全維持）
   - `1〜100`: 光学ソフトネス・色収差・現像トーン・薬液ムラ・輝度連動粒子を連続付与
-- `paper_tone` (`COMBO`): `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black`
+- `paper_tone` (`COMBO`): `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` (default `Auto (構図連動)`)
 - `paper_texture` (`INT` / Slider `0`〜`100`, default `50`):
   - `0`: 完全デジタルフラット白枠（テクスチャ無効）
   - `30`: 滑らかで清潔なポリマー印画紙（ダイカット断面・サテン微光沢・アゴ立体感、黄ばみ/カビ/繊維ゼロ）
@@ -189,9 +189,9 @@
   - `75`: 自然な保管経年感（わずかな日焼け・微小チリ）
   - `100`: 極限ヴィンテージ経年劣化（数十年の強い酸化日焼け・薬液浸透染み・フォクシング斑点・反り）
 - `caption_text` (`STRING`): 余白に書き込む短文（日本語・英語対応）
-- `date_string` (`STRING`): 日付文字列（`auto`, `today`, `random`, または任意文字）
+- `date_string` (`STRING`): 日付文字列（`today`, `random`, `custom`, または任意文字）
 - `handwriting_style` (`COMBO`): 書き手の人物像・世界観スタイル枠 (5大スタイル + All Fonts)
-- `font_choice` (`COMBO`): スタイル枠連動のフォント選択 (Auto推奨 + 個別フォント)
+- `font_choice` (`COMBO`): スタイル枠連動のフォント選択 (default `Auto`)
 - `ink_color` (`COMBO`): ペンのインク色と物理特性 (6種)
 - `layout_mode` (`COMBO`): 配置レイアウト (4種)
 - `font_scale` (`FLOAT`, `0.5`〜`2.0`, default `1.0`): フォント拡大縮小率
@@ -201,6 +201,7 @@
 - `crop_zoom` (`FLOAT`, `1.0`〜`3.0`, default `1.0`, optional): クロップズーム倍率
 - `pan_x` / `pan_y` (`FLOAT`, `-1.0`〜`1.0`, default `0.0`, optional): アンカー位置からの微調整オフセット
 - `seed` (`INT`, optional): 手書き微小ゆらぎ・ランダム日付再現用シード
+- `film_tone` (`COMBO`, optional): 独立フィルム現像トーン（default `Auto (構図連動)`）
 
 ### 出力スロット
 - `image` (`IMAGE`): フレーム・現像・手書き文字が合成された完成画像テンソル `[B, H, W, C]`

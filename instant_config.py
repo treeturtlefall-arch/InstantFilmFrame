@@ -31,92 +31,34 @@ FRAME_SPECS: Dict[str, Dict[str, Any]] = {
     # 1. instax mini (チェキ) 縦長
     # 写真窓: 46mm × 62mm (比率約 0.7419 ≈ 3:4) / 外枠: 54mm × 86mm (クレカ比率 1:1.593)
     "Portrait (Vertical)": {
-        "aspect_ratio": 46.0 / 62.0, # 0.741935...
-        "margin_top": 0.130,         # 上余白 (実測 6.0mm / 46.0mm)
-        "margin_bottom": 0.391,      # 下余白・顎 (実測 18.0mm / 46.0mm)
-        "margin_sides": 0.087,       # 左右余白 (実測 4.0mm / 46.0mm)
-        "corner_radius": 0.035,      # 外枠角丸
-        "inner_radius": 0.008,       # 内窓ダイカット角丸
+        "aspect_ratio": 46.0 / 62.0,  # 0.741935...
+        "margin_top": 0.130,          # 上余白 (実測 6.0mm / 46.0mm)
+        "margin_bottom": 0.391,       # 下余白・顎 (実測 18.0mm / 46.0mm)
+        "margin_sides": 0.087,        # 左右余白 (実測 4.0mm / 46.0mm)
+        "corner_radius": 0.035,       # 外枠角丸
+        "inner_radius": 0.008,        # 内窓ダイカット角丸
     },
     # 2. Polaroid 600 / SX-70 正方形
     # 写真窓: 79mm × 79mm (1:1) / 外枠: 88.5mm × 107.5mm (1:1.215)
     "Square (Polaroid)": {
-        "aspect_ratio": 1.0,         # 1:1 正方形
-        "margin_top": 0.063,         # 上余白 (実測 5.0mm / 79.0mm)
-        "margin_bottom": 0.297,      # 下余白・顎 (実測 23.5mm / 79.0mm)
-        "margin_sides": 0.060,       # 左右余白 (実測 4.75mm / 79.0mm)
+        "aspect_ratio": 1.0,          # 1:1 正方形
+        "margin_top": 0.063,          # 上余白 (実測 5.0mm / 79.0mm)
+        "margin_bottom": 0.297,       # 下余白・顎 (実測 23.5mm / 79.0mm)
+        "margin_sides": 0.060,        # 左右余白 (実測 4.75mm / 79.0mm)
         "corner_radius": 0.020,
         "inner_radius": 0.005,
     },
     # 3. instax WIDE 横長
     # 写真窓: 99mm × 62mm (比率約 1.5968 ≈ 16:10) / 外枠: 108mm × 86mm (1.256:1)
     "Landscape (Wide)": {
-        "aspect_ratio": 99.0 / 62.0, # 1.596774...
-        "margin_top": 0.081,         # 上余白 (実測 5.0mm / 62.0mm)
-        "margin_bottom": 0.306,      # 下余白・顎 (実測 19.0mm / 62.0mm)
-        "margin_sides": 0.073,       # 左右余白 (実測 4.5mm / 62.0mm)
+        "aspect_ratio": 99.0 / 62.0,  # 1.596774...
+        "margin_top": 0.081,          # 上余白 (実測 5.0mm / 62.0mm)
+        "margin_bottom": 0.306,       # 下余白・顎 (実測 19.0mm / 62.0mm)
+        "margin_sides": 0.073,        # 左右余白 (実測 4.5mm / 62.0mm)
         "corner_radius": 0.020,
         "inner_radius": 0.005,
-    },
-    # 4. 元画像比率維持 (Smart Margin)
-    "Keep Aspect": {
-        "aspect_ratio": None,
-        "margin_top": 0.090,
-        "margin_bottom": 0.350,
-        "margin_sides": 0.070,
-        "corner_radius": 0.025,
-        "inner_radius": 0.006,
-    },
-    # 後方互換用エイリアス
-    "Mini Vertical (3:4)": {
-        "aspect_ratio": 46.0 / 62.0,
-        "margin_top": 0.130,
-        "margin_bottom": 0.391,
-        "margin_sides": 0.087,
-        "corner_radius": 0.035,
-        "inner_radius": 0.008,
-    },
-    "Square (1:1)": {
-        "aspect_ratio": 1.0,
-        "margin_top": 0.063,
-        "margin_bottom": 0.297,
-        "margin_sides": 0.060,
-        "corner_radius": 0.020,
-        "inner_radius": 0.005,
-    },
-    "Wide (4:3)": {
-        "aspect_ratio": 99.0 / 62.0,
-        "margin_top": 0.081,
-        "margin_bottom": 0.306,
-        "margin_sides": 0.073,
-        "corner_radius": 0.020,
-        "inner_radius": 0.005,
-    },
-    "Keep Original": {
-        "aspect_ratio": None,
-        "margin_top": 0.090,
-        "margin_bottom": 0.350,
-        "margin_sides": 0.070,
-        "corner_radius": 0.025,
-        "inner_radius": 0.006,
-    },
-    "Keep Aspect (Original)": {
-        "aspect_ratio": None,
-        "margin_top": 0.090,
-        "margin_bottom": 0.350,
-        "margin_sides": 0.070,
-        "corner_radius": 0.025,
-        "inner_radius": 0.006,
     },
 }
-
-# 互換用フレームアスペクト一覧
-FRAME_ASPECTS = FRAME_FORMATS + [
-    "Keep Aspect",
-    "Square (1:1)",
-    "Mini Vertical (3:4)",
-    "Wide (4:3)",
-]
 
 # クロップ位置アンカー定義 (9方向 + スマート被写体自動)
 CROP_POSITIONS = [
@@ -132,7 +74,7 @@ CROP_POSITIONS = [
     "Bottom-Right",
 ]
 
-# 独立フィルム現像トーンプロファイル (アプローチ1への即時移行を担保)
+# 独立フィルム現像トーンプロファイル
 FILM_TONES: Dict[str, Dict[str, Any]] = {
     "Auto (構図連動)": {},
     "Modern Clear (instax風ハイキー)": {
@@ -203,16 +145,11 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# 構図連動デフォルトトーン（アプローチ2: Smart Default）
+# 構図連動デフォルトトーン（Smart Default）
 DEFAULT_FORMAT_TONES: Dict[str, str] = {
     "Portrait (Vertical)": "Modern Clear (instax風ハイキー)",
     "Square (Polaroid)": "70s Warm Vintage (SX-70風濃厚暖色)",
     "Landscape (Wide)": "90s Cool Snap (600風青緑スナップ)",
-    # 互換用
-    "Mini Vertical (3:4)": "Modern Clear (instax風ハイキー)",
-    "Square (1:1)": "70s Warm Vintage (SX-70風濃厚暖色)",
-    "Wide (4:3)": "90s Cool Snap (600風青緑スナップ)",
-    "Keep Aspect": "Modern Clear (instax風ハイキー)",
 }
 
 # 構図連動デフォルト用紙
@@ -220,7 +157,6 @@ DEFAULT_FORMAT_PAPERS: Dict[str, str] = {
     "Portrait (Vertical)": "Pure White",
     "Square (Polaroid)": "Warm Ivory",
     "Landscape (Wide)": "Pure White",
-    "Keep Aspect": "Pure White",
 }
 
 # 紙面カラー・質感定義
@@ -247,6 +183,8 @@ PAPER_TONES: Dict[str, Dict[str, Any]] = {
     },
 }
 
+PAPER_CHOICES = ["Auto (構図連動)"] + list(PAPER_TONES.keys())
+
 # インク色定義 (RGB)
 INK_COLORS: Dict[str, Tuple[int, int, int]] = {
     "Marker Black": (28, 30, 34),
@@ -270,7 +208,7 @@ HANDWRITING_STYLES = [
 # 手書きスタイル枠ごとの収録フォント選択肢（第2階層バリエーション）
 STYLE_FONT_GROUPS: Dict[str, list] = {
     "Diary Pen (日常メモ・大人の走り書き)": [
-        "Auto (推奨: 適当ポエム)",
+        "Auto",
         "適当ポエム (無造作日常メモ)",
         "適当ポエム Bold (サインペン)",
         "Zen Kurenaido (丁寧ボールペン)",
@@ -279,27 +217,27 @@ STYLE_FONT_GROUPS: Dict[str, list] = {
         "無心 (脱力手書き)",
     ],
     "Heisei Pop (チェキ・ポスカ丸文字)": [
-        "Auto (推奨: 瀬戸フォント)",
+        "Auto",
         "瀬戸フォント (親しみ丸文字)",
         "Hachi Maru Pop (昭和平成ポップ)",
         "FZコロタ (カフェ細字)",
     ],
     "Traveler Marker (太マーカー・油性マジック)": [
-        "Auto (推奨: 適当ポエム Bold)",
+        "Auto",
         "適当ポエム Bold (サインペン)",
         "Yusei Magic (油性マジック)",
         "851マカポップ (太マーカー)",
         "RocknRoll One (活字ポップ)",
     ],
     "Archivist Note (万年筆・記録・古文書)": [
-        "Auto (推奨: Yuji Syuku)",
+        "Auto",
         "Yuji Syuku (佑字 肅・万年筆)",
         "Klee One (几帳面硬筆)",
         "なにフォント (筆ペン)",
         "851チカラヅヨク (感情筆致)",
     ],
     "Cinema Monologue (繊細独白・英字スクリプト)": [
-        "Auto (推奨: しねきゃぷしょん)",
+        "Auto",
         "しねきゃぷしょん (映画字幕)",
         "Caveat Brush (流麗英字)",
         "Pinyon Script (流麗カリグラフィー)",
@@ -307,7 +245,7 @@ STYLE_FONT_GROUPS: Dict[str, list] = {
     ],
 }
 
-# 全フォント一覧
+# 全フォント一覧 (全20書体)
 ALL_AVAILABLE_FONTS = [
     # Traveler系
     "Yusei Magic (油性マジック)",
@@ -335,7 +273,7 @@ ALL_AVAILABLE_FONTS = [
     "Pinyon Script (流麗カリグラフィー)",
     "Slackside One (脱力サインペン)",
 ]
-STYLE_FONT_GROUPS["All Fonts (全書体から選択)"] = ["Auto (推奨: 適当ポエム)"] + ALL_AVAILABLE_FONTS
+STYLE_FONT_GROUPS["All Fonts (全書体から選択)"] = ["Auto"] + ALL_AVAILABLE_FONTS
 
 # スタイル枠 Auto 時の推奨デフォルトフォント
 STYLE_DEFAULT_FONTS: Dict[str, str] = {
@@ -345,22 +283,12 @@ STYLE_DEFAULT_FONTS: Dict[str, str] = {
     "Archivist Note (万年筆・記録・古文書)": "Yuji Syuku (佑字 肅・万年筆)",
     "Cinema Monologue (繊細独白・英字スクリプト)": "しねきゃぷしょん (映画字幕)",
     "All Fonts (全書体から選択)": "適当ポエム (無造作日常メモ)",
-    # 旧スタイル名の後方互換用エイリアス
-    "Traveler Marker (無造作な油性マジック)": "適当ポエム Bold (サインペン)",
-    "Diary Pen (丁寧な日常ボールペン)": "Zen Kurenaido (丁寧ボールペン)",
-    "Heisei Pop (放課後・チェキ丸文字)": "Hachi Maru Pop (昭和平成ポップ)",
-    "Archivist Note (几帳面な記録・万年筆)": "Klee One (几帳面硬筆)",
-    "Cinema Monologue (繊細な独白スクリプト)": "しねきゃぷしょん (映画字幕)",
-    "English Script (流麗な英字ブラシ)": "Caveat Brush (流麗英字)",
 }
 
 # 全フォント候補（ComfyUIウィジェット用フラット一覧）
-FONT_CHOICES = ["Auto (推奨)"] + [
-    f"Auto (推奨: {STYLE_DEFAULT_FONTS[s].split(' (')[0]})"
-    for s in HANDWRITING_STYLES if s != "All Fonts (全書体から選択)"
-] + ALL_AVAILABLE_FONTS
+FONT_CHOICES = ["Auto"] + ALL_AVAILABLE_FONTS
 
-# 手書きフォント名 ⇄ ファイル名マッピング（新旧全書体対応）
+# 手書きフォント名 ⇄ ファイル名マッピング (全20書体)
 HANDWRITING_FONTS: Dict[str, str] = {
     # 1. Traveler Marker系
     "Yusei Magic (油性マジック)": "YuseiMagic-Regular.ttf",
@@ -376,27 +304,17 @@ HANDWRITING_FONTS: Dict[str, str] = {
     "瀬戸フォント (親しみ丸文字)": "SetoFont.ttf",
     "Hachi Maru Pop (昭和平成ポップ)": "HachiMaruPop-Regular.ttf",
     "FZコロタ (カフェ細字)": "FZ-Korota-light.ttf",
-    "内海フォント (リアル丸文字)": "SetoFont.ttf",  # 瀬戸フォントへ統合・互換エイリアス
     # 4. Archivist Note系
     "Yuji Syuku (佑字 肅・万年筆)": "YujiSyuku-Regular.ttf",
     "Klee One (几帳面硬筆)": "KleeOne-Regular.ttf",
     "なにフォント (筆ペン)": "NaniFont-Regular.ttf",
     "851チカラヅヨク (感情筆致)": "851CHIKARA-DZUYOKU_kanaA_004.ttf",
-    "Yuji Boku (佑字 朴・素朴筆)": "YujiSyuku-Regular.ttf",  # 肅へ統合・互換エイリアス
-    "Yuji Mai (佑字 舞・流麗筆)": "YujiSyuku-Regular.ttf",   # 肅へ統合・互換エイリアス
     # 5. Cinema Monologue / English系
     "しねきゃぷしょん (映画字幕)": "cinecaption.ttf",
     "Pinyon Script (流麗カリグラフィー)": "PinyonScript-Regular.ttf",
     "Yomogi (繊細独白)": "Yomogi-Regular.ttf",
     "Caveat Brush (流麗英字)": "CaveatBrush-Regular.ttf",
     "Slackside One (脱力サインペン)": "SlacksideOne-Regular.ttf",
-    # 後方互換エイリアス
-    "Traveler Marker (無造作な油性マジック)": "RocknRollOne-Regular.ttf",
-    "Diary Pen (丁寧な日常ボールペン)": "ZenKurenaido-Regular.ttf",
-    "Heisei Pop (放課後・チェキ丸文字)": "HachiMaruPop-Regular.ttf",
-    "Archivist Note (几帳面な記録・万年筆)": "KleeOne-Regular.ttf",
-    "Cinema Monologue (繊細な独白スクリプト)": "Yomogi-Regular.ttf",
-    "English Script (流麗な英字ブラシ)": "CaveatBrush-Regular.ttf",
 }
 
 # フォントごとの視覚サイズ自動正規化係数 (Visual Size Normalization)
@@ -412,14 +330,11 @@ FONT_NORM_FACTORS: Dict[str, float] = {
     "851手書き雑 (殴り書きメモ)": 1.08,
     "無心 (脱力手書き)": 1.04,
     # 3. Heisei Pop系
-    "内海フォント (リアル丸文字)": 1.00,
     "瀬戸フォント (親しみ丸文字)": 1.00,
     "Hachi Maru Pop (昭和平成ポップ)": 0.98,
     "FZコロタ (カフェ細字)": 1.12,
     # 4. Archivist Note系
     "Yuji Syuku (佑字 肅・万年筆)": 1.05,
-    "Yuji Boku (佑字 朴・素朴筆)": 1.02,
-    "Yuji Mai (佑字 舞・流麗筆)": 1.05,
     "Klee One (几帳面硬筆)": 1.06,
     "なにフォント (筆ペン)": 1.00,
     "851チカラヅヨク (感情筆致)": 1.02,
@@ -429,19 +344,12 @@ FONT_NORM_FACTORS: Dict[str, float] = {
     "Yomogi (繊細独白)": 1.10,
     "Caveat Brush (流麗英字)": 1.15,
     "Slackside One (脱力サインペン)": 1.18,
-    # 後方互換エイリアス
-    "Traveler Marker (無造作な油性マジック)": 0.95,
-    "Diary Pen (丁寧な日常ボールペン)": 1.05,
-    "Heisei Pop (放課後・チェキ丸文字)": 0.98,
-    "Archivist Note (几帳面な記録・万年筆)": 1.06,
-    "Cinema Monologue (繊細な独白スクリプト)": 1.10,
-    "English Script (流麗な英字ブラシ)": 1.15,
 }
 
 # 全水準漢字を網羅するフォールバックフォント（約16,100字収録）
 FALLBACK_FONT_FILE = "TekitouPoem.ttf"
 
-# ファイル名 ⇄ 視覚正規化係数マッピング（表示名とファイル名の双方から解決可能）
+# ファイル名 ⇄ 視覚正規化係数マッピング
 FONT_FILE_NORM_FACTORS: Dict[str, float] = {}
 for _disp_name, _file_name in HANDWRITING_FONTS.items():
     if _disp_name in FONT_NORM_FACTORS:
@@ -460,6 +368,7 @@ def get_font_norm_factor(font_key_or_file: str) -> float:
     # ファイル名ベース（パス付き等）
     base = os.path.basename(font_key_or_file)
     return FONT_FILE_NORM_FACTORS.get(base, 1.0)
+
 
 # インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
 INK_PHYSICS: Dict[str, Dict[str, Any]] = {
@@ -514,87 +423,27 @@ LAYOUT_MODES = [
     "Date Only (Bottom Right)",
 ]
 
-# 後方互換用 5大スタイルプリセット定義
-STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
-    "Custom": {},
-    "Classic 70s Square (SX-70)": {
-        "frame_format": "Square (Polaroid)",
-        "frame_aspect": "Square (Polaroid)",
-        "paper_tone": "Warm Ivory",
-        "emulation_strength": 75,
-        "handwriting_style": "Traveler Marker (無造作な油性マジック)",
-        "ink_color": "Marker Black",
-        "layout_mode": "Center Caption + Right Date",
-        "handwriting_wobble": 60,
-        "tone_profile": FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"],
-    },
-    "Nostalgic 90s Snap (600)": {
-        "frame_format": "Square (Polaroid)",
-        "frame_aspect": "Square (Polaroid)",
-        "paper_tone": "Pure White",
-        "emulation_strength": 65,
-        "handwriting_style": "Diary Pen (丁寧な日常ボールペン)",
-        "ink_color": "Ballpoint Blue",
-        "layout_mode": "Center Caption + Right Date",
-        "handwriting_wobble": 50,
-        "tone_profile": FILM_TONES["90s Cool Snap (600風青緑スナップ)"],
-    },
-    "Heisei Cheki Mini (Pop)": {
-        "frame_format": "Portrait (Vertical)",
-        "frame_aspect": "Portrait (Vertical)",
-        "paper_tone": "Pure White",
-        "emulation_strength": 55,
-        "handwriting_style": "Heisei Pop (放課後・チェキ丸文字)",
-        "ink_color": "Posca Pink",
-        "layout_mode": "Left Stacked (Caption & Date)",
-        "handwriting_wobble": 55,
-        "tone_profile": FILM_TONES["Modern Clear (instax風ハイキー)"],
-    },
-    "Archival Field Note (Doc)": {
-        "frame_format": "Landscape (Wide)",
-        "frame_aspect": "Landscape (Wide)",
-        "paper_tone": "Aged Vintage",
-        "emulation_strength": 70,
-        "handwriting_style": "Archivist Note (几帳面な記録・万年筆)",
-        "ink_color": "Stamp Navy",
-        "layout_mode": "Left Stacked (Caption & Date)",
-        "handwriting_wobble": 25,
-        "tone_profile": FILM_TONES["Archival Sepia (几帳面な記録・セピア)"],
-    },
-    "Midnight Dark Frame (Noir)": {
-        "frame_format": "Square (Polaroid)",
-        "frame_aspect": "Square (Polaroid)",
-        "paper_tone": "Matte Black",
-        "emulation_strength": 80,
-        "handwriting_style": "Cinema Monologue (繊細な独白スクリプト)",
-        "ink_color": "Metallic Silver",
-        "layout_mode": "Center Caption + Right Date",
-        "handwriting_wobble": 40,
-        "tone_profile": FILM_TONES["Cinematic Noir (クール退色シネマ)"],
-    },
-}
-
 
 @dataclass
 class InstantFrameConfig:
     # Level 1: 構図選択
-    frame_format: Optional[str] = None
+    frame_format: str = "Portrait (Vertical)"
     # Level 2: アスペクト適合
     fit_mode: str = "Crop to Window"
     # Level 3: 現像エミュレーション
     emulation_strength: int = 65  # 0 to 100
     # Level 4: 印画紙マテリアル
-    paper_tone: Optional[str] = None
-    paper_texture: int = 50       # 0 to 100 (default: 50, Clean & Smooth Semi-Gloss Card)
+    paper_tone: str = "Auto (構図連動)"
+    paper_texture: int = 50       # 0 to 100
     # Level 5: 手書きタイポグラフィ
     caption_text: str = ""
     date_string: str = "today"
-    handwriting_style: Optional[str] = None
-    font_choice: str = "Auto (推奨)"
-    ink_color: Optional[str] = None
+    handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)"
+    font_choice: str = "Auto"
+    ink_color: str = "Ballpoint Blue"
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
-    handwriting_wobble: int = 50  # 0 to 100 (default: 50, Human handwriting wobble)
+    handwriting_wobble: int = 50  # 0 to 100
     # クロップ微調整
     crop_position: str = "Center"
     crop_zoom: float = 1.0
@@ -605,19 +454,22 @@ class InstantFrameConfig:
     subject_mask: Optional[Any] = None  # np.ndarray [H, W] float32
     subject_bbox: Optional[Tuple[float, float, float, float]] = None  # (x0, y0, x1, y1) in 0.0~1.0
     focus_point: Optional[Tuple[float, float]] = None  # (cx, cy) in 0.0~1.0
-    # 将来のアプローチ1移行用 ＆ 構図連動トーン
+    # 独立フィルム現像トーン（構図連動 Smart Default または個別指定）
     film_tone: str = "Auto (構図連動)"
-    # 後方互換用フィールド
-    style_preset: Optional[str] = None
-    frame_aspect: Optional[str] = None
 
 
 def resolve_date_string(date_string: str, seed: int = 0) -> str:
+    """
+    日付文字列を解決する。
+    - 'today' または 'custom'（未指定時）: 今日の日付 ('%y %m %d)
+    - 'random': 1975〜2005年のランダムな過去日付
+    - 自由記述（例: '98 08 15, 2024.12.24 等）: そのまま印字
+    """
     raw = str(date_string).strip()
     if not raw:
         return ""
     key = raw.lower()
-    if key in ("auto", "today", "now"):
+    if key in ("today", "custom"):
         now = datetime.datetime.now()
         return now.strftime("'%y %m %d")
     if key == "random":
@@ -641,10 +493,8 @@ def resolve_handwriting_font(
     eff_choice = (font_choice or "").strip()
 
     # 1. font_choice が Auto または未指定の場合
-    if not eff_choice or eff_choice.startswith("Auto"):
-        font_key = STYLE_DEFAULT_FONTS.get(eff_style)
-        if not font_key:
-            font_key = eff_style
+    if not eff_choice or eff_choice == "Auto" or eff_choice.startswith("Auto"):
+        font_key = STYLE_DEFAULT_FONTS.get(eff_style, "適当ポエム (無造作日常メモ)")
     else:
         font_key = eff_choice
 
@@ -661,4 +511,3 @@ def resolve_handwriting_font(
     if norm_factor == 1.0 and font_file:
         norm_factor = get_font_norm_factor(font_file)
     return font_file, norm_factor
-
