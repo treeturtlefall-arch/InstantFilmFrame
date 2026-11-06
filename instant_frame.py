@@ -976,15 +976,19 @@ def _render_handwritten_text_layer(
     ink_profile: Dict[str, Any],
     fallback_font_file: str = FALLBACK_FONT_FILE,
     seed: int = 0,
+    wobble_strength: float = 0.5,
+    max_tilt_deg: Optional[float] = None,
 ) -> Optional[Image.Image]:
     """
     混植（フォールバック）対応の余白手書き文字レイヤーレンダリング。
     主フォントにグリフが無い文字（漢字など）は自動的に全水準網羅のフォールバックフォントで描画。
+    wobble_strength (0.0〜1.0) に応じて、手首アーク曲線・接線角度追従・1文字ジッター・行傾斜を変調。
     """
     clean_text = text.strip()
     if not clean_text:
         return None
 
+    w = max(0.0, min(1.0, float(wobble_strength)))
     rng = random.Random(seed & 0xFFFFFFFF)
     np_rng = np.random.RandomState(seed & 0xFFFFFFFF)
 
@@ -1014,10 +1018,26 @@ def _render_handwritten_text_layer(
         ascent = int(font_size * 0.8)
         descent = int(font_size * 0.2)
 
-    line_h_ref = ascent + descent + max(14, int(font_size * 0.4))
-    base_y_offset = max(6, int(font_size * 0.2))
+    extra_pad_y = max(10, int(round(font_size * 0.65 * w + 10)))
+    line_h_ref = ascent + descent + max(14, int(font_size * 0.4)) + extra_pad_y * 2
+    base_y_offset = extra_pad_y + max(6, int(font_size * 0.2))
 
-    for char in clean_text:
+    # レイヤーB: 手首ピボットアーク曲線パラメータ
+    num_chars = len(clean_text)
+    arc_amp = rng.uniform(-0.16, 0.16) * float(font_size) * w
+    wave_amp = rng.uniform(-0.06, 0.06) * float(font_size) * w
+    wave_phase = rng.uniform(0.0, math.pi * 2)
+
+    for i, char in enumerate(clean_text):
+        t = (float(i) / float(max(1, num_chars - 1))) if num_chars > 1 else 0.5
+        # アーク曲線と接線角度の計算
+        curve_dy = (arc_amp * 4.0 * t * (1.0 - t) + wave_amp * math.sin(math.pi * t + wave_phase)) if w > 0.001 else 0.0
+        d_curve_dt = (arc_amp * 4.0 * (1.0 - 2.0 * t) + wave_amp * math.pi * math.cos(math.pi * t + wave_phase)) if w > 0.001 else 0.0
+        # 推定全幅による角度正規化
+        approx_total_w = max(20.0, float(font_size * 0.7 * num_chars))
+        tangent_rad = math.atan(d_curve_dt / approx_total_w)
+        tangent_deg = math.degrees(tangent_rad)
+
         # 混植判定: 主フォントにグリフがあるか？
         c_code = ord(char)
         if primary_chars and (c_code in primary_chars):
@@ -1054,12 +1074,13 @@ def _render_handwritten_text_layer(
         draw_y = base_y_offset
         tmp_draw.text((draw_x, draw_y), char, fill=(*ink_rgb, base_opacity), font=cur_font)
 
-        char_rot = rng.uniform(-1.0, 1.0)
-        if abs(char_rot) > 0.15:
+        # 1文字ごとの回転・上下左右ジッター（wobble_strength に完全連動）
+        char_rot = (tangent_deg + rng.uniform(-2.0, 2.0) * w) if w > 0.001 else 0.0
+        if abs(char_rot) > 0.12:
             tmp_img = tmp_img.rotate(char_rot, resample=Image.Resampling.BICUBIC, expand=False)
 
-        char_dy = rng.uniform(-0.6, 0.6)
-        char_dx = rng.uniform(-0.3, 0.4)
+        char_dy = (curve_dy + rng.uniform(-1.0, 1.0) * w) if w > 0.001 else 0.0
+        char_dx = (rng.uniform(-0.5, 0.6) * w) if w > 0.001 else 0.0
 
         step_w = max(2, int(round(char_advance + char_dx)))
         total_w += step_w
@@ -1109,8 +1130,15 @@ def _render_handwritten_text_layer(
 
         line_canvas = Image.fromarray((arr * 255.0).astype(np.uint8), mode="RGBA")
 
-    line_tilt = rng.uniform(-0.9, 0.9)
-    if abs(line_tilt) > 0.15:
+    # 行全体の傾き（wobble_strength に連動 & 上限角度クランプ）
+    raw_tilt = rng.uniform(-2.8, 2.8) * w if w > 0.001 else 0.0
+    if max_tilt_deg is not None:
+        limit_deg = max(0.0, float(max_tilt_deg))
+        line_tilt = float(np.clip(raw_tilt, -limit_deg, limit_deg))
+    else:
+        line_tilt = raw_tilt
+
+    if abs(line_tilt) > 0.12:
         line_canvas = line_canvas.rotate(line_tilt, resample=Image.Resampling.BICUBIC, expand=True)
 
     bbox_tight = line_canvas.getbbox()
@@ -1354,6 +1382,13 @@ def render_instant_film_frame(
     max_avail_w = max(40, canvas_w - m_side_l - m_side_r - 2 * safe_pad_x)
     max_avail_h = max(20, chin_h - 2 * safe_pad_y)
 
+    # 揺らぎ度 (0〜100) -> 0.0〜1.0
+    wobble_val = getattr(config, "handwriting_wobble", 50)
+    if wobble_val is None:
+        wobble_val = 50
+    wobble_strength = max(0.0, min(1.0, float(wobble_val) / 100.0))
+    w_rng = random.Random((config.seed + 104729) & 0xFFFFFFFF)
+
     font_file, font_norm = resolve_handwriting_font(handwriting_style, getattr(config, "font_choice", None))
     base_font_size = max(14, int(round(chin_h * 0.25 * config.font_scale * font_norm)))
     date_font_size = max(11, int(round(base_font_size * 0.78)))
@@ -1372,7 +1407,13 @@ def render_instant_film_frame(
             min_size=9,
         )
         layer_date = _render_handwritten_text_layer(
-            clean_date, font_file, fit_date_size, ink_rgb, ink_profile, seed=config.seed + 37
+            clean_date,
+            font_file,
+            fit_date_size,
+            ink_rgb,
+            ink_profile,
+            seed=config.seed + 37,
+            wobble_strength=wobble_strength,
         )
         if layer_date:
             date_w = layer_date.width
@@ -1418,7 +1459,13 @@ def render_instant_film_frame(
             min_size=7,
         )
         layer_caption = _render_handwritten_text_layer(
-            final_caption_str, font_file, fit_cap_size, ink_rgb, ink_profile, seed=config.seed + 11
+            final_caption_str,
+            font_file,
+            fit_cap_size,
+            ink_rgb,
+            ink_profile,
+            seed=config.seed + 11,
+            wobble_strength=wobble_strength,
         )
 
     rendered_text = " | ".join(filter(None, [final_caption_str, resolved_date]))
@@ -1430,42 +1477,97 @@ def render_instant_film_frame(
     pil_chin = Image.fromarray(chin_uint8, mode="RGB").convert("RGBA")
     emboss_chin = emboss_height[chin_y0:chin_y1, :]
 
-    # 4. 余白内への配置レイアウト & 印画紙シボ連動合成
+    # 4. 余白内への配置レイアウト (レイヤーA: マクロアンカー揺らぎ) & 印画紙シボ連動合成
+    safe_min_x = m_side_l + safe_pad_x
+    safe_max_x = canvas_w - m_side_r - safe_pad_x
+    safe_min_y = safe_pad_y
+    safe_max_y = chin_h - safe_pad_y
+
     if layout_mode == "Center Caption + Right Date":
+        date_pos = None
         if layer_date:
-            dx = int(round(canvas_w - m_side_r - layer_date.width - safe_pad_x))
-            dy = int(round(chin_h - max(6, int(chin_h * 0.20)) - layer_date.height))
+            base_dx = canvas_w - m_side_r - layer_date.width - safe_pad_x
+            base_dy = chin_h - max(6, int(chin_h * 0.20)) - layer_date.height
+
+            date_dx_jitter = (w_rng.uniform(-safe_pad_x * 0.35, safe_pad_x * 0.80) * wobble_strength) if wobble_strength > 0 else 0.0
+            date_dy_jitter = (w_rng.uniform(-chin_h * 0.05, chin_h * 0.05) * wobble_strength) if wobble_strength > 0 else 0.0
+
+            dx = int(round(np.clip(base_dx - date_dx_jitter, safe_min_x, max(safe_min_x, safe_max_x - layer_date.width))))
+            dy = int(round(np.clip(base_dy + date_dy_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_date.height))))
+            date_pos = (dx, dy)
             _composite_text_with_paper_grain(pil_chin, layer_date, (dx, dy), emboss_chin, texture_strength)
 
         if layer_caption:
-            tx = int(round((chin_w - layer_caption.width) / 2.0))
-            if layer_date:
+            base_tx = (chin_w - layer_caption.width) / 2.0
+            slack_x = max(0.0, float(safe_max_x - safe_min_x - layer_caption.width))
+            cap_dx_jitter = (w_rng.uniform(-0.28, 0.28) * slack_x * wobble_strength) if wobble_strength > 0 else 0.0
+            tx = int(round(np.clip(base_tx + cap_dx_jitter, safe_min_x, max(safe_min_x, safe_max_x - layer_caption.width))))
+
+            if date_pos is not None:
+                dx, dy = date_pos
                 available_top = safe_pad_y
-                center_y = (available_top + dy) / 2.0
-                ty = int(round(center_y - (layer_caption.height / 2.0)))
+                # キャプションと日付の横方向衝突判定
+                overlaps_x = not (tx + layer_caption.width < dx - safe_pad_x or tx > dx + layer_date.width + safe_pad_x)
+                if overlaps_x:
+                    cap_max_y = max(safe_min_y, dy - layer_caption.height - max(2, int(safe_pad_y * 0.5)))
+                    center_y = (available_top + cap_max_y) / 2.0
+                    slack_y = max(0.0, float(cap_max_y - safe_min_y))
+                    cap_dy_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+                    ty = int(round(np.clip(center_y + cap_dy_jitter, safe_min_y, max(safe_min_y, cap_max_y))))
+                else:
+                    center_y = (chin_h * 0.45) - (layer_caption.height / 2.0)
+                    slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_caption.height))
+                    cap_dy_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+                    ty = int(round(np.clip(center_y + cap_dy_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_caption.height))))
             else:
-                ty = int(round((chin_h * 0.40) - (layer_caption.height / 2.0)))
+                center_y = (chin_h * 0.40) - (layer_caption.height / 2.0)
+                slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_caption.height))
+                cap_dy_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+                ty = int(round(np.clip(center_y + cap_dy_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_caption.height))))
+
             _composite_text_with_paper_grain(pil_chin, layer_caption, (tx, ty), emboss_chin, texture_strength)
 
     elif layout_mode == "Left Stacked (Caption & Date)":
-        start_x = int(round(m_side_l + safe_pad_x))
-        curr_y = int(round(chin_h * 0.18))
+        base_start_x = m_side_l + safe_pad_x
+        cap_x_jitter = (w_rng.uniform(-safe_pad_x * 0.15, safe_pad_x * 0.80) * wobble_strength) if wobble_strength > 0 else 0.0
+        cap_y_jitter = (w_rng.uniform(-chin_h * 0.04, chin_h * 0.04) * wobble_strength) if wobble_strength > 0 else 0.0
+
+        tx = int(round(np.clip(base_start_x + cap_x_jitter, safe_min_x, max(safe_min_x, safe_max_x - (layer_caption.width if layer_caption else 0)))))
+        curr_y = int(round(np.clip((chin_h * 0.18) + cap_y_jitter, safe_min_y, max(safe_min_y, safe_max_y - (layer_caption.height if layer_caption else 0)))))
+
         if layer_caption:
-            _composite_text_with_paper_grain(pil_chin, layer_caption, (start_x, curr_y), emboss_chin, texture_strength)
-            curr_y += layer_caption.height + max(4, int(chin_h * 0.06))
+            _composite_text_with_paper_grain(pil_chin, layer_caption, (tx, curr_y), emboss_chin, texture_strength)
+            base_gap = max(4, int(chin_h * 0.06))
+            gap_jitter = (w_rng.uniform(-base_gap * 0.20, base_gap * 0.45) * wobble_strength) if wobble_strength > 0 else 0.0
+            curr_y += layer_caption.height + max(2, int(round(base_gap + gap_jitter)))
+
         if layer_date:
-            _composite_text_with_paper_grain(pil_chin, layer_date, (start_x, curr_y), emboss_chin, texture_strength)
+            date_indent = (w_rng.uniform(-safe_pad_x * 0.15, safe_pad_x * 1.40) * wobble_strength) if wobble_strength > 0 else 0.0
+            dx = int(round(np.clip(base_start_x + date_indent, safe_min_x, max(safe_min_x, safe_max_x - layer_date.width))))
+            dy = int(round(np.clip(curr_y, safe_min_y, max(safe_min_y, safe_max_y - layer_date.height))))
+            _composite_text_with_paper_grain(pil_chin, layer_date, (dx, dy), emboss_chin, texture_strength)
 
     elif layout_mode == "Caption Only (Centered)":
         if layer_caption:
-            tx = int(round((chin_w - layer_caption.width) / 2.0))
-            ty = int(round((chin_h / 2.0) - (layer_caption.height / 2.0)))
+            base_tx = (chin_w - layer_caption.width) / 2.0
+            base_ty = (chin_h / 2.0) - (layer_caption.height / 2.0)
+            slack_x = max(0.0, float(safe_max_x - safe_min_x - layer_caption.width))
+            slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_caption.height))
+            tx_jitter = (w_rng.uniform(-0.28, 0.28) * slack_x * wobble_strength) if wobble_strength > 0 else 0.0
+            ty_jitter = (w_rng.uniform(-0.28, 0.28) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+            tx = int(round(np.clip(base_tx + tx_jitter, safe_min_x, max(safe_min_x, safe_max_x - layer_caption.width))))
+            ty = int(round(np.clip(base_ty + ty_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_caption.height))))
             _composite_text_with_paper_grain(pil_chin, layer_caption, (tx, ty), emboss_chin, texture_strength)
 
     elif layout_mode == "Date Only (Bottom Right)":
         if layer_date:
-            dx = int(round(canvas_w - m_side_r - layer_date.width - safe_pad_x))
-            dy = int(round((chin_h / 2.0) - (layer_date.height / 2.0)))
+            base_dx = canvas_w - m_side_r - layer_date.width - safe_pad_x
+            base_dy = (chin_h / 2.0) - (layer_date.height / 2.0)
+            slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_date.height))
+            dx_jitter = (w_rng.uniform(-safe_pad_x * 0.35, safe_pad_x * 0.90) * wobble_strength) if wobble_strength > 0 else 0.0
+            dy_jitter = (w_rng.uniform(-0.30, 0.30) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+            dx = int(round(np.clip(base_dx - dx_jitter, safe_min_x, max(safe_min_x, safe_max_x - layer_date.width))))
+            dy = int(round(np.clip(base_dy + dy_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_date.height))))
             _composite_text_with_paper_grain(pil_chin, layer_date, (dx, dy), emboss_chin, texture_strength)
 
     final_chin_rgb = pil_chin.convert("RGB")

@@ -502,6 +502,55 @@ class TestInstantFilmFrame(unittest.TestCase):
         w = _measure_text_width("渋谷 Sunset '98", "SlacksideOne-Regular.ttf", 32)
         self.assertGreater(w, 50.0)
 
+    def test_handwriting_wobble_zero_vs_nonzero(self):
+        # 1. wobble=0 と wobble=100 で文字配置・傾きに有意な差分が出ること
+        cfg_zero = InstantFrameConfig(
+            caption_text="渋谷の夕暮れ",
+            date_string="'98 12 24",
+            handwriting_wobble=0,
+            seed=42,
+        )
+        cfg_wobble = InstantFrameConfig(
+            caption_text="渋谷の夕暮れ",
+            date_string="'98 12 24",
+            handwriting_wobble=100,
+            seed=42,
+        )
+        out_zero, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_zero)
+        out_wobble, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_wobble)
+        diff = np.abs(out_zero - out_wobble)
+        self.assertGreater(float(np.max(diff)), 0.05)
+
+    def test_handwriting_wobble_all_layout_modes(self):
+        # 4つの全レイアウトモードで wobble=0, 50, 100 が安全にレンダリング完了すること
+        from instant_config import LAYOUT_MODES
+        for mode in LAYOUT_MODES:
+            for wobble in [0, 50, 100]:
+                cfg = InstantFrameConfig(
+                    caption_text="レイアウト確認 " + mode[:5],
+                    date_string="'98 12 24",
+                    layout_mode=mode,
+                    handwriting_wobble=wobble,
+                    seed=123,
+                )
+                out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+                self.assertEqual(out_img.shape[2], 3)
+                self.assertEqual(card_mask.shape, out_img.shape[:2])
+
+    def test_handwriting_wobble_safe_bounds_with_long_text(self):
+        # 極端に長いテキスト + wobble=100 でも境界エラーを起こさず安全に収まること
+        long_caption = "あの日の海岸線で見上げた青空と打ち寄せる波の記憶、ずっと消えない大切な宝物"
+        cfg = InstantFrameConfig(
+            caption_text=long_caption,
+            date_string="'98 12 24",
+            layout_mode="Left Stacked (Caption & Date)",
+            handwriting_wobble=100,
+            seed=42,
+        )
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(out_img.shape[2], 3)
+        self.assertIn("あの日の海岸線", text)
+
 
 if __name__ == "__main__":
     unittest.main()

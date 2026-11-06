@@ -92,6 +92,7 @@ const STYLE_PRESETS = {
         "ink_color": "Marker Black",
         "layout_mode": "Center Caption + Right Date",
         "font_scale": 1.00,
+        "handwriting_wobble": 60,
     },
     "Nostalgic 90s Snap (600)": {
         "frame_format": "Square (Polaroid)",
@@ -102,6 +103,7 @@ const STYLE_PRESETS = {
         "ink_color": "Ballpoint Blue",
         "layout_mode": "Center Caption + Right Date",
         "font_scale": 1.00,
+        "handwriting_wobble": 50,
     },
     "Heisei Cheki Mini (Pop)": {
         "frame_format": "Portrait (Vertical)",
@@ -112,6 +114,7 @@ const STYLE_PRESETS = {
         "ink_color": "Posca Pink",
         "layout_mode": "Left Stacked (Caption & Date)",
         "font_scale": 1.05,
+        "handwriting_wobble": 55,
     },
     "Archival Field Note (Doc)": {
         "frame_format": "Landscape (Wide)",
@@ -122,6 +125,7 @@ const STYLE_PRESETS = {
         "ink_color": "Stamp Navy",
         "layout_mode": "Left Stacked (Caption & Date)",
         "font_scale": 0.95,
+        "handwriting_wobble": 25,
     },
     "Midnight Dark Frame (Noir)": {
         "frame_format": "Square (Polaroid)",
@@ -132,6 +136,7 @@ const STYLE_PRESETS = {
         "ink_color": "Metallic Silver",
         "layout_mode": "Center Caption + Right Date",
         "font_scale": 1.00,
+        "handwriting_wobble": 40,
     },
 };
 

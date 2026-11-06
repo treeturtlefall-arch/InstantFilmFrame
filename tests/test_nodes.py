@@ -146,6 +146,9 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         input_types = self.node.INPUT_TYPES()
         req = input_types["required"]
         self.assertEqual(req["paper_texture"][1]["default"], 50)
+        # handwriting_wobble のデフォルト値が 50 に設定されていること
+        self.assertIn("handwriting_wobble", req)
+        self.assertEqual(req["handwriting_wobble"][1]["default"], 50)
         # optional に subject_mask が存在すること
         opt = input_types["optional"]
         self.assertIn("subject_mask", opt)

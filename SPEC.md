@@ -159,6 +159,17 @@
 - **`Metallic Silver`**: 暗い紙枠（Matte Black等）の上で煌めく金属粉ラメ反射粒子（スペキュラノイズ）。
 - **`Stamp Navy`**: ゴム印・万年筆特有のインク抜け・掠れ。
 
+### 5.5 手書きの「揺らぎ（Human Wobble）」物理モデル (`handwriting_wobble: 0〜100`)
+デジタルな完全整列（`0`）から、生き生きとした手書きの呼吸（`50`）、そしてエモーショナルな走り書き（`100`）までを1本のスライダーでシームレスに再現：
+- **レイヤーA：配置アンカーの目分量揺らぎ（Macro Offset）**:
+  - `Center Caption` / `Caption Only`: 左右の空きスラックに対して目分量で最大 $\pm 28\% \times w$ の偏り、上下も $\pm 25\% \times w$ のズレ。
+  - `Left Stacked`: キャプションと日付の左端がピタッと揃わず、2行目（日付）に独立したインデント揺らぎが生じる。
+  - 安全保護: いずれの揺らぎも外枠ダイカット角丸境界（Safe Box）およびキャプション・日付の重複防止クリアランスによって自動クランプ。
+- **レイヤーB：手首ピボット曲線・独立行傾斜（Baseline Wave & Slant）**:
+  - 手首の回転運動をモデル化した緩やかなアーク曲線（放物線 $+$ 半周期うねり）に沿ってベースラインがカーブし、文字の回転角も曲線の接線に追従。
+  - 1文字単位の回転・上下左右ジッターも $w$ に完全連動（`w = 0` では完全ゼロ）。
+  - キャプションと日付が独立した角度（最大 $\pm 2.8^\circ \times w$）で傾斜し、長文時は余白高さに応じた最大角度に安全クリップ。
+
 ---
 
 ## 6. 入出力スロット仕様（ComfyUI ノード）
@@ -184,6 +195,7 @@
 - `ink_color` (`COMBO`): ペンのインク色と物理特性 (6種)
 - `layout_mode` (`COMBO`): 配置レイアウト (4種)
 - `font_scale` (`FLOAT`, `0.5`〜`2.0`, default `1.0`): フォント拡大縮小率
+- `handwriting_wobble` (`INT` / Slider `0`〜`100`, default `50`): 手書き文字の揺らぎ度（`0`: 完全デジタル整列、`50`: 自然な手書き、`100`: ラフな走り書き）
 - `subject_mask` (`MASK`, optional): SAM (Segment Anything) や Face/Person Detector 等からの被写体マスク。接続時は最優先で被写体を自動追従し、写真窓の三分割黄金位置（上から約42%）へ自動フレーミング。
 - `crop_position` (`COMBO`, optional): クロップアンカー (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, `Bottom-Left`, `Bottom-Right`, default `Center`)
 - `crop_zoom` (`FLOAT`, `1.0`〜`3.0`, default `1.0`, optional): クロップズーム倍率

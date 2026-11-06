@@ -24,7 +24,7 @@
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "【InstantFilmFrame Official Workflow】\n\nSimulates authentic instant film frames (Polaroid / instax style), chemical development emulation (0-100 slider), and expressive handwritten margin captions & dates.\n\n■ Composition First Workflow:\n1. Choose your composition from `frame_format`:\n   - `Portrait (Vertical)`: Optimised for AI portrait generations (3:4 / 2:3, instax mini size).\n   - `Square (Polaroid)`: Classic 1:1 Polaroid (SX-70 / 600 style).\n   - `Landscape (Wide)`: Cinema and landscape format (instax WIDE style).\n2. Select `fit_mode`:\n   - `Crop to Window`: Fills window using 9-direction anchors.\n   - `Auto Aspect`: Automatically selects the best film format based on input aspect ratio.\n   - `Keep Aspect`: Retains 100% of the original image with smart instant film margins.\n3. Adjust `emulation_strength` (0 - 100):\n   - 0: Non-destructive bypass (preserves original pixel colors).\n   - 1-100: Film development emulation (tone curve, black lift, vignette, dye cloud grain).\n4. Customize paper material with `paper_tone` and `paper_texture` (0 - 100).\n5. Enter `caption_text` and `date_string` with authentic handwriting & ink physics."
+        "【InstantFilmFrame Official Workflow】\n\nSimulates authentic instant film frames (Polaroid / instax style), chemical development emulation (0-100 slider), and expressive handwritten margin captions & dates.\n\n■ Composition First Workflow:\n1. Choose your composition from `frame_format`:\n   - `Portrait (Vertical)`: Optimised for AI portrait generations (3:4 / 2:3, instax mini size).\n   - `Square (Polaroid)`: Classic 1:1 Polaroid (SX-70 / 600 style).\n   - `Landscape (Wide)`: Cinema and landscape format (instax WIDE style).\n2. Select `fit_mode`:\n   - `Crop to Window`: Fills window using 9-direction anchors.\n   - `Auto Aspect`: Automatically selects the best film format based on input aspect ratio.\n   - `Keep Aspect`: Retains 100% of the original image with smart instant film margins.\n3. Adjust `emulation_strength` (0 - 100):\n   - 0: Non-destructive bypass (preserves original pixel colors).\n   - 1-100: Film development emulation (tone curve, black lift, vignette, dye cloud grain).\n4. Customize paper material with `paper_tone` and `paper_texture` (0 - 100).\n5. Enter `caption_text` and `date_string` with authentic handwriting & ink physics. Tune `handwriting_wobble` (0 - 100) for mechanical alignment (0) to expressive natural hand tremor (50-100)."
       ],
       "color": "#432",
       "bgcolor": "#653"
@@ -138,6 +138,7 @@
         "Ballpoint Blue",
         "Center Caption + Right Date",
         1.0,
+        50,
         "Center",
         1.0,
         0.0,

@@ -68,6 +68,7 @@ class InstantFilmFrame:
                 "ink_color": (list(INK_COLORS.keys()), {"default": "Ballpoint Blue"}),
                 "layout_mode": (LAYOUT_MODES, {"default": "Center Caption + Right Date"}),
                 "font_scale": ("FLOAT", {"default": 1.0, "min": 0.5, "max": 2.0, "step": 0.05}),
+                "handwriting_wobble": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "display": "slider"}),
             },
             "optional": {
                 "subject_mask": ("MASK",),
@@ -110,6 +111,7 @@ class InstantFilmFrame:
         ink_color: str = "Ballpoint Blue",
         layout_mode: str = "Center Caption + Right Date",
         font_scale: float = 1.0,
+        handwriting_wobble: int = 50,
         crop_position: str = "Center",
         crop_zoom: float = 1.0,
         pan_x: float = 0.0,
@@ -134,6 +136,7 @@ class InstantFilmFrame:
             ink_color=ink_color,
             layout_mode=layout_mode,
             font_scale=font_scale,
+            handwriting_wobble=handwriting_wobble,
             crop_position=crop_position,
             crop_zoom=crop_zoom,
             pan_x=pan_x,

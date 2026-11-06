@@ -58,6 +58,7 @@
 | `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | ペンのインク色と物理質感 |
 | `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
+| `handwriting_wobble` | INT スライダー (`0`〜`100`) | `50` | 手書き文字の揺らぎ度（`0`: 完全デジタル整列、`50`: 自然な手書き、`100`: ラフな走り書き） |
 | `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, `Top-Left`, `Top-Right`, etc.) |
 | `crop_zoom` | FLOAT (`1.0`〜`3.0`, optional) | `1.0` | クロップ拡大率（端や四隅の被写体をクローズアップ） |
 | `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`, optional) | `0.0` | アンカー位置からの微調整オフセット |

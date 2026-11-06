@@ -525,6 +525,7 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "handwriting_style": "Traveler Marker (無造作な油性マジック)",
         "ink_color": "Marker Black",
         "layout_mode": "Center Caption + Right Date",
+        "handwriting_wobble": 60,
         "tone_profile": FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"],
     },
     "Nostalgic 90s Snap (600)": {
@@ -535,6 +536,7 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "handwriting_style": "Diary Pen (丁寧な日常ボールペン)",
         "ink_color": "Ballpoint Blue",
         "layout_mode": "Center Caption + Right Date",
+        "handwriting_wobble": 50,
         "tone_profile": FILM_TONES["90s Cool Snap (600風青緑スナップ)"],
     },
     "Heisei Cheki Mini (Pop)": {
@@ -545,6 +547,7 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "handwriting_style": "Heisei Pop (放課後・チェキ丸文字)",
         "ink_color": "Posca Pink",
         "layout_mode": "Left Stacked (Caption & Date)",
+        "handwriting_wobble": 55,
         "tone_profile": FILM_TONES["Modern Clear (instax風ハイキー)"],
     },
     "Archival Field Note (Doc)": {
@@ -555,6 +558,7 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "handwriting_style": "Archivist Note (几帳面な記録・万年筆)",
         "ink_color": "Stamp Navy",
         "layout_mode": "Left Stacked (Caption & Date)",
+        "handwriting_wobble": 25,
         "tone_profile": FILM_TONES["Archival Sepia (几帳面な記録・セピア)"],
     },
     "Midnight Dark Frame (Noir)": {
@@ -565,6 +569,7 @@ STYLE_PRESETS: Dict[str, Dict[str, Any]] = {
         "handwriting_style": "Cinema Monologue (繊細な独白スクリプト)",
         "ink_color": "Metallic Silver",
         "layout_mode": "Center Caption + Right Date",
+        "handwriting_wobble": 40,
         "tone_profile": FILM_TONES["Cinematic Noir (クール退色シネマ)"],
     },
 }
@@ -589,6 +594,7 @@ class InstantFrameConfig:
     ink_color: Optional[str] = None
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
+    handwriting_wobble: int = 50  # 0 to 100 (default: 50, Human handwriting wobble)
     # クロップ微調整
     crop_position: str = "Center"
     crop_zoom: float = 1.0
