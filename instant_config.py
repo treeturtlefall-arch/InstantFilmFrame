@@ -207,16 +207,6 @@ INK_COLORS: Dict[str, Tuple[int, int, int]] = {
     "Stamp Navy (記録スタンプ紺)": (36, 60, 105),
 }
 
-# 旧キー後方互換エイリアス
-INK_COLOR_ALIASES: Dict[str, str] = {
-    "Marker Black": "Marker Black (油性マッキー黒)",
-    "Sharpie Red": "Marker Red (油性マッキー赤)",
-    "Posca Pink": "Posca Pink (アイドルピンク)",
-    "Metallic Silver": "Metallic Silver (シルバーラメ)",
-    "Ballpoint Blue": "Ballpoint Blue (青ボールペン)",
-    "Stamp Navy": "Stamp Navy (記録スタンプ紺)",
-}
-
 # 手書きスタイル枠（第1階層カテゴリ）
 HANDWRITING_STYLES = [
     "Diary Pen (日常メモ・大人の走り書き)",
@@ -500,17 +490,11 @@ INK_PHYSICS: Dict[str, Dict[str, Any]] = {
 
 
 def resolve_ink_key(key: str) -> str:
-    """旧キーや略称を正規のインクカラー名へ解決する"""
+    """インクカラー名を検証し、未指定または不正値の場合はデフォルトを返す"""
     if not key:
         return "Marker Black (油性マッキー黒)"
     if key in INK_COLORS:
         return key
-    if key in INK_COLOR_ALIASES:
-        return INK_COLOR_ALIASES[key]
-    lower_k = key.strip().lower()
-    for full_key in INK_COLORS.keys():
-        if full_key.lower().startswith(lower_k) or lower_k in full_key.lower():
-            return full_key
     return "Marker Black (油性マッキー黒)"
 
 
@@ -568,7 +552,7 @@ class InstantFrameConfig:
 def resolve_date_string(date_string: str, seed: int = 0) -> str:
     """
     日付文字列を解決する。
-    - 'today' または 'custom'（未指定時）: 今日の日付 ('%y %m %d)
+    - 'today'（未指定時含む）: 今日の日付 ('%y %m %d)
     - 'random': 1975〜2005年のランダムな過去日付
     - 自由記述（例: '98 08 15, 2024.12.24 等）: そのまま印字
     """
@@ -576,7 +560,7 @@ def resolve_date_string(date_string: str, seed: int = 0) -> str:
     if not raw:
         return ""
     key = raw.lower()
-    if key in ("today", "custom"):
+    if key == "today":
         now = datetime.datetime.now()
         return now.strftime("'%y %m %d")
     if key == "random":
@@ -600,7 +584,7 @@ def resolve_handwriting_font(
     eff_choice = (font_choice or "").strip()
 
     # 1. font_choice が Auto または未指定の場合
-    if not eff_choice or eff_choice == "Auto" or eff_choice.startswith("Auto"):
+    if not eff_choice or eff_choice == "Auto":
         font_key = STYLE_DEFAULT_FONTS.get(eff_style, "適当ポエム (無造作日常メモ)")
     else:
         font_key = eff_choice

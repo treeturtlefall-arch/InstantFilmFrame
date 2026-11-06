@@ -18,7 +18,6 @@ from instant_config import (
     FILM_TONES,
     PAPER_TONES,
     INK_COLORS,
-    INK_COLOR_ALIASES,
     resolve_ink_key,
     get_ink_color_rgb,
     HANDWRITING_FONTS,
@@ -46,11 +45,11 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertEqual(resolve_date_string("  "), "")
         self.assertEqual(resolve_date_string("'99 12 31"), "'99 12 31")
 
-        # today / custom
+        # today は当日の日付、custom など任意の文字列はそのまま返ること
         today_res = resolve_date_string("today")
         self.assertTrue(today_res.startswith("'"))
         custom_res = resolve_date_string("custom")
-        self.assertTrue(custom_res.startswith("'"))
+        self.assertEqual(custom_res, "custom")
 
         # random (シード再現性)
         rnd1 = resolve_date_string("random", seed=42)
@@ -115,27 +114,15 @@ class TestInstantFilmFrame(unittest.TestCase):
             self.assertEqual(card_mask.shape, out_img.shape[:2])
             self.assertIn("Ink Test", text)
 
-    def test_ink_color_alias_resolution(self):
-        # 旧エイリアスや部分一致が正常に解決されること
-        self.assertEqual(resolve_ink_key("Marker Black"), "Marker Black (油性マッキー黒)")
-        self.assertEqual(resolve_ink_key("Ballpoint Blue"), "Ballpoint Blue (青ボールペン)")
-        self.assertEqual(resolve_ink_key("Sharpie Red"), "Marker Red (油性マッキー赤)")
-        self.assertEqual(resolve_ink_key("Posca Pink"), "Posca Pink (アイドルピンク)")
-        self.assertEqual(resolve_ink_key("Metallic Silver"), "Metallic Silver (シルバーラメ)")
-        self.assertEqual(resolve_ink_key("Glitter Gold"), "Glitter Gold (ゴールドラメ)")
+    def test_ink_color_resolution(self):
+        # 正式キーが正しく受け入れられること
+        self.assertEqual(resolve_ink_key("Marker Black (油性マッキー黒)"), "Marker Black (油性マッキー黒)")
+        self.assertEqual(resolve_ink_key("Ballpoint Blue (青ボールペン)"), "Ballpoint Blue (青ボールペン)")
+        self.assertEqual(resolve_ink_key("Marker Red (油性マッキー赤)"), "Marker Red (油性マッキー赤)")
+        # 空文字・None・未知キーの場合はデフォルトを返すこと
         self.assertEqual(resolve_ink_key(""), "Marker Black (油性マッキー黒)")
         self.assertEqual(resolve_ink_key(None), "Marker Black (油性マッキー黒)")
-
-        # 旧キー指定でもレンダリングが例外なく成功すること
-        for old_key in INK_COLOR_ALIASES.keys():
-            cfg = InstantFrameConfig(
-                caption_text="Alias Test",
-                date_string="'99 01 01",
-                ink_color=old_key,
-                seed=42,
-            )
-            out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
-            self.assertEqual(len(out_img.shape), 3)
+        self.assertEqual(resolve_ink_key("Unknown Ink"), "Marker Black (油性マッキー黒)")
 
     def test_unsupported_glyph_safety(self):
         # Unicode絵文字や未収録記号が含まれていても例外なく安全にレンダリングされること

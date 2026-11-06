@@ -209,10 +209,10 @@
   - `75`: 自然な保管経年感（わずかな日焼け・微小チリ）
   - `100`: 極限ヴィンテージ経年劣化（数十年の強い酸化日焼け・薬液浸透染み・フォクシング斑点・反り）
 - `caption_text` (`STRING`): 余白に書き込む短文（日本語・英語対応）
-- `date_string` (`STRING`): 日付文字列（`today`, `random`, `custom`, または任意文字）
+- `date_string` (`STRING`): 日付文字列（`today`, `random`, または任意文字）
 - `handwriting_style` (`COMBO`): 書き手の人物像・世界観スタイル枠 (5大スタイル + All Fonts)
 - `font_choice` (`COMBO`): スタイル枠連動のフォント選択 (default `Auto`)
-- `ink_color` (`COMBO`): ペンのインク色と物理特性 (全14種, default `Marker Black (油性マッキー黒)` / 旧キー自動解決対応)
+- `ink_color` (`COMBO`): ペンのインク色と物理特性 (全14種, default `Marker Black (油性マッキー黒)`)
 - `layout_mode` (`COMBO`): 配置レイアウト (4種)
 - `font_scale` (`FLOAT`, `0.5`〜`2.0`, default `1.0`): フォント拡大縮小率
 - `handwriting_wobble` (`INT` / Slider `0`〜`100`, default `50`): 手書き文字の揺らぎ度（`0`: 完全デジタル整列、`50`: 自然な手書き、`100`: ラフな走り書き）

@@ -52,10 +52,10 @@
 | `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | 印画紙カードの用紙カラー（Autoで構図連動） |
 | `paper_texture` | INT スライダー (`0`〜`100`) | `50` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
 | `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語対応） |
-| `date_string` | STRING | `today` | 日付文字列（`today`, `random`, `custom`, または任意の日付文字列） |
+| `date_string` | STRING | `today` | 日付文字列（`today`, `random`, または任意の日付文字列） |
 | `handwriting_style` | ドロップダウン (5大スタイル + 全書体) | `Diary Pen (日常メモ・大人の走り書き)` | 書き手のパーソナリティ・世界観スタイル枠 |
 | `font_choice` | ドロップダウン (スタイル連動) | `Auto` | スタイル枠連動の個別フォント選択（Autoで看板フォント自動適用） |
-| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | ペンのインク色と物理質感 |
+| `ink_color` | ドロップダウン (全14種: マッキー、ポスカ、ラメ、ボールペン等) | `Marker Black (油性マッキー黒)` | ペンのインク色と物理質感（油性マーカー、不透明顔料、金属ラメ等） |
 | `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
 | `handwriting_wobble` | INT スライダー (`0`〜`100`) | `50` | 手書き文字の揺らぎ度（`0`: 完全デジタル整列、`50`: 自然な手書き、`100`: ラフな走り書き） |

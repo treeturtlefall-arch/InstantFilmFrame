@@ -209,7 +209,7 @@ def main():
         date_string="'82 10 24",
         handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
         font_choice="適当ポエム (無造作日常メモ)",
-        ink_color="Ballpoint Blue",
+        ink_color="Ballpoint Blue (青ボールペン)",
         seed=42,
     )
     p = os.path.join(p1_dir, "01_Landscape_Crop.png")
@@ -225,7 +225,7 @@ def main():
         date_string="'82 10 24",
         handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
         font_choice="適当ポエム (無造作日常メモ)",
-        ink_color="Ballpoint Blue",
+        ink_color="Ballpoint Blue (青ボールペン)",
         seed=42,
     )
     p = os.path.join(p1_dir, "02_Landscape_KeepAspect.png")
@@ -241,7 +241,7 @@ def main():
         date_string="'79 05 18",
         handwriting_style="Traveler Marker (太マーカー・油性マジック)",
         font_choice="Yusei Magic (油性マジック)",
-        ink_color="Marker Black",
+        ink_color="Marker Black (油性マッキー黒)",
         seed=42,
     )
     p = os.path.join(p1_dir, "03_Square_Polaroid.png")
@@ -257,7 +257,7 @@ def main():
         date_string="'84 11 03",
         handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
         font_choice="Zen Kurenaido (丁寧ボールペン)",
-        ink_color="Ballpoint Blue",
+        ink_color="Ballpoint Blue (青ボールペン)",
         seed=42,
     )
     p = os.path.join(p1_dir, "04_Portrait_From_Landscape.png")
@@ -273,7 +273,7 @@ def main():
         date_string="'83 08 12",
         handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
         font_choice="適当ポエム (無造作日常メモ)",
-        ink_color="Ballpoint Blue",
+        ink_color="Ballpoint Blue (青ボールペン)",
         seed=42,
     )
     p = os.path.join(p1_dir, "05_Vertical_Portrait_PerfectFit.png")
@@ -312,7 +312,7 @@ def main():
             date_string="'82 10 24",
             handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
             font_choice="適当ポエム (無造作日常メモ)",
-            ink_color="Ballpoint Blue",
+            ink_color="Ballpoint Blue (青ボールペン)",
             seed=42,
         )
         p = os.path.join(p2_dir, f"strength_{file_suffix}.png")
@@ -351,7 +351,7 @@ def main():
             date_string="'81 04 15",
             handwriting_style="Traveler Marker (太マーカー・油性マジック)",
             font_choice="Yusei Magic (油性マジック)",
-            ink_color="Ballpoint Blue",
+            ink_color="Ballpoint Blue (青ボールペン)",
             seed=42,
         )
         p = os.path.join(p3_dir, f"tone_{file_suffix}.png")
@@ -374,10 +374,10 @@ def main():
     p4_items = []
 
     papers = [
-        ("Pure White", "01_Pure_White", "Pure White: 清潔な現代純白", "Ballpoint Blue"),
-        ("Warm Ivory", "02_Warm_Ivory", "Warm Ivory: ポラロイド標準アイボリー", "Marker Black"),
-        ("Aged Vintage", "03_Aged_Vintage", "Aged Vintage: 経年ヴィンテージ黄ばみ", "Sharpie Red"),
-        ("Matte Black", "04_Matte_Black", "Matte Black: モード黒枠 (Metallic Silver印字)", "Metallic Silver"),
+        ("Pure White", "01_Pure_White", "Pure White: 清潔な現代純白", "Ballpoint Blue (青ボールペン)"),
+        ("Warm Ivory", "02_Warm_Ivory", "Warm Ivory: ポラロイド標準アイボリー", "Marker Black (油性マッキー黒)"),
+        ("Aged Vintage", "03_Aged_Vintage", "Aged Vintage: 経年ヴィンテージ黄ばみ", "Marker Red (油性マッキー赤)"),
+        ("Matte Black", "04_Matte_Black", "Matte Black: モード黒枠 (Metallic Silver印字)", "Metallic Silver (シルバーラメ)"),
     ]
 
     for paper_name, file_suffix, label, ink in papers:
@@ -419,7 +419,7 @@ def main():
             date_string="'80 09 20",
             handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
             font_choice="適当ポエム (無造作日常メモ)",
-            ink_color="Ballpoint Blue",
+            ink_color="Ballpoint Blue (青ボールペン)",
             seed=42,
         )
         p = os.path.join(p4_dir, f"texture_val_{tex_val:02d}.png")
@@ -444,23 +444,23 @@ def main():
     # 5大スタイルから代表的なフォントを精選
     key_fonts = [
         # 1. Diary Pen
-        ("Diary Pen (日常メモ・大人の走り書き)", "適当ポエム (無造作日常メモ)", "Ballpoint Blue", "日常メモ・無造作走り書き (定番)"),
-        ("Diary Pen (日常メモ・大人の走り書き)", "Zen Kurenaido (丁寧ボールペン)", "Ballpoint Blue", "丁寧な細字ボールペン"),
-        ("Diary Pen (日常メモ・大人の走り書き)", "851手書き雑 (殴り書きメモ)", "Marker Black", "殴り書きメモ・勢いある筆致"),
+        ("Diary Pen (日常メモ・大人の走り書き)", "適当ポエム (無造作日常メモ)", "Ballpoint Blue (青ボールペン)", "日常メモ・無造作走り書き (定番)"),
+        ("Diary Pen (日常メモ・大人の走り書き)", "Zen Kurenaido (丁寧ボールペン)", "Ballpoint Blue (青ボールペン)", "丁寧な細字ボールペン"),
+        ("Diary Pen (日常メモ・大人の走り書き)", "851手書き雑 (殴り書きメモ)", "Marker Black (油性マッキー黒)", "殴り書きメモ・勢いある筆致"),
         # 2. Heisei Pop
-        ("Heisei Pop (チェキ・ポスカ丸文字)", "瀬戸フォント (親しみ丸文字)", "Posca Pink", "親しみやすい可愛い丸文字"),
-        ("Heisei Pop (チェキ・ポスカ丸文字)", "Hachi Maru Pop (昭和平成ポップ)", "Posca Pink", "昭和・平成レトロポップ丸文字"),
+        ("Heisei Pop (チェキ・ポスカ丸文字)", "瀬戸フォント (親しみ丸文字)", "Posca Pink (アイドルピンク)", "親しみやすい可愛い丸文字"),
+        ("Heisei Pop (チェキ・ポスカ丸文字)", "Hachi Maru Pop (昭和平成ポップ)", "Posca Pink (アイドルピンク)", "昭和・平成レトロポップ丸文字"),
         # 3. Traveler Marker
-        ("Traveler Marker (太マーカー・油性マジック)", "Yusei Magic (油性マジック)", "Marker Black", "油性マジック・太字の力強さ"),
-        ("Traveler Marker (太マーカー・油性マジック)", "適当ポエム Bold (サインペン)", "Ballpoint Blue", "サインペン・自然な太さ"),
-        ("Traveler Marker (太マーカー・油性マジック)", "851マカポップ (太マーカー)", "Marker Black", "極太マーカーPOP"),
+        ("Traveler Marker (太マーカー・油性マジック)", "Yusei Magic (油性マジック)", "Marker Black (油性マッキー黒)", "油性マジック・太字の力強さ"),
+        ("Traveler Marker (太マーカー・油性マジック)", "適当ポエム Bold (サインペン)", "Ballpoint Blue (青ボールペン)", "サインペン・自然な太さ"),
+        ("Traveler Marker (太マーカー・油性マジック)", "851マカポップ (太マーカー)", "Marker Black (油性マッキー黒)", "極太マーカーPOP"),
         # 4. Archivist Note
-        ("Archivist Note (万年筆・記録・古文書)", "Yuji Syuku (佑字 肅・万年筆)", "Stamp Navy", "万年筆・格調高い記録筆致"),
-        ("Archivist Note (万年筆・記録・古文書)", "Klee One (几帳面硬筆)", "Stamp Navy", "几帳面な教科書硬筆"),
-        ("Archivist Note (万年筆・記録・古文書)", "なにフォント (筆ペン)", "Stamp Navy", "柔らかな筆ペン・和風"),
+        ("Archivist Note (万年筆・記録・古文書)", "Yuji Syuku (佑字 肅・万年筆)", "Stamp Navy (記録スタンプ紺)", "万年筆・格調高い記録筆致"),
+        ("Archivist Note (万年筆・記録・古文書)", "Klee One (几帳面硬筆)", "Stamp Navy (記録スタンプ紺)", "几帳面な教科書硬筆"),
+        ("Archivist Note (万年筆・記録・古文書)", "なにフォント (筆ペン)", "Stamp Navy (記録スタンプ紺)", "柔らかな筆ペン・和風"),
         # 5. Cinema Monologue
-        ("Cinema Monologue (繊細独白・英字スクリプト)", "しねきゃぷしょん (映画字幕)", "Marker Black", "クラシック映画字幕フォント"),
-        ("Cinema Monologue (繊細独白・英字スクリプト)", "Pinyon Script (流麗カリグラフィー)", "Marker Black", "流麗な英字カリグラフィー"),
+        ("Cinema Monologue (繊細独白・英字スクリプト)", "しねきゃぷしょん (映画字幕)", "Marker Black (油性マッキー黒)", "クラシック映画字幕フォント"),
+        ("Cinema Monologue (繊細独白・英字スクリプト)", "Pinyon Script (流麗カリグラフィー)", "Marker Black (油性マッキー黒)", "流麗な英字カリグラフィー"),
     ]
 
     for idx, (style, font_name, ink, desc) in enumerate(key_fonts):
@@ -508,12 +508,12 @@ def main():
     p6_items = []
 
     inks = [
-        ("Ballpoint Blue", "Pure White", "01_Ballpoint_Blue", "Ballpoint Blue: 青ボールペン (筆圧ムラ・かすれ)"),
-        ("Marker Black", "Pure White", "02_Marker_Black", "Marker Black: 黒油性マジック (微細滲み・高濃度)"),
-        ("Sharpie Red", "Pure White", "03_Sharpie_Red", "Sharpie Red: 赤ペン (鮮烈・メモ注釈感)"),
-        ("Posca Pink", "Pure White", "04_Posca_Pink", "Posca Pink: ポスカ桃 (均一マット顔料・チェキデコ)"),
-        ("Stamp Navy", "Warm Ivory", "05_Stamp_Navy", "Stamp Navy: スタンプ紺 (ゴム印・掠れ・万年筆)"),
-        ("Metallic Silver", "Matte Black", "06_Metallic_Silver", "Metallic Silver: 銀インク (黒枠に映える微細金属ラメ反射)"),
+        ("Ballpoint Blue (青ボールペン)", "Pure White", "01_Ballpoint_Blue", "Ballpoint Blue: 青ボールペン (筆圧ムラ・かすれ)"),
+        ("Marker Black (油性マッキー黒)", "Pure White", "02_Marker_Black", "Marker Black: 黒油性マジック (微細滲み・高濃度)"),
+        ("Marker Red (油性マッキー赤)", "Pure White", "03_Sharpie_Red", "Sharpie Red: 赤ペン (鮮烈・メモ注釈感)"),
+        ("Posca Pink (アイドルピンク)", "Pure White", "04_Posca_Pink", "Posca Pink: ポスカ桃 (均一マット顔料・チェキデコ)"),
+        ("Stamp Navy (記録スタンプ紺)", "Warm Ivory", "05_Stamp_Navy", "Stamp Navy: スタンプ紺 (ゴム印・掠れ・万年筆)"),
+        ("Metallic Silver (シルバーラメ)", "Matte Black", "06_Metallic_Silver", "Metallic Silver: 銀インク (黒枠に映える微細金属ラメ反射)"),
     ]
 
     for ink_name, paper_name, file_suffix, label in inks:
@@ -572,7 +572,7 @@ def main():
                 date_string="'82 10 24",
                 handwriting_style="Archivist Note (万年筆・記録・古文書)",
                 font_choice="Yuji Syuku (佑字 肅・万年筆)",
-                ink_color="Stamp Navy",
+                ink_color="Stamp Navy (記録スタンプ紺)",
                 seed=101,
             ),
             "file": "showcase_01_retro_street.png",
@@ -592,7 +592,7 @@ def main():
                 date_string="'91 06 14",
                 handwriting_style="Traveler Marker (太マーカー・油性マジック)",
                 font_choice="Yusei Magic (油性マジック)",
-                ink_color="Marker Black",
+                ink_color="Marker Black (油性マッキー黒)",
                 seed=202,
             ),
             "file": "showcase_02_polaroid_street.png",
@@ -612,7 +612,7 @@ def main():
                 date_string="'76 11 08",
                 handwriting_style="Archivist Note (万年筆・記録・古文書)",
                 font_choice="Klee One (几帳面硬筆)",
-                ink_color="Marker Black",
+                ink_color="Marker Black (油性マッキー黒)",
                 seed=303,
             ),
             "file": "showcase_03_archival_sepia.png",
@@ -632,7 +632,7 @@ def main():
                 date_string="'84 03 21",
                 handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
                 font_choice="適当ポエム (無造作日常メモ)",
-                ink_color="Ballpoint Blue",
+                ink_color="Ballpoint Blue (青ボールペン)",
                 seed=404,
             ),
             "file": "showcase_04_instax_portrait.png",
@@ -652,7 +652,7 @@ def main():
                 date_string="'85 12 28",
                 handwriting_style="Cinema Monologue (繊細独白・英字スクリプト)",
                 font_choice="しねきゃぷしょん (映画字幕)",
-                ink_color="Metallic Silver",
+                ink_color="Metallic Silver (シルバーラメ)",
                 seed=505,
             ),
             "file": "showcase_05_cinematic_black.png",
@@ -672,7 +672,7 @@ def main():
                 date_string="'80 04 29",
                 handwriting_style="Heisei Pop (チェキ・ポスカ丸文字)",
                 font_choice="Hachi Maru Pop (昭和平成ポップ)",
-                ink_color="Sharpie Red",
+                ink_color="Marker Red (油性マッキー赤)",
                 seed=606,
             ),
             "file": "showcase_06_pop_retro.png",

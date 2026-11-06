@@ -87,7 +87,7 @@ class InstantFilmFrame:
     @classmethod
     def IS_CHANGED(cls, image, date_string="today", **kwargs):
         raw_key = str(date_string).strip().lower()
-        if raw_key in ("today", "custom"):
+        if raw_key == "today":
             return float("NaN")
         return ""
 

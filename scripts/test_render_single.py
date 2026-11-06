@@ -22,7 +22,7 @@ cfg = InstantFrameConfig(
     date_string="'82 10 24",
     handwriting_style="Traveler Marker (太マーカー・油性マジック)",
     font_choice="Auto",
-    ink_color="Ballpoint Blue",
+    ink_color="Ballpoint Blue (青ボールペン)",
     seed=42,
 )
 

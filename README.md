@@ -52,10 +52,10 @@ The caption and date fields are designed for both human manual input and AI agen
 | `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | Frame paper color (Smart default linked to composition) |
 | `paper_texture` | INT Slider (`0` to `100`) | `50` | Paper physical texture (Material & Aging separated engine) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin |
-| `date_string` | STRING | `today` | Date text (`today`, `random`, `custom`, or any custom string) |
+| `date_string` | STRING | `today` | Date text (`today`, `random`, or any custom date string) |
 | `handwriting_style` | Combo (5 Styles + All) | `Diary Pen (日常メモ・大人の走り書き)` | Handwriting personality & style category |
 | `font_choice` | Combo (Style-linked) | `Auto` | Font variant linked to handwriting style (Auto applies recommended default) |
-| `ink_color` | `Marker Black`, `Ballpoint Blue`, `Sharpie Red`, `Posca Pink`, `Metallic Silver`, `Stamp Navy` | `Ballpoint Blue` | Pen ink color and physical bleeding/texture |
+| `ink_color` | Combo (14 colors: Marker, Posca, Glitter, etc.) | `Marker Black (油性マッキー黒)` | Pen ink color and physical physics profile |
 | `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning |
 | `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |
 | `handwriting_wobble` | INT Slider (`0` to `100`) | `50` | Handwriting organic wobble (`0` = mechanical align, `50` = natural, `100` = expressive rough) |

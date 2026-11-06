@@ -2,6 +2,23 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.12.0] - 2026-11-07
+### Removed (後方互換レイヤーの完全切断)
+- **旧インクキー後方互換辞書 (`INK_COLOR_ALIASES`) の完全削除**:
+  - `instant_config.py` から `INK_COLOR_ALIASES` を削除。インク名は正式名称（全14種）のみを直接受け付ける厳格な仕様へ一本化。
+  - `resolve_ink_key` のあいまい検索・部分一致探索ロジックを廃止し、正規キーの直接引当および未指定時の安全なデフォルト値返却のみに単純化。
+  - ワークフロー JSON (`workflows/instant_film_frame_workflow.json`) および全スクリプト（`scripts/*.py`）内の旧インクキー表記（`"Ballpoint Blue"`, `"Marker Black"`, `"Sharpie Red"` 等）をすべて正式名称へ置換・更新。
+- **日付パーサーの旧キー `"custom"` 判定を切断**:
+  - `resolve_date_string` およびノードの `IS_CHANGED` から旧パラメータ名残の `"custom"` 判定を削除。`"today"` のみ当日の日付自動生成とし、ユーザーが `"custom"` と書いた場合はそのまま文字列として印字される自然な挙動に統一。
+- **フォント自動選択のあいまい判定クリーンアップ**:
+  - `resolve_handwriting_font` の不要な `startswith("Auto")` をクリーンアップし、`Auto` 表記に厳密統一。
+
+### Optimized (パフォーマンスと堅牢性の向上)
+- **フォント cmap テーブル解析の高速化**:
+  - `_get_font_supported_chars` に `@functools.lru_cache(maxsize=32)` を適用。フォントファイルのバイナリパース（cmap format 4 / 12）を初回のみに抑え、テキスト幅計測・自動縮小・混植フォールバックを大幅に高速化。
+- **単体テストスイートの厳格化**:
+  - `tests/test_instant_frame.py` から旧エイリアス依存テストを削除し、正式キー直接解決および自由文字列 `"custom"` の挙動検証へ移行（全37件パス）。
+
 ## [0.11.0] - 2026-11-07
 ### Changed
 - **`ink_color` のデフォルトを `"Marker Black (油性マッキー黒)"` に刷新**:
