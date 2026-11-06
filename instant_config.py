@@ -347,11 +347,11 @@ STYLE_DEFAULT_FONTS: Dict[str, str] = {
     "All Fonts (全書体から選択)": "適当ポエム (無造作日常メモ)",
     # 旧スタイル名の後方互換用エイリアス
     "Traveler Marker (無造作な油性マジック)": "適当ポエム Bold (サインペン)",
-    "Diary Pen (丁寧な日常ボールペン)": "ZenKurenaido-Regular.ttf",
-    "Heisei Pop (放課後・チェキ丸文字)": "HachiMaruPop-Regular.ttf",
-    "Archivist Note (几帳面な記録・万年筆)": "KleeOne-Regular.ttf",
-    "Cinema Monologue (繊細な独白スクリプト)": "cinecaption.ttf",
-    "English Script (流麗な英字ブラシ)": "CaveatBrush-Regular.ttf",
+    "Diary Pen (丁寧な日常ボールペン)": "Zen Kurenaido (丁寧ボールペン)",
+    "Heisei Pop (放課後・チェキ丸文字)": "Hachi Maru Pop (昭和平成ポップ)",
+    "Archivist Note (几帳面な記録・万年筆)": "Klee One (几帳面硬筆)",
+    "Cinema Monologue (繊細な独白スクリプト)": "しねきゃぷしょん (映画字幕)",
+    "English Script (流麗な英字ブラシ)": "Caveat Brush (流麗英字)",
 }
 
 # 全フォント候補（ComfyUIウィジェット用フラット一覧）
@@ -440,6 +440,26 @@ FONT_NORM_FACTORS: Dict[str, float] = {
 
 # 全水準漢字を網羅するフォールバックフォント（約16,100字収録）
 FALLBACK_FONT_FILE = "TekitouPoem.ttf"
+
+# ファイル名 ⇄ 視覚正規化係数マッピング（表示名とファイル名の双方から解決可能）
+FONT_FILE_NORM_FACTORS: Dict[str, float] = {}
+for _disp_name, _file_name in HANDWRITING_FONTS.items():
+    if _disp_name in FONT_NORM_FACTORS:
+        FONT_FILE_NORM_FACTORS[_file_name] = FONT_NORM_FACTORS[_disp_name]
+FONT_FILE_NORM_FACTORS[FALLBACK_FONT_FILE] = FONT_NORM_FACTORS.get("適当ポエム (無造作日常メモ)", 1.05)
+
+
+def get_font_norm_factor(font_key_or_file: str) -> float:
+    """フォント表示名またはファイル名から視覚正規化係数を取得する"""
+    if not font_key_or_file:
+        return 1.0
+    if font_key_or_file in FONT_NORM_FACTORS:
+        return FONT_NORM_FACTORS[font_key_or_file]
+    if font_key_or_file in FONT_FILE_NORM_FACTORS:
+        return FONT_FILE_NORM_FACTORS[font_key_or_file]
+    # ファイル名ベース（パス付き等）
+    base = os.path.basename(font_key_or_file)
+    return FONT_FILE_NORM_FACTORS.get(base, 1.0)
 
 # インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
 INK_PHYSICS: Dict[str, Dict[str, Any]] = {
@@ -631,6 +651,8 @@ def resolve_handwriting_font(
             font_file = FALLBACK_FONT_FILE
 
     # 3. 正規化係数の取得
-    norm_factor = FONT_NORM_FACTORS.get(font_key, 1.0)
+    norm_factor = get_font_norm_factor(font_key)
+    if norm_factor == 1.0 and font_file:
+        norm_factor = get_font_norm_factor(font_file)
     return font_file, norm_factor
 

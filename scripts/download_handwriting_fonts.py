@@ -39,31 +39,25 @@ DIRECT_DOWNLOADS = [
         "filename": "SetoFont.ttf",
         "url": "https://raw.githubusercontent.com/googlefonts/chinese/gh-pages/fonts/SetoFont/setofont.ttf",
     },
-    # 4. 内海フォント (NaikaiFont) (OFL 1.1)
-    {
-        "name": "Naikai Font (Regular)",
-        "filename": "NaikaiFont-Regular.ttf",
-        "url": "https://raw.githubusercontent.com/max32002/naikaifont/master/jp/NaikaiFont-Regular.ttf",
-    },
-    # 5. Yuji Syuku (佑字 肅) (OFL 1.1)
+    # 4. Yuji Syuku (佑字 肅) (OFL 1.1)
     {
         "name": "Yuji Syuku",
         "filename": "YujiSyuku-Regular.ttf",
         "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/yujisyuku/YujiSyuku-Regular.ttf",
     },
-    # 6. Yuji Boku (佑字 朴) (OFL 1.1)
+    # 5. Cinecaption (しねきゃぷしょん) (映画字幕・独自フリー)
     {
-        "name": "Yuji Boku",
-        "filename": "YujiBoku-Regular.ttf",
-        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/yujiboku/YujiBoku-Regular.ttf",
+        "name": "Cinecaption",
+        "filename": "cinecaption.ttf",
+        "url": "https://raw.githubusercontent.com/ArgentArc/arcueidarcade/master/cinecaption.ttf",
     },
-    # 7. Yuji Mai (佑字 舞) (OFL 1.1)
+    # 6. Pinyon Script (OFL 1.1 - 流麗カリグラフィー)
     {
-        "name": "Yuji Mai",
-        "filename": "YujiMai-Regular.ttf",
-        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/yujimai/YujiMai-Regular.ttf",
+        "name": "Pinyon Script",
+        "filename": "PinyonScript-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pinyonscript/PinyonScript-Regular.ttf",
     },
-    # 8. Slackside One (OFL 1.1 - かな英数)
+    # 7. Slackside One (OFL 1.1 - かな英数)
     {
         "name": "Slackside One",
         "filename": "SlacksideOne-Regular.ttf",

@@ -28,14 +28,14 @@
 - **`Archival Field Note (Doc)`**: 横長 (4:3)、経年記録紙、渋い彩度減衰、端正な万年筆ペン字 ＋ 濃紺インク（几帳面な研究者・探偵）。
 - **`Midnight Dark Frame (Noir)`**: 正方形 (1:1)、マットブラック枠、コントラスト高めのシネマティックトーン、繊細な独白スクリプト ＋ メタリックシルバー（静かな独白・映画のワンシーン）。
 
-### 3. 書き手の個性を表す手書きフォント（全21書体 ＆ 2階層スマートセレクター）
+### 3. 書き手の個性を表す手書きフォント（全20書体 ＆ 2階層スマートセレクター）
 余白に書き込む文字は、単なるテキストではなく「誰がその写真を撮って文字を書いたのか」を雄弁に物語ります。世界観スタイル枠（`handwriting_style`）を選択すると、対応するフォント候補（`font_choice`）が動的に連動。さらに**漢字非収録フォントでも自動的に約16,100文字網羅の『適当ポエム』へフォールバックする欧和混植パイプライン**を標準装備：
-- **Traveler Marker (太マーカー・油性マジック)**: `Yusei Magic` (推奨), `851マカポップ`, `RocknRoll One`
-- **Diary Pen (日常メモ・大人の走り書き)**: `適当ポエム` (推奨・全JIS水準網羅), `適当ポエム Bold`, `Zen Kurenaido`, `851手書き雑`, `無心`
-- **Heisei Pop (チェキ・ポスカ丸文字)**: `内海フォント` (推奨), `瀬戸フォント`, `Hachi Maru Pop`, `FZコロタ`
-- **Archivist Note (万年筆・記録・古文書)**: `Yuji Syuku (佑字 肅)` (推奨), `Yuji Boku`, `Yuji Mai`, `Klee One`, `なにフォント`, `851チカラヅヨク`
-- **Cinema Monologue (繊細独白・英字スクリプト)**: `Yomogi` (推奨), `Caveat Brush`, `Slackside One`, `FZコロタ`
-- **All Fonts (全書体から選択)**: 全21書体からフラットに直接選択も可能
+- **Diary Pen (日常メモ・大人の走り書き)**: `適当ポエム` (推奨・全JIS水準網羅), `適当ポエム Bold`, `Zen Kurenaido`, `Yomogi`, `851手書き雑`, `無心`
+- **Heisei Pop (チェキ・ポスカ丸文字)**: `瀬戸フォント` (推奨), `Hachi Maru Pop`, `FZコロタ`
+- **Traveler Marker (太マーカー・油性マジック)**: `適当ポエム Bold` (推奨), `Yusei Magic`, `851マカポップ`, `RocknRoll One`
+- **Archivist Note (万年筆・記録・古文書)**: `Yuji Syuku (佑字 肅)` (推奨), `Klee One`, `なにフォント`, `851チカラヅヨク`
+- **Cinema Monologue (繊細独白・英字スクリプト)**: `しねきゃぷしょん` (推奨・映画字幕), `Caveat Brush`, `Pinyon Script`, `Slackside One`
+- **All Fonts (全書体から選択)**: 全20書体からフラットに直接選択も可能
 
 ### 4. 人間にもAIエージェントにも親和性の高い設計
 `caption_text` と `date_string` の入力フィールドは、ユーザーが自分で思い出を書き込むだけでなく、**AIエージェント（Muse / Claude / Gemini / Antigravity 等）が画像の内容を読み取って気の利いたキャプションを自動記入する** ワークフローにも最適化されています。

@@ -2,6 +2,30 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [0.9.2] - 2026-11-06
+### Changed & Optimized
+- **描画エンジン (`instant_frame.py`) の大幅高速化・省メモリ最適化**:
+  - **微細エンボス生成の最適化**: 5レイヤー個別の `_norm_std` を廃止して合算後一括正規化し、`np.gradient` のフルサイズ2枚中間配列アロケーションを境界スライス差分計算に置換（103ms → 80ms）。
+  - **印画紙幾何学シェーディングの 1D LUT 化**: `win_bevel_shade` の全画面距離指数計算を1次元ルックアップテーブルで事前計算（16.8ms → 6.3ms）。
+  - **微細繊維・チリ描画のグレースケールマスク化**: 単色繊維・ダスト描画を 4チャンネル RGBA ではなく 1チャンネル `"L"` マスクで描画・ブラー処理することで、メモリと変換負荷を 1/3 に削減（35.9ms → 11.5ms）。
+  - **現像エミュレーションのインプレース＆2Dマスク統合**: コントラスト・黒浮き・ハイライトティント計算をインプレース走査で最適化（46.2ms → 27.7ms）。周辺減光とローラー展開ムラの 2D マスク事前乗算により 3D 配列への乗算回数を半減（16.5ms → 12.0ms）。
+  - **窓枠落ち影の 1D プロファイル直積化**: 窓全体の 2D ガウスブラーを廃止し、X/Y 境界プロファイルのガウス平滑化後の外積直積計算に置き換え、全画面ブラーと PIL 変換を大幅削減（8.3ms → 0.7ms）。
+  - **内窓角丸マスクの四隅パッチ化**: 画面全体の PIL 描画を廃止し、四隅コーナーパッチ配置で高速生成。
+  - **空テキスト高速パス ＆ アゴ領域（Chin）局所 PIL 変換**: キャプションおよび日付が未指定の場合に PIL 往復を完全スキップ。テキスト描画時も全画面ではなくアゴ領域スライスのみを PIL 変換して合成することで不要な全画面コピーを根絶。
+  - **ベンチマーク結果**: 1024×768 において、標準印画紙（`paper_texture=50`）で **約23%高速化（612ms → 470ms）**、極限ヴィンテージ（`paper_texture=100`）で **約1.87倍高速化（1034ms → 554ms、ほぼ半減）**、空テキストで **455ms** を達成。
+- **設定・フロントエンド・ドキュメントの整合性修正（Single Source of Truth 化）**:
+  - `instant_config.py`: フォント表示名・ファイル名の双方向から正規化係数を解決できる `get_font_norm_factor` を新設。混植フォールバック時（`_render_handwritten_text_layer`）および幅計測時（`_measure_text_width`）のフォールバックサイズ計算の不一致を完全解消。
+  - `STYLE_DEFAULT_FONTS`: 旧スタイル名互換エントリの値を正規フォント表示名に統一。
+  - `web/js/instant_film_frame.js`: `Midnight Dark Frame (Noir)` の推奨フォント指定を `しねきゃぷしょん` に同期。
+  - `workflows/instant_film_frame_workflow.json`: `widgets_values` に `font_choice`（`"Auto (推奨)"`）を追加し、ノード層ウィジェット定義と完全に一致。
+  - `README.md` / `README_ja.md`: 最新20書体ラインナップに同期。
+  - `__init__.py` / `pyproject.toml`: バージョンを `0.9.2` に更新。
+- **ワークスペース・アセットの劇的スリム化（約 145 MB 削減）**:
+  - `assets/`: Git管理外の途中比較生成物ディレクトリ（5種: `font_comparisons/`, `investigation/`, `investigation_v2/`, `demo_smart_default/`, `showcase_fonts/`, `verify_comp/`）および未参照の旧検証画像（13枚）を安全にクリーンアップし、**148.31 MB (155ファイル) → 3.09 MB (2ファイル)** に軽量化。
+  - `scripts/`: フォント取得を `download_handwriting_fonts.py` に一本化し、役目を終えた個別比較・初期プロトタイプスクリプト20本を整理。コアスクリプト4本（`benchmark_render.py`, `demo_smart_default.py`, `download_handwriting_fonts.py`, `generate_font_showcase.py`）に集約。
+- **単体テストスイート拡充**:
+  - 正規化係数逆引きテスト、空キャプション高速パステスト、混植幅計測テストを追加（全35テスト通過）。
+
 ## [0.9.1] - 2026-11-06
 ### Changed
 - **Traveler Marker スタイルプリセットの Auto（推奨）フォント更新**:

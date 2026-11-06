@@ -128,7 +128,7 @@ const STYLE_PRESETS = {
         "paper_tone": "Matte Black",
         "emulation_strength": 80,
         "handwriting_style": "Cinema Monologue (繊細独白・英字スクリプト)",
-        "font_choice": "Auto (推奨: Yomogi)",
+        "font_choice": "Auto (推奨: しねきゃぷしょん)",
         "ink_color": "Metallic Silver",
         "layout_mode": "Center Caption + Right Date",
         "font_scale": 1.00,

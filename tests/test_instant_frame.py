@@ -20,10 +20,16 @@ from instant_config import (
     HANDWRITING_FONTS,
     ALL_AVAILABLE_FONTS,
     STYLE_FONT_GROUPS,
+    get_font_norm_factor,
     resolve_date_string,
     resolve_handwriting_font,
 )
-from instant_frame import render_instant_film_frame, _crop_and_fit_window, _apply_instant_emulation
+from instant_frame import (
+    render_instant_film_frame,
+    _crop_and_fit_window,
+    _apply_instant_emulation,
+    _measure_text_width,
+)
 
 
 class TestInstantFilmFrame(unittest.TestCase):
@@ -469,6 +475,32 @@ class TestInstantFilmFrame(unittest.TestCase):
             out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
             self.assertEqual(out_img.shape[2], 3)
             self.assertIn("テスト短文", text)
+
+
+    def test_get_font_norm_factor(self):
+        # 1. 表示名からの解決
+        self.assertAlmostEqual(get_font_norm_factor("適当ポエム (無造作日常メモ)"), 1.05)
+        self.assertAlmostEqual(get_font_norm_factor("Pinyon Script (流麗カリグラフィー)"), 1.25)
+        # 2. ファイル名からの解決
+        self.assertAlmostEqual(get_font_norm_factor("TekitouPoem.ttf"), 1.05)
+        self.assertAlmostEqual(get_font_norm_factor("PinyonScript-Regular.ttf"), 1.25)
+        self.assertAlmostEqual(get_font_norm_factor("cinecaption.ttf"), 1.04)
+        # 3. 未知フォントは 1.0
+        self.assertEqual(get_font_norm_factor("UnknownFont.ttf"), 1.0)
+
+    def test_empty_caption_and_date_fast_path(self):
+        # キャプション・日付が空の場合、高速パスで正常に画像とマスクが返ること
+        cfg = InstantFrameConfig(caption_text="", date_string="", seed=42)
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(len(out_img.shape), 3)
+        self.assertEqual(win_mask.shape, out_img.shape[:2])
+        self.assertEqual(card_mask.shape, out_img.shape[:2])
+        self.assertEqual(text, "")
+
+    def test_measure_text_width_with_composite_fallback(self):
+        # 混植時の幅計測が正常に行われ、幅が正の値になること
+        w = _measure_text_width("渋谷 Sunset '98", "SlacksideOne-Regular.ttf", 32)
+        self.assertGreater(w, 50.0)
 
 
 if __name__ == "__main__":

@@ -28,14 +28,14 @@ Switch between iconic eras and cultural styles in one click:
 - `Archival Field Note (Doc)`: 4:3 Wide, Aged Vintage paper, desaturated archival tones, Archivist Pen (`Klee One`) with stamp navy ink.
 - `Midnight Dark Frame (Noir)`: 1:1 Square, Matte Black frame, cinematic cool contrast, Cinema Monologue (`Yomogi`) with metallic silver ink.
 
-### 3. Expressive Character Handwriting (21 Fonts & 2-Tier Smart Selector)
+### 3. Expressive Character Handwriting (20 Typefaces & 2-Tier Smart Selector)
 Margin captions aren't just text; they convey who took the picture. Choosing a style category (`handwriting_style`) dynamically updates font choices (`font_choice`) with recommended defaults. Features an automatic glyph fallback pipeline to **Tekitou Poem (~16,100 Kanji covered)**, preventing missing glyphs (□) even on Western/Kana-focused scripts:
-- **Traveler Marker**: `Yusei Magic` (Recommended), `851 MakaPop`, `RocknRoll One`
-- **Diary Pen**: `Tekitou Poem` (Recommended, full JIS Level 1-4 Kanji), `Tekitou Poem Bold`, `Zen Kurenaido`, `851 Zatsu`, `Mushin`
-- **Heisei Pop**: `Naikai Font` (Recommended), `Seto Font`, `Hachi Maru Pop`, `FZ Korota`
-- **Archivist Note**: `Yuji Syuku` (Recommended), `Yuji Boku`, `Yuji Mai`, `Klee One`, `Nani Font`, `851 Chikara`
-- **Cinema Monologue**: `Yomogi` (Recommended), `Caveat Brush`, `Slackside One`, `FZ Korota`
-- **All Fonts**: Direct access to all 21 bundled handwriting typefaces.
+- **Diary Pen**: `Tekitou Poem` (Recommended, full JIS Level 1-4 Kanji), `Tekitou Poem Bold`, `Zen Kurenaido`, `Yomogi`, `851 Zatsu`, `Mushin`
+- **Heisei Pop**: `Seto Font` (Recommended), `Hachi Maru Pop`, `FZ Korota`
+- **Traveler Marker**: `Tekitou Poem Bold` (Recommended), `Yusei Magic`, `851 MakaPop`, `RocknRoll One`
+- **Archivist Note**: `Yuji Syuku` (Recommended), `Klee One`, `Nani Font`, `851 Chikara`
+- **Cinema Monologue**: `Cinecaption` (Recommended, movie subtitle font), `Caveat Brush`, `Pinyon Script`, `Slackside One`
+- **All Fonts**: Direct access to all 20 bundled handwriting typefaces.
 
 ### 4. Human & AI Agent Friendly
 The caption and date fields are designed for both human manual input and AI agents (Muse / Claude / Gemini / Antigravity) generating witty, contextual handwritten notes.
