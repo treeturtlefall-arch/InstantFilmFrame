@@ -2,6 +2,76 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [1.2.1] - 2026-11-07
+### Changed
+- **`paper_texture` スライダーの初期値を `30` に変更**:
+  - デフォルトの印画紙質感を、より清潔で滑らかなポリマー印画紙（ダイカット断面・サテン微光沢・アゴ立体感、経年劣化ゼロ）である `30` に更新。
+  - `nodes.py`, `instant_config.py`, サンプルワークフロー、ドキュメント、テストスイートを一括同期。
+
+### Fixed
+- **高解像度・大きな文字サイズ時の末尾文字クリッピング不具合を修正**:
+  - `_render_handwritten_text_layer` において、中間キャンバス余白が固定値（+40 / 15px）であったため、フォントサイズが拡大した際に末尾文字（"s" 等）の右端がキャンバス境界で垂直に切り落とされていた問題を解消。
+  - フォントサイズに比例する動的セーフティマージン（`margin_x = max(40, int(font_size * 1.5))`、`margin_y = max(40, int(font_size * 1.0))`）を導入し、全20書体でクリッピングが起きないことを検証・回帰テストを追加。
+
+## [1.2.0] - 2026-11-07
+### Changed (英語プライマリ / English-Primary への完全刷新)
+- **ウィジェット選択肢・定数キーの英語プライマリ統一**:
+  - ComfyUIエコシステムおよび国際標準（OSSスタンダード）に準拠し、内部キーおよびUIドロップダウンの選択肢から日本語を完全排除してクリーンな英語表記へ刷新。
+  - **`film_tone`**:
+    - `Auto (構図連動)` → `Auto (Match Format)`
+    - `Modern Clear (instax風ハイキー)` → `Modern Clear (instax)`
+    - `70s Warm Vintage (SX-70風濃厚暖色)` → `70s Warm Vintage (SX-70)`
+    - `90s Cool Snap (600風青緑スナップ)` → `90s Cool Snap (Polaroid 600)`
+    - `Archival Sepia (几帳面な記録・セピア)` → `Archival Sepia (Documentary)`
+    - `Cinematic Noir (クール退色シネマ)` → `Cinematic Noir (Faded Film)`
+    - `Bypass (色調変更なし)` → `Bypass (No Filter)`
+  - **`paper_tone`**:
+    - `Auto (構図連動)` → `Auto (Match Format)`
+  - **`handwriting_style`**:
+    - `Diary Pen (日常メモ・大人の走り書き)` → `Diary Pen (Casual Notes)`
+    - `Heisei Pop (チェキ・ポスカ丸文字)` → `Heisei Pop (Round Cheki)`
+    - `Traveler Marker (太マーカー・油性マジック)` → `Traveler Marker (Chisel Tip)`
+    - `Archivist Note (万年筆・記録・古文書)` → `Archivist Note (Fountain Pen)`
+    - `Cinema Monologue (繊細独白・英字スクリプト)` → `Cinema Monologue (Subtitles & Script)`
+    - `All Fonts (全書体から選択)` → `All Fonts (Direct Access)`
+  - **`font_choice` (全20書体)**:
+    - ローマ字フォント名＋英語筆致補足の国際標準表記に統一（例: `Tekitou Poem (Casual Notes)`, `Seto Font (Round Pop)`, `Yusei Magic (Permanent Marker)`, `Cinecaption (Cinema Subtitle)` 等）。
+  - **`ink_color` (全14色)**:
+    - 物理プロファイル英語表記に統一（例: `Marker Black (Permanent)`, `Posca Pink (Opaque Paint)`, `Glitter Gold (Metallic)`, `Ballpoint Blue (Ballpoint)`, `Stamp Navy (Ink Stamp)` 等）。
+- **フロントエンド & ワークフロー同期**:
+  - `web/js/instant_film_frame.js` の動的連動キーを `All Fonts (Direct Access)` に同期。
+  - 公式サンプルワークフロー `workflows/instant_film_frame_workflow.json` のウィジェット値を新英語キーへ更新。
+- **テストスイート & スクリプト同期**:
+  - `tests/test_instant_frame.py`, `tests/test_nodes.py` を更新し、全37件の単体テストが完全通過することを確認。
+  - `scripts/*.py` 内のパラメータ指定を新英語キーに更新。
+- **公式ドキュメント同期**:
+  - `README.md`, `README_ja.md`, `SPEC.md`, `AGENTS.md` のパラメータ表・仕様解説を最新仕様に更新。
+
+## [1.1.0] - 2026-11-07
+### Removed (設定の断捨離・不要ロジックの完全切断)
+- **`crop_zoom` の完全削除**:
+  - ノードのパラメータをスリム化し、クロップ微調整を「9方向アンカー（`crop_position`）」、「パンオフセット（`pan_x`, `pan_y`）」、および「被写体追従（`subject_mask`）」の3本柱に集約。
+- **`Auto (Smart Subject)` の削除（正直なプロ仕様への一本化）**:
+  - `crop_position` から、背景の高周波エッジに引っ張られて頭が切れるリスクのあった古典的エッジヒューリスティクス（`Auto (Smart Subject)`）を撤廃。
+  - 被写体追従は、SAM / YOLO 等のニューラルネットワーク認識マスクを接続する極めて信頼性の高い `subject_mask` のみに一本化。
+- **古いバックアップファイル (`*.bak`) の完全撤去**:
+  - ワークスペース内に残留していた `instant_config.py.bak`, `instant_frame.py.bak`, `nodes.py.bak`, `SPEC.md.bak` を完全削除。
+
+### Changed & Optimized (UI階層と思考フローの最適化)
+- **`film_tone` の Level 3 昇格（`required` 化）**:
+  - `optional` の最下部に埋もれていた `film_tone` を、Level 3（現像エミュレーション）の `emulation_strength` 直上へ移動。
+  - デフォルトは `Auto (構図連動)` を維持し、スライダー1本での手軽さと明快なトーン指定の両立を実現。
+- **`seed` の `required` 末尾移動**:
+  - ComfyUI の乱数生成ウィジェット（control_after_generate: fixed / randomize / increment）と確実に連動するよう `required` 末尾へ配置。
+- **`optional` スロットの純化**:
+  - `optional` を純粋な外部ノード接続端子である `subject_mask`（`MASK`）のみに整理。
+- **シグネチャとフォント解決の厳密化**:
+  - `nodes.py` の `IS_CHANGED` から不要な `**kwargs` を削除。
+  - `instant_config.py` の `resolve_handwriting_font` から不要な拡張子直打ちフォールバックを排除。
+  - `tests/test_instant_frame.py` 内に残存していた古いインクキー表記（`"Metallic Silver"`）を正式名称（`"Metallic Silver (シルバーラメ)"`）へ修正。
+- **公式ドキュメント・ワークフロー完全同期**:
+  - `workflows/instant_film_frame_workflow.json`, `SPEC.md`, `README.md`, `README_ja.md`, 全テスト（全37件パス）を新仕様に完全同期。
+
 ## [1.0.0] - 2026-11-07
 ### Added (公式ビジュアルアセット & リリースドキュメント)
 - **看板ヒーローバナー (`assets/hero_banner.png`)**:

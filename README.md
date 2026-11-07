@@ -119,11 +119,11 @@ Margin notes in instant photos are not mere text labels; they convey **who captu
 
 ### 1. 2-Tier Smart Selector (`handwriting_style` ⇄ `font_choice`)
 Select a style category (Tier 1) to automatically load curated signature fonts (Tier 2):
-- **`Diary Pen (Casual Notes & Adult Cursive)`**: `Tekitou Poem` (Recommended), `Zen Kurenaido`, `Yomogi`, `851 Zatsu`, `Mushin`
-- **`Heisei Pop (Round Cheki & Posca)`**: `Seto Font` (Recommended), `Hachi Maru Pop`, `FZ Korota`
-- **`Traveler Marker (Bold Chisel & Permanent Marker)`**: `Tekitou Poem Bold` (Recommended), `RocknRoll One`, `Yusei Magic`, `851 MakaPop`
-- **`Archivist Note (Fountain Pen & Archival Ledger)`**: `Yuji Syuku` (Recommended), `Klee One`, `Nani Font`, `851 Chikara`
-- **`Cinema Monologue (Subtle Subtitles & Western Script)`**: `Cinecaption` (Recommended - movie subtitles), `Caveat Brush`, `Pinyon Script`, `Slackside One`
+- **`Diary Pen (Casual Notes)`**: `Tekitou Poem` (Recommended), `Zen Kurenaido`, `Yomogi`, `851 Tegaki Zatsu`, `Mushin`
+- **`Heisei Pop (Round Cheki)`**: `Seto Font` (Recommended), `Hachi Maru Pop`, `FZ Korota`
+- **`Traveler Marker (Chisel Tip)`**: `Tekitou Poem Bold` (Recommended), `RocknRoll One`, `Yusei Magic`, `851 MakaPop`
+- **`Archivist Note (Fountain Pen)`**: `Yuji Syuku` (Recommended), `Klee One`, `Nani Font`, `851 Chikara`
+- **`Cinema Monologue (Subtitles & Script)`**: `Cinecaption` (Recommended - movie subtitles), `Caveat Brush`, `Pinyon Script`, `Slackside One`
 - **`All Fonts (Direct Access)`**: Flat direct selection across all 20 bundled typefaces.
 
 ### 2. Zero-Missing-Glyph Pipeline (~16,100 Kanji Auto-Fallback)
@@ -140,23 +140,22 @@ Simulates physical permanent marker bleed into paper fibers, opaque acrylic pain
 |---|---|---|---|
 | `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | Authentic film composition format (instax mini / Polaroid 600 / instax WIDE) |
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | Aspect ratio fitting mode (Fill window / Auto detect / Keep source ratio) |
+| `crop_position` | Combo (9 directions) | `Center` | Composition framing anchor (`Center`, `Top`, `Bottom`, `Left`, `Right`, etc.) |
+| `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`) | `0.0` | Fine position pan offset from the anchor |
+| `film_tone` | Combo | `Auto (Match Format)` | Standalone film development tone profile (Auto-linked to format or manual override) |
 | `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive bypass, `1-100` = photochemical film emulation |
-| `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | Instant card paper color (Smart default linked to composition) |
-| `paper_texture` | INT Slider (`0` to `100`) | `50` | Physical paper scan texture (Material tactile feel & aging separated engine) |
+| `paper_tone` | `Auto (Match Format)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (Match Format)` | Instant card paper color (Smart default linked to composition) |
+| `paper_texture` | INT Slider (`0` to `100`) | `30` | Physical paper scan texture (Material tactile feel & aging separated engine) |
 | `caption_text` | STRING | `""` | Handwritten text on bottom margin (supports Japanese, English, and symbols) |
 | `date_string` | STRING | `today` | Date text (`today`, `random`, or any custom date string) |
-| `handwriting_style` | Combo (5 Styles + All) | `Diary Pen (日常メモ・大人の走り書き)` | Handwriting personality & worldview style category |
+| `handwriting_style` | Combo (5 Styles + All) | `Diary Pen (Casual Notes)` | Handwriting personality & worldview style category |
 | `font_choice` | Combo (Style-linked) | `Auto` | Font variant linked to style category (Auto applies recommended default) |
-| `ink_color` | Combo (14 colors) | `Marker Black (油性マッキー黒)` | Pen ink color and physical physics profile (Marker, Posca, Metallic, etc.) |
+| `ink_color` | Combo (14 colors) | `Marker Black (Permanent)` | Pen ink color and physical physics profile (Marker, Posca, Metallic, etc.) |
 | `layout_mode` | Combo (4 Layouts) | `Center Caption + Right Date` | Margin layout positioning (Center, Left Stacked 2-line, Caption only, Date only) |
 | `font_scale` | FLOAT (`0.5` to `2.0`) | `1.0` | Font size multiplier |
 | `handwriting_wobble` | INT Slider (`0` to `100`) | `50` | Handwriting organic wobble (`0` = mechanical align, `50` = natural, `100` = rough scribble) |
-| `subject_mask` | MASK (optional) | `None` | Subject mask for automatic composition tracking (SAM mask support) |
-| `crop_position` | Combo (9 directions, optional) | `Center` | Composition framing anchor (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, etc.) |
-| `crop_zoom` | FLOAT (`1.0` to `3.0`, optional) | `1.0` | Crop zoom multiplier (enables framing corner & edge subjects) |
-| `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`, optional) | `0.0` | Fine position offset from the anchor |
-| `seed` | INT (optional) | `0` | Reproducible seed for random date generation and organic handwriting jitter |
-| `film_tone` | Combo (optional) | `Auto (構図連動)` | Standalone film development tone profile (Auto or explicit override) |
+| `seed` | INT | `0` | Reproducible seed for random date generation and organic handwriting jitter |
+| `subject_mask` | MASK (optional) | `None` | Subject mask for automatic composition tracking (SAM / Detector mask support) |
 
 ### 📤 Outputs
 - **`image`** (`IMAGE`): Rendered instant photo tensor `[B, H, W, C]`.

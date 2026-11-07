@@ -66,8 +66,8 @@ def main():
         emulation_strength=70,
         caption_text="渋谷・透明な冬の午後",
         date_string="today",
-        handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-        ink_color="Ballpoint Blue (青ボールペン)",
+        handwriting_style="Diary Pen (Casual Notes)",
+        ink_color="Ballpoint Blue (Ballpoint)",
         seed=42,
     )
     res_portrait, _, _, _ = render_instant_film_frame(img_portrait, cfg_portrait)
@@ -81,8 +81,8 @@ def main():
         emulation_strength=75,
         caption_text="Sunny Afternoon Memory",
         date_string="'79 10 14",
-        handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-        ink_color="Marker Black (油性マッキー黒)",
+        handwriting_style="Traveler Marker (Chisel Tip)",
+        ink_color="Marker Black (Permanent)",
         seed=42,
     )
     res_square, _, _, _ = render_instant_film_frame(img_portrait, cfg_square)
@@ -96,8 +96,8 @@ def main():
         emulation_strength=70,
         caption_text="Tokyo City Walk '98",
         date_string="'98 08 24",
-        handwriting_style="Heisei Pop (チェキ・ポスカ丸文字)",
-        ink_color="Ballpoint Blue (青ボールペン)",
+        handwriting_style="Heisei Pop (Round Cheki)",
+        ink_color="Ballpoint Blue (Ballpoint)",
         seed=42,
     )
     res_landscape, _, _, _ = render_instant_film_frame(img_portrait, cfg_landscape)
@@ -133,8 +133,8 @@ def main():
         emulation_strength=70,
         caption_text="City Twilight Drive",
         date_string="auto",
-        handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-        ink_color="Marker Black (油性マッキー黒)",
+        handwriting_style="Traveler Marker (Chisel Tip)",
+        ink_color="Marker Black (Permanent)",
         seed=123,
     )
     res_auto, _, _, _ = render_instant_film_frame(img_landscape, cfg_auto)

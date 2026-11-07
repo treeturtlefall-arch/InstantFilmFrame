@@ -20,9 +20,9 @@ cfg = InstantFrameConfig(
     emulation_strength=65,
     caption_text="王子駅前・昭和の面影",
     date_string="'82 10 24",
-    handwriting_style="Traveler Marker (太マーカー・油性マジック)",
+    handwriting_style="Traveler Marker (Chisel Tip)",
     font_choice="Auto",
-    ink_color="Ballpoint Blue (青ボールペン)",
+    ink_color="Ballpoint Blue (Ballpoint)",
     seed=42,
 )
 

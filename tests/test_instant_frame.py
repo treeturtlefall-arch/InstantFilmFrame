@@ -75,12 +75,12 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_emulation_slider_zero_is_nondestructive(self):
         # emulation_strength == 0 の場合、元画像のピクセルが完全一致すること
-        tone_profile = FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"]
+        tone_profile = FILM_TONES["70s Warm Vintage (SX-70)"]
         emulated_zero = _apply_instant_emulation(self.dummy_img, strength=0.0, tone_profile=tone_profile)
         np.testing.assert_array_almost_equal(self.dummy_img, emulated_zero, decimal=6)
 
     def test_emulation_slider_nonzero_changes_image(self):
-        tone_profile = FILM_TONES["70s Warm Vintage (SX-70風濃厚暖色)"]
+        tone_profile = FILM_TONES["70s Warm Vintage (SX-70)"]
         emulated_half = _apply_instant_emulation(self.dummy_img, strength=0.5, tone_profile=tone_profile)
         self.assertFalse(np.allclose(self.dummy_img, emulated_half))
 
@@ -116,13 +116,13 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_ink_color_resolution(self):
         # 正式キーが正しく受け入れられること
-        self.assertEqual(resolve_ink_key("Marker Black (油性マッキー黒)"), "Marker Black (油性マッキー黒)")
-        self.assertEqual(resolve_ink_key("Ballpoint Blue (青ボールペン)"), "Ballpoint Blue (青ボールペン)")
-        self.assertEqual(resolve_ink_key("Marker Red (油性マッキー赤)"), "Marker Red (油性マッキー赤)")
+        self.assertEqual(resolve_ink_key("Marker Black (Permanent)"), "Marker Black (Permanent)")
+        self.assertEqual(resolve_ink_key("Ballpoint Blue (Ballpoint)"), "Ballpoint Blue (Ballpoint)")
+        self.assertEqual(resolve_ink_key("Marker Red (Permanent)"), "Marker Red (Permanent)")
         # 空文字・None・未知キーの場合はデフォルトを返すこと
-        self.assertEqual(resolve_ink_key(""), "Marker Black (油性マッキー黒)")
-        self.assertEqual(resolve_ink_key(None), "Marker Black (油性マッキー黒)")
-        self.assertEqual(resolve_ink_key("Unknown Ink"), "Marker Black (油性マッキー黒)")
+        self.assertEqual(resolve_ink_key(""), "Marker Black (Permanent)")
+        self.assertEqual(resolve_ink_key(None), "Marker Black (Permanent)")
+        self.assertEqual(resolve_ink_key("Unknown Ink"), "Marker Black (Permanent)")
 
     def test_unsupported_glyph_safety(self):
         # Unicode絵文字や未収録記号が含まれていても例外なく安全にレンダリングされること
@@ -147,7 +147,7 @@ class TestInstantFilmFrame(unittest.TestCase):
             caption_text="Noir Memo",
             date_string="today",
             handwriting_style="Cinema Monologue (繊細独白・英字スクリプト)",
-            ink_color="Metallic Silver",
+            ink_color="Metallic Silver (シルバーラメ)",
             layout_mode="Left Stacked (Caption & Date)",
         )
         out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
@@ -167,11 +167,11 @@ class TestInstantFilmFrame(unittest.TestCase):
     def test_smooth_paper_texture_default_and_curve(self):
         # 1. デフォルト値の確認
         cfg_default = InstantFrameConfig()
-        self.assertEqual(cfg_default.paper_texture, 50)
+        self.assertEqual(cfg_default.paper_texture, 30)
         self.assertEqual(cfg_default.date_string, "today")
-        self.assertEqual(cfg_default.paper_tone, "Auto (構図連動)")
+        self.assertEqual(cfg_default.paper_tone, "Auto (Match Format)")
 
-        # 2. paper_texture=50（新デフォルト）で白枠純度が維持されていること（暗化が極微小）
+        # 2. paper_texture=30（新デフォルト）で白枠純度が維持されていること（暗化が極微小）
         out_def, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_default)
         h, w, _ = out_def.shape
         # 左余白パッチ
@@ -273,42 +273,34 @@ class TestInstantFilmFrame(unittest.TestCase):
         self.assertEqual(len(out_stacked.shape), 3)
         self.assertIn("'26 11 05", text_stacked)
 
-    def test_crop_positions_and_zoom(self):
+    def test_crop_positions_and_pan(self):
         h, w = 120, 240  # 横長 2:1
         y, x = np.mgrid[0:h, 0:w]
         grad_img = np.zeros((h, w, 3), dtype=np.float32)
         grad_img[:, :, 0] = x / float(w)  # 水平グラデーション (左0 -> 右1)
         grad_img[:, :, 1] = y / float(h)  # 垂直グラデーション (上0 -> 下1)
 
-        # 1. ズーム 1.0 (横長画像を 1:1 正方形にクロップ)
-        left_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Left", crop_zoom=1.0)
+        # 1. アンカー位置 (横長画像を 1:1 正方形にクロップ)
+        left_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Left")
         self.assertEqual(left_crop.shape[0], 120)
         self.assertEqual(left_crop.shape[1], 120)
         self.assertLess(float(np.mean(left_crop[:, :, 0])), 0.35)
 
-        right_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Right", crop_zoom=1.0)
+        right_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Right")
         self.assertEqual(right_crop.shape[0], 120)
         self.assertEqual(right_crop.shape[1], 120)
         self.assertGreater(float(np.mean(right_crop[:, :, 0])), 0.65)
 
-        # 2. ズーム 2.0 (拡大により上下・左右双方に余白が生じる)
-        tr_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Top-Right", crop_zoom=2.0)
-        self.assertEqual(tr_crop.shape[0], 60)
-        self.assertEqual(tr_crop.shape[1], 60)
-        self.assertGreater(float(np.mean(tr_crop[:, :, 0])), 0.70)
-        self.assertLess(float(np.mean(tr_crop[:, :, 1])), 0.30)
-
-        bl_crop = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Bottom-Left", crop_zoom=2.0)
-        self.assertEqual(bl_crop.shape[0], 60)
-        self.assertEqual(bl_crop.shape[1], 60)
-        self.assertLess(float(np.mean(bl_crop[:, :, 0])), 0.30)
-        self.assertGreater(float(np.mean(bl_crop[:, :, 1])), 0.70)
+        # 2. パン微調整 (Center からの pan_x, pan_y)
+        pan_right = _crop_and_fit_window(grad_img, target_aspect=1.0, crop_position="Center", pan_x=0.5)
+        self.assertEqual(pan_right.shape[0], 120)
+        self.assertEqual(pan_right.shape[1], 120)
+        self.assertGreater(float(np.mean(pan_right[:, :, 0])), 0.50)
 
         # 3. 総合レンダリングテスト (InstantFrameConfig 経由)
         cfg = InstantFrameConfig(
             frame_format="Square (Polaroid)",
             crop_position="Top-Right",
-            crop_zoom=1.5,
             pan_x=-0.1,
             pan_y=0.1,
             seed=42,
@@ -374,17 +366,17 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_smart_default_tones_and_overrides(self):
         # 1. 構図連動 Smart Default の動作検証
-        cfg_auto_portrait = InstantFrameConfig(frame_format="Portrait (Vertical)", film_tone="Auto (構図連動)", seed=42)
+        cfg_auto_portrait = InstantFrameConfig(frame_format="Portrait (Vertical)", film_tone="Auto (Match Format)", seed=42)
         out_p, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto_portrait)
 
-        cfg_auto_square = InstantFrameConfig(frame_format="Square (Polaroid)", film_tone="Auto (構図連動)", seed=42)
+        cfg_auto_square = InstantFrameConfig(frame_format="Square (Polaroid)", film_tone="Auto (Match Format)", seed=42)
         out_s, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_auto_square)
         self.assertFalse(np.allclose(out_p[:60, :60, :], out_s[:60, :60, :]))
 
         # 2. 独立トーンの明示的オーバーライド検証
         cfg_override = InstantFrameConfig(
             frame_format="Portrait (Vertical)",
-            film_tone="Cinematic Noir (クール退色シネマ)",
+            film_tone="Cinematic Noir (Faded Film)",
             seed=42,
         )
         out_ov, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_override)
@@ -400,13 +392,12 @@ class TestInstantFilmFrame(unittest.TestCase):
         center_crop = _crop_and_fit_window(img, target_aspect=1.0, crop_position="Center")
         self.assertLess(float(np.mean(center_crop)), 0.05)
 
-        # 2. Auto (Smart Subject) + subject_mask 指定
+        # 2. subject_mask 指定
         mask = np.zeros((h, w), dtype=np.float32)
         mask[20:60, 180:220] = 1.0
         smart_crop = _crop_and_fit_window(
             img,
             target_aspect=1.0,
-            crop_position="Auto (Smart Subject)",
             subject_mask=mask,
         )
         self.assertGreater(float(np.mean(smart_crop)), 0.10)
@@ -415,7 +406,6 @@ class TestInstantFilmFrame(unittest.TestCase):
         bbox_crop = _crop_and_fit_window(
             img,
             target_aspect=1.0,
-            crop_position="Auto (Smart Subject)",
             subject_bbox=(180.0 / 240.0, 20.0 / 120.0, 220.0 / 240.0, 60.0 / 120.0),
         )
         self.assertGreater(float(np.mean(bbox_crop)), 0.10)
@@ -424,7 +414,6 @@ class TestInstantFilmFrame(unittest.TestCase):
         focus_crop = _crop_and_fit_window(
             img,
             target_aspect=1.0,
-            crop_position="Auto (Smart Subject)",
             focus_point=(200.0 / 240.0, 40.0 / 120.0),
         )
         self.assertGreater(float(np.mean(focus_crop)), 0.10)
@@ -432,7 +421,6 @@ class TestInstantFilmFrame(unittest.TestCase):
         # 5. InstantFrameConfig 統合レンダリングテスト
         cfg = InstantFrameConfig(
             frame_format="Square (Polaroid)",
-            crop_position="Auto (Smart Subject)",
             subject_mask=mask,
             seed=42,
         )
@@ -442,27 +430,27 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_resolve_handwriting_font(self):
         # 1. スタイル枠 Auto 時のデフォルトフォント解決
-        f_trav, norm_trav = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "Auto")
+        f_trav, norm_trav = resolve_handwriting_font("Traveler Marker (Chisel Tip)", "Auto")
         self.assertEqual(f_trav, "TekitouPoem_Bold.ttf")
         self.assertAlmostEqual(norm_trav, 1.05)
 
-        f_diary, norm_diary = resolve_handwriting_font("Diary Pen (日常メモ・大人の走り書き)", "Auto")
+        f_diary, norm_diary = resolve_handwriting_font("Diary Pen (Casual Notes)", "Auto")
         self.assertEqual(f_diary, "TekitouPoem.ttf")
 
-        f_cine, norm_cine = resolve_handwriting_font("Cinema Monologue (繊細独白・英字スクリプト)", "Auto")
+        f_cine, norm_cine = resolve_handwriting_font("Cinema Monologue (Subtitles & Script)", "Auto")
         self.assertEqual(f_cine, "cinecaption.ttf")
         self.assertAlmostEqual(norm_cine, 1.04)
 
         # 2. 個別フォント指定
-        f_maka, norm_maka = resolve_handwriting_font("Traveler Marker (太マーカー・油性マジック)", "851マカポップ (太マーカー)")
+        f_maka, norm_maka = resolve_handwriting_font("Traveler Marker (Chisel Tip)", "851 MakaPop (Thick Marker)")
         self.assertEqual(f_maka, "851MkPOP_101.ttf")
 
     def test_composite_font_fallback_rendering(self):
         # 漢字非収録の Slackside One に難読漢字キャプションを渡しても、
         # TekitouPoem への自動フォールバック混植によりクラッシュせず正常描画されること
         cfg = InstantFrameConfig(
-            handwriting_style="Cinema Monologue (繊細独白・英字スクリプト)",
-            font_choice="Slackside One (脱力サインペン)",
+            handwriting_style="Cinema Monologue (Subtitles & Script)",
+            font_choice="Slackside One (Relaxed Felt)",
             caption_text="渋谷の夕暮れ、琥珀の微睡み。'98",
             date_string="'98 12 24",
             seed=42,
@@ -475,7 +463,7 @@ class TestInstantFilmFrame(unittest.TestCase):
         # 全収録フォント（全20書体）でレンダリングが例外なく完了すること
         for font_name in ALL_AVAILABLE_FONTS:
             cfg = InstantFrameConfig(
-                handwriting_style="All Fonts (全書体から選択)",
+                handwriting_style="All Fonts (Direct Access)",
                 font_choice=font_name,
                 caption_text="テスト短文 1998",
                 date_string="'98 12 24",
@@ -487,8 +475,8 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_get_font_norm_factor(self):
         # 1. 表示名からの解決
-        self.assertAlmostEqual(get_font_norm_factor("適当ポエム (無造作日常メモ)"), 1.05)
-        self.assertAlmostEqual(get_font_norm_factor("Pinyon Script (流麗カリグラフィー)"), 1.25)
+        self.assertAlmostEqual(get_font_norm_factor("Tekitou Poem (Casual Notes)"), 1.05)
+        self.assertAlmostEqual(get_font_norm_factor("Pinyon Script (Calligraphy)"), 1.25)
         # 2. ファイル名からの解決
         self.assertAlmostEqual(get_font_norm_factor("TekitouPoem.ttf"), 1.05)
         self.assertAlmostEqual(get_font_norm_factor("PinyonScript-Regular.ttf"), 1.25)
@@ -558,6 +546,29 @@ class TestInstantFilmFrame(unittest.TestCase):
         out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
         self.assertEqual(out_img.shape[2], 3)
         self.assertIn("あの日の海岸線", text)
+
+    def test_last_character_not_clipped_at_large_font_size(self):
+        # 高解像度・大きな文字サイズ・高wobble時でも末尾文字がクリップされないことの検証
+        from instant_frame import _render_handwritten_text_layer
+        ink_profile = {"pen_type": "brush", "opacity": 0.95, "bleed_radius": 0.5, "unevenness": 0.15, "glitter": 0.0}
+
+        for font_file in ["NaniFont-Regular.ttf", "PinyonScript-Regular.ttf", "YuseiMagic-Regular.ttf"]:
+            layer = _render_handwritten_text_layer(
+                text="Summer Memories",
+                primary_font_file=font_file,
+                font_size=154,
+                ink_rgb=(20, 20, 20),
+                ink_profile=ink_profile,
+                seed=357607576493626 + 11,
+                wobble_strength=0.81,
+            )
+            self.assertIsNotNone(layer)
+            arr = np.array(layer)[:, :, 3]
+            # レイヤーの一番右端の列（垂直切断されていた場合は高さの大部分で非ゼロになる）
+            # 正常であればクロップ後の最右端列の非ゼロピクセル数は文字の最右端カーブ頂点のみ（全高の半分以下）
+            last_col_nonzero = np.count_nonzero(arr[:, -1] > 10)
+            h = layer.height
+            self.assertLess(last_col_nonzero, h * 0.5, f"Last character clipped in {font_file}: {last_col_nonzero}/{h}")
 
 
 if __name__ == "__main__":

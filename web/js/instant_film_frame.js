@@ -35,7 +35,7 @@ app.registerExtension({
             if (!fontChoiceWidget) return;
 
             const groups = getStyleFontGroups(node, fontChoiceWidget);
-            const targetOptions = groups ? (groups[styleValue] || groups["All Fonts (全書体から選択)"]) : null;
+            const targetOptions = groups ? (groups[styleValue] || groups["All Fonts (Direct Access)"]) : null;
 
             if (targetOptions && targetOptions.length > 0) {
                 fontChoiceWidget.options.values = [...targetOptions];

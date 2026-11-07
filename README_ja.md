@@ -119,12 +119,12 @@
 
 ### 1. 2階層スマートセレクター（`handwriting_style` ⇄ `font_choice`）
 世界観スタイル枠（第1階層）を選ぶだけで、おすすめの厳選フォント（第2階層）が自動適用されます：
-- **`Diary Pen (日常メモ・大人の走り書き)`**: 『適当ポエム』(推奨), 『Zen Kurenaido』, 『Yomogi』, 『851手書き雑』, 『無心』
-- **`Heisei Pop (チェキ・ポスカ丸文字)`**: 『瀬戸フォント』(推奨), 『Hachi Maru Pop』, 『FZコロタ』
-- **`Traveler Marker (太マーカー・油性マジック)`**: 『適当ポエム Bold』(推奨), 『RocknRoll One』, 『Yusei Magic』, 『851マカポップ』
-- **`Archivist Note (万年筆・記録・古文書)`**: 『Yuji Syuku (佑字 肅)』(推奨), 『Klee One』, 『なにフォント』, 『851チカラヅヨク』
-- **`Cinema Monologue (繊細独白・英字スクリプト)`**: 『しねきゃぷしょん』(推奨・映画字幕), 『Caveat Brush』, 『Pinyon Script』, 『Slackside One』
-- **`All Fonts (全書体から選択)`**: 全20書体からフラットに直接選択も可能
+- **`Diary Pen (Casual Notes)`**（日常メモ・大人の走り書き）: 『適当ポエム』(推奨), 『Zen Kurenaido』, 『Yomogi』, 『851手書き雑』, 『無心』
+- **`Heisei Pop (Round Cheki)`**（チェキ・ポスカ丸文字）: 『瀬戸フォント』(推奨), 『Hachi Maru Pop』, 『FZコロタ』
+- **`Traveler Marker (Chisel Tip)`**（太マーカー・油性マジック）: 『適当ポエム Bold』(推奨), 『RocknRoll One』, 『Yusei Magic』, 『851マカポップ』
+- **`Archivist Note (Fountain Pen)`**（万年筆・記録・古文書）: 『Yuji Syuku (佑字 肅)』(推奨), 『Klee One』, 『なにフォント』, 『851チカラヅヨク』
+- **`Cinema Monologue (Subtitles & Script)`**（繊細独白・英字スクリプト）: 『しねきゃぷしょん』(推奨・映画字幕), 『Caveat Brush』, 『Pinyon Script』, 『Slackside One』
+- **`All Fonts (Direct Access)`**（全書体から選択）: 全20書体からフラットに直接選択も可能
 
 ### 2. 漢字欠落防止（約16,100文字自動フォールバック）
 英字専用フォントやカナ特化フォントで日本語漢字を入力しても、四角い豆腐（□）を出さず、自動的に ** 約16,100文字網羅の『適当ポエム』** へフォールバックする安心設計を搭載。
@@ -140,23 +140,22 @@
 |---|---|---|---|
 | `frame_format` | `Portrait (Vertical)`, `Square (Polaroid)`, `Landscape (Wide)` | `Portrait (Vertical)` | 最適な実在フィルム構図（チェキ mini / ポラロイド 600 / WIDE） |
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | アスペクト適合方式（窓いっぱい / 自動判別 / 原画比率維持） |
+| `crop_position` | ドロップダウン (9方向) | `Center` | 構図アンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, etc.) |
+| `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`) | `0.0` | アンカー位置からの微調整パンオフセット |
+| `film_tone` | ドロップダウン | `Auto (Match Format)` | 独立フィルム現像トーン（構図連動 Smart Default または個別指定） |
 | `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊バイパス、`1〜100`で化学現像エミュレート |
-| `paper_tone` | `Auto (構図連動)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (構図連動)` | 印画紙カードの用紙カラー（Autoで構図連動） |
-| `paper_texture` | INT スライダー (`0`〜`100`) | `50` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
+| `paper_tone` | `Auto (Match Format)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (Match Format)` | 印画紙カードの用紙カラー（Autoで構図連動） |
+| `paper_texture` | INT スライダー (`0`〜`100`) | `30` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |
 | `caption_text` | STRING | `""` | 余白に書き込む短文（日本語・英語・記号対応） |
 | `date_string` | STRING | `today` | 日付文字列（`today`, `random`, または任意の日付文字列） |
-| `handwriting_style` | ドロップダウン (5大スタイル + 全書体) | `Diary Pen (日常メモ・大人の走り書き)` | 書き手のパーソナリティ・世界観スタイル枠 |
+| `handwriting_style` | ドロップダウン (5大スタイル + 全書体) | `Diary Pen (Casual Notes)` | 書き手のパーソナリティ・世界観スタイル枠 |
 | `font_choice` | ドロップダウン (スタイル連動) | `Auto` | スタイル枠連動の個別フォント選択（Autoで看板フォント自動適用） |
-| `ink_color` | ドロップダウン (全14種) | `Marker Black (油性マッキー黒)` | ペンのインク色と物理質感（油性マーカー、不透明顔料、金属ラメ等） |
+| `ink_color` | ドロップダウン (全14種) | `Marker Black (Permanent)` | ペンのインク色と物理質感（油性マーカー、不透明顔料、金属ラメ等） |
 | `layout_mode` | ドロップダウン (4種) | `Center Caption + Right Date` | 余白内の配置レイアウト（中央、左揃え2段、文字のみ、日付のみ） |
 | `font_scale` | FLOAT (`0.5`〜`2.0`) | `1.0` | 文字サイズの倍率 |
 | `handwriting_wobble` | INT スライダー (`0`〜`100`) | `50` | 手書き文字の揺らぎ度（`0`: デジタル整列、`50`: 自然、`100`: ラフな走り書き） |
-| `subject_mask` | MASK (optional) | `None` | SAM等の被写体マスク（被写体を黄金比位置へ自動追従） |
-| `crop_position` | ドロップダウン (9方向, optional) | `Center` | 構図アンカー (`Center`, `Auto (Smart Subject)`, `Top`, `Bottom`, etc.) |
-| `crop_zoom` | FLOAT (`1.0`〜`3.0`, optional) | `1.0` | クロップ拡大率（端や四隅の被写体をクローズアップ） |
-| `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`, optional) | `0.0` | アンカー位置からの微調整オフセット |
-| `seed` | INT (optional) | `0` | ランダム日付や手書き微小ゆらぎの再現用シード |
-| `film_tone` | ドロップダウン (optional) | `Auto (構図連動)` | 独立フィルム現像トーン（構図連動 Smart Default または個別指定） |
+| `seed` | INT | `0` | ランダム日付や手書き微小ゆらぎの再現用シード |
+| `subject_mask` | MASK (optional) | `None` | SAM等の被写体マスク（被写体を黄金比位置へ自動追従＆頭上余白保護） |
 
 ### 📤 出力スロット
 - **`image`** (`IMAGE`): フレーム・現像・手書き文字が合成された画像テンソル `[B, H, W, C]`

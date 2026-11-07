@@ -65,7 +65,6 @@ def _align_dimension(val: int, multiple: int = 8) -> int:
 # 9方向アンカーマッピング (rel_x, rel_y)
 CROP_ANCHOR_OFFSETS: Dict[str, Tuple[float, float]] = {
     "Center": (0.5, 0.5),
-    "Auto (Smart Subject)": (0.5, 0.5),
     "Top": (0.5, 0.0),
     "Bottom": (0.5, 1.0),
     "Left": (0.0, 0.5),
@@ -79,16 +78,14 @@ CROP_ANCHOR_OFFSETS: Dict[str, Tuple[float, float]] = {
 
 def _extract_subject_region(
     img_np: np.ndarray,
-    crop_position: str,
     subject_mask: Optional[np.ndarray] = None,
     subject_bbox: Optional[Tuple[float, float, float, float]] = None,
     focus_point: Optional[Tuple[float, float]] = None,
 ) -> Optional[Dict[str, float]]:
     """
-    入力画像、マスク、またはBBox/注視点から被写体の正規化領域 (cx, cy, x0, y0, x1, y1) を抽出する。
+    マスク、またはBBox/注視点から被写体の正規化領域 (cx, cy, x0, y0, x1, y1) を抽出する。
     - 優先度1: subject_bbox または focus_point (AIエージェントCLI用)
-    - 優先度2: subject_mask (SAM / 検出器マスク接続時、crop_positionに関わらず自動優先)
-    - 優先度3: crop_position == "Auto (Smart Subject)" (NumPy完結の高速顕著性マップ)
+    - 優先度2: subject_mask (SAM / 検出器マスク接続時)
     """
     h, w, _ = img_np.shape
 
@@ -148,37 +145,6 @@ def _extract_subject_region(
                     "y1": float(np.clip(y1, 0.0, 1.0)),
                 }
 
-    # 優先度3: Auto (Smart Subject) かつマスク未指定時
-    if crop_position == "Auto (Smart Subject)":
-        scale = min(1.0, 192.0 / max(1, min(h, w)))
-        sh, sw = max(16, int(round(h * scale))), max(16, int(round(w * scale)))
-        pil_img = Image.fromarray(np.clip(img_np * 255.0, 0, 255).astype(np.uint8))
-        small = pil_img.resize((sw, sh), Image.Resampling.BILINEAR)
-        small_np = np.array(small, dtype=np.float32) / 255.0
-
-        luma = 0.299 * small_np[:, :, 0] + 0.587 * small_np[:, :, 1] + 0.114 * small_np[:, :, 2]
-        gy, gx = np.gradient(luma)
-        edge_energy = np.abs(gx) + np.abs(gy)
-
-        yy = np.linspace(-1.0, 1.0, sh, dtype=np.float32)[:, None]
-        xx = np.linspace(-1.0, 1.0, sw, dtype=np.float32)[None, :]
-        center_bias = np.exp(-(xx ** 2 + (yy + 0.1) ** 2) * 1.2)
-
-        saliency = edge_energy * center_bias
-        sum_s = float(np.sum(saliency))
-        if sum_s > 1e-4:
-            s_yy, s_xx = np.indices((sh, sw))
-            scy = float(np.sum(s_yy * saliency) / sum_s) / max(1.0, float(sh))
-            scx = float(np.sum(s_xx * saliency) / sum_s) / max(1.0, float(sw))
-            return {
-                "cx": float(np.clip(scx, 0.0, 1.0)),
-                "cy": float(np.clip(scy, 0.0, 1.0)),
-                "x0": float(max(0.0, scx - 0.18)),
-                "y0": float(max(0.0, scy - 0.18)),
-                "x1": float(min(1.0, scx + 0.18)),
-                "y1": float(min(1.0, scy + 0.18)),
-            }
-
     return None
 
 
@@ -186,7 +152,6 @@ def _crop_and_fit_window(
     img_np: np.ndarray,
     target_aspect: Optional[float],
     crop_position: str = "Center",
-    crop_zoom: float = 1.0,
     pan_x: float = 0.0,
     pan_y: float = 0.0,
     subject_mask: Optional[np.ndarray] = None,
@@ -194,10 +159,9 @@ def _crop_and_fit_window(
     focus_point: Optional[Tuple[float, float]] = None,
 ) -> np.ndarray:
     """
-    指定アスペクト比 (w / h)、アンカー位置、ズーム倍率、パンオフセットに基づいて入力画像を切り抜く。
+    指定アスペクト比 (w / h)、アンカー位置、パンオフセットに基づいて入力画像を切り抜く。
     - target_aspect が None または <= 0 の場合は、元画像のアスペクト比を維持。
-    - crop_zoom: 1.0 (最大領域フィット) 〜 3.0 (3倍拡大トリミング)
-    - crop_position: 9方向 ("Center", "Top", "Top-Right", etc.) または "Auto (Smart Subject)"
+    - crop_position: 9方向 ("Center", "Top", "Top-Right", etc.)
     - pan_x, pan_y: アンカー位置からの微調整 (-1.0 〜 1.0)
     - subject_mask / subject_bbox / focus_point: スマート被写体フレーミング用
     """
@@ -207,7 +171,7 @@ def _crop_and_fit_window(
     # 目標アスペクト比（None または <= 0 の場合は元画像比率を維持）
     eff_aspect = target_aspect if (target_aspect is not None and target_aspect > 0) else current_aspect
 
-    # ズーム倍率 1.0 における基本切り抜きサイズ（短辺100%基準）
+    # 基本切り抜きサイズ（短辺100%基準）
     if current_aspect > eff_aspect:
         base_h = h
         base_w = max(2, int(round(h * eff_aspect)))
@@ -215,10 +179,8 @@ def _crop_and_fit_window(
         base_w = w
         base_h = max(2, int(round(w / eff_aspect)))
 
-    # ズーム倍率の適用 (>= 1.0)
-    zoom = max(1.0, float(crop_zoom))
-    crop_w = max(2, int(round(base_w / zoom)))
-    crop_h = max(2, int(round(base_h / zoom)))
+    crop_w = base_w
+    crop_h = base_h
 
     # 偶数化（Mod-2 アライメント）＆画像境界クリップ
     crop_w = crop_w - (crop_w % 2)
@@ -233,7 +195,6 @@ def _crop_and_fit_window(
     # 被写体領域の解析
     subject_info = _extract_subject_region(
         img_np,
-        crop_position=crop_position,
         subject_mask=subject_mask,
         subject_bbox=subject_bbox,
         focus_point=focus_point,
@@ -474,8 +435,8 @@ def _generate_scanned_instant_paper(
     マテリアル質感（滑らかな工業カード感）と エイジング劣化（黄ばみ・カビ・繊維）を二重分離した設計。
     texture_strength (0.0〜1.0):
       - 0.0: 完全デジタルフラット枠（テクスチャ無効）
-      - 0.30: 滑らかで清潔なポリマー印画紙（ダイカット断面・サテン光沢・アゴ立体感、黄ばみ/カビ/繊維ゼロ）
-      - 0.50: 【デフォルト】本物感・清潔な白枠と立体感・微光沢が調和した標準印画紙カード
+      - 0.30: 【デフォルト】滑らかで清潔なポリマー印画紙（ダイカット断面・サテン光沢・アゴ立体感、黄ばみ/カビ/繊維ゼロ）
+      - 0.50: 本物感・清潔な白枠と立体感・微光沢が調和した標準印画紙カード
       - 0.75: 自然な保管経年感（わずかな日焼け・微小チリ）
       - 1.00: 【極限ヴィンテージ】数十年の強い酸化日焼け・薬液浸透染み・フォクシング斑点・反り
     """
@@ -1096,15 +1057,19 @@ def _render_handwritten_text_layer(
     if not char_images or total_w <= 0:
         return None
 
-    line_w = total_w + 40
-    line_h = max_h + 20
+    # フォントサイズとジッター/インク滲みに応じた十分な動的マージンを確保
+    # （固定値 +40 / 15px では高解像度や大きな文字サイズ時に末尾文字や上下端がクリップされるのを完全防止）
+    margin_x = max(40, int(font_size * 1.5))
+    margin_y = max(40, int(font_size * 1.0))
+    line_w = total_w + margin_x * 2
+    line_h = max_h + margin_y * 2
     line_canvas = Image.new("RGBA", (line_w, line_h), (0, 0, 0, 0))
 
-    curr_x = 15
+    curr_x = margin_x
     for img_c, step_w, dy in char_images:
         if img_c is not None:
             paste_x = int(round(curr_x))
-            paste_y = int(round(10 + dy))
+            paste_y = int(round(margin_y + dy))
             line_canvas.alpha_composite(img_c, (paste_x, paste_y))
         curr_x += step_w
 
@@ -1191,18 +1156,18 @@ def render_instant_film_frame(
     paper_texture_val = config.paper_texture
 
     tone_key = config.film_tone
-    if not tone_key or tone_key == "Auto (構図連動)":
-        tone_key = DEFAULT_FORMAT_TONES.get(eff_format, "Modern Clear (instax風ハイキー)")
-    tone_profile = FILM_TONES.get(tone_key, FILM_TONES["Modern Clear (instax風ハイキー)"])
+    if not tone_key or tone_key == "Auto (Match Format)":
+        tone_key = DEFAULT_FORMAT_TONES.get(eff_format, "Modern Clear (instax)")
+    tone_profile = FILM_TONES.get(tone_key, FILM_TONES["Modern Clear (instax)"])
 
     # Level 4: 印画紙マテリアルの解決 (構図連動 Smart Default または個別指定)
     paper_tone_key = config.paper_tone
-    if not paper_tone_key or paper_tone_key == "Auto (構図連動)":
+    if not paper_tone_key or paper_tone_key == "Auto (Match Format)":
         paper_tone_key = DEFAULT_FORMAT_PAPERS.get(eff_format, "Pure White")
     paper_tone = PAPER_TONES.get(paper_tone_key, PAPER_TONES["Pure White"])
 
     # Level 5: 手書きタイポグラフィ ＆ インクの解決
-    handwriting_style = config.handwriting_style or "Diary Pen (日常メモ・大人の走り書き)"
+    handwriting_style = config.handwriting_style or "Diary Pen (Casual Notes)"
     ink_color_key = resolve_ink_key(config.ink_color)
     layout_mode = config.layout_mode or "Center Caption + Right Date"
     ink_rgb = get_ink_color_rgb(ink_color_key)
@@ -1213,7 +1178,6 @@ def render_instant_film_frame(
         img_np,
         target_aspect,
         crop_position=config.crop_position,
-        crop_zoom=config.crop_zoom,
         pan_x=config.pan_x,
         pan_y=config.pan_y,
         subject_mask=config.subject_mask,

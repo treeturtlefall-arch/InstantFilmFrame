@@ -51,31 +51,31 @@ class InstantFilmFrame:
                 "image": ("IMAGE",),
                 # Level 1: 構図選択 (Frame Format)
                 "frame_format": (FRAME_FORMATS, {"default": "Portrait (Vertical)"}),
-                # Level 2: アスペクト適合 (Fit Mode)
+                # Level 2: アスペクト適合 (Fit Mode & Crop)
                 "fit_mode": (FIT_MODES, {"default": "Crop to Window"}),
-                # Level 3: 現像エミュレーション (0-100 スライダー, 構図連動 Smart Default)
+                "crop_position": (CROP_POSITIONS, {"default": "Center"}),
+                "pan_x": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
+                "pan_y": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
+                # Level 3: 現像エミュレーション (Tone & Strength)
+                "film_tone": (list(FILM_TONES.keys()), {"default": "Auto (Match Format)"}),
                 "emulation_strength": ("INT", {"default": 65, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 4: 印画紙マテリアル
-                "paper_tone": (PAPER_CHOICES, {"default": "Auto (構図連動)"}),
-                "paper_texture": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "display": "slider"}),
+                "paper_tone": (PAPER_CHOICES, {"default": "Auto (Match Format)"}),
+                "paper_texture": ("INT", {"default": 30, "min": 0, "max": 100, "step": 1, "display": "slider"}),
                 # Level 5: 手書きタイポグラフィ & インク
                 "caption_text": ("STRING", {"default": "", "multiline": False}),
                 "date_string": ("STRING", {"default": "today"}),
-                "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (日常メモ・大人の走り書き)"}),
+                "handwriting_style": (HANDWRITING_STYLES, {"default": "Diary Pen (Casual Notes)"}),
                 "font_choice": (FONT_CHOICES, {"default": "Auto", "style_font_groups": STYLE_FONT_GROUPS}),
-                "ink_color": (list(INK_COLORS.keys()), {"default": "Marker Black (油性マッキー黒)"}),
+                "ink_color": (list(INK_COLORS.keys()), {"default": "Marker Black (Permanent)"}),
                 "layout_mode": (LAYOUT_MODES, {"default": "Center Caption + Right Date"}),
                 "font_scale": ("FLOAT", {"default": 1.0, "min": 0.5, "max": 2.0, "step": 0.05}),
                 "handwriting_wobble": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "display": "slider"}),
+                # System: シード
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
             },
             "optional": {
                 "subject_mask": ("MASK",),
-                "crop_position": (CROP_POSITIONS, {"default": "Center"}),
-                "crop_zoom": ("FLOAT", {"default": 1.0, "min": 1.0, "max": 3.0, "step": 0.05}),
-                "pan_x": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
-                "pan_y": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 1.0, "step": 0.05}),
-                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
-                "film_tone": (list(FILM_TONES.keys()), {"default": "Auto (構図連動)"}),
             },
         }
 
@@ -85,7 +85,7 @@ class InstantFilmFrame:
     CATEGORY = "image/film"
 
     @classmethod
-    def IS_CHANGED(cls, image, date_string="today", **kwargs):
+    def IS_CHANGED(cls, image, date_string="today"):
         raw_key = str(date_string).strip().lower()
         if raw_key == "today":
             return float("NaN")
@@ -96,28 +96,31 @@ class InstantFilmFrame:
         image: torch.Tensor,
         frame_format: str = "Portrait (Vertical)",
         fit_mode: str = "Crop to Window",
+        crop_position: str = "Center",
+        pan_x: float = 0.0,
+        pan_y: float = 0.0,
+        film_tone: str = "Auto (Match Format)",
         emulation_strength: int = 65,
-        paper_tone: str = "Auto (構図連動)",
-        paper_texture: int = 50,
+        paper_tone: str = "Auto (Match Format)",
+        paper_texture: int = 30,
         caption_text: str = "",
         date_string: str = "today",
-        handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)",
+        handwriting_style: str = "Diary Pen (Casual Notes)",
         font_choice: str = "Auto",
-        ink_color: str = "Marker Black (油性マッキー黒)",
+        ink_color: str = "Marker Black (Permanent)",
         layout_mode: str = "Center Caption + Right Date",
         font_scale: float = 1.0,
         handwriting_wobble: int = 50,
-        crop_position: str = "Center",
-        crop_zoom: float = 1.0,
-        pan_x: float = 0.0,
-        pan_y: float = 0.0,
         seed: int = 0,
-        film_tone: str = "Auto (構図連動)",
         subject_mask: torch.Tensor = None,
     ):
         config = InstantFrameConfig(
             frame_format=frame_format,
             fit_mode=fit_mode,
+            crop_position=crop_position,
+            pan_x=pan_x,
+            pan_y=pan_y,
+            film_tone=film_tone,
             emulation_strength=emulation_strength,
             paper_tone=paper_tone,
             paper_texture=paper_texture,
@@ -129,12 +132,7 @@ class InstantFilmFrame:
             layout_mode=layout_mode,
             font_scale=font_scale,
             handwriting_wobble=handwriting_wobble,
-            crop_position=crop_position,
-            crop_zoom=crop_zoom,
-            pan_x=pan_x,
-            pan_y=pan_y,
             seed=seed,
-            film_tone=film_tone,
         )
 
         batch_size = image.shape[0]

@@ -41,8 +41,8 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         self.assertEqual(out_img.shape[2] % 8, 0)
         self.assertIn("Single Batch Test", out_text)
 
-    def test_crop_position_and_zoom_node(self):
-        # crop_position と crop_zoom を指定して問題なく動作すること
+    def test_crop_position_and_pan_node(self):
+        # crop_position と pan_x, pan_y を指定して問題なく動作すること
         tensor_in = torch.full((1, 160, 240, 3), 0.6, dtype=torch.float32)
         out_img, win_mask, card_mask, out_text = self.node.apply_frame(
             image=tensor_in,
@@ -51,17 +51,16 @@ class TestInstantFilmFrameNode(unittest.TestCase):
             paper_tone="Warm Ivory",
             emulation_strength=50,
             crop_position="Top-Right",
-            crop_zoom=1.4,
             pan_x=-0.05,
             pan_y=0.05,
-            caption_text="Zoom Test",
+            caption_text="Pan Test",
         )
         self.assertEqual(out_img.shape[0], 1)
         self.assertEqual(win_mask.shape[0], 1)
         self.assertEqual(card_mask.shape[0], 1)
         self.assertEqual(out_img.shape[1] % 8, 0)
         self.assertEqual(out_img.shape[2] % 8, 0)
-        self.assertIn("Zoom Test", out_text)
+        self.assertIn("Pan Test", out_text)
 
     def test_multi_image_batch_same_size(self):
         # 3枚の同一サイズバッチ [3, 128, 128, 3]
@@ -70,7 +69,7 @@ class TestInstantFilmFrameNode(unittest.TestCase):
             image=tensor_in,
             frame_format="Portrait (Vertical)",
             fit_mode="Keep Aspect",
-            paper_tone="Auto (構図連動)",
+            paper_tone="Auto (Match Format)",
             emulation_strength=50,
             caption_text="Multi Batch",
             date_string="random",
@@ -130,20 +129,29 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         # 入力パラメータおよびデフォルト値の検証
         input_types = self.node.INPUT_TYPES()
         req = input_types["required"]
-        self.assertEqual(req["paper_tone"][1]["default"], "Auto (構図連動)")
-        self.assertEqual(req["paper_texture"][1]["default"], 50)
+        self.assertEqual(req["paper_tone"][1]["default"], "Auto (Match Format)")
+        self.assertEqual(req["paper_texture"][1]["default"], 30)
         self.assertEqual(req["font_choice"][1]["default"], "Auto")
         self.assertIn("style_font_groups", req["font_choice"][1])
         self.assertEqual(req["handwriting_wobble"][1]["default"], 50)
         self.assertEqual(req["date_string"][1]["default"], "today")
+        self.assertIn("film_tone", req)
+        self.assertEqual(req["film_tone"][1]["default"], "Auto (Match Format)")
+        self.assertIn("crop_position", req)
+        self.assertNotIn("Auto (Smart Subject)", req["crop_position"][0])
+        self.assertIn("pan_x", req)
+        self.assertIn("pan_y", req)
+        self.assertIn("seed", req)
 
         opt = input_types["optional"]
         self.assertIn("subject_mask", opt)
         self.assertEqual(opt["subject_mask"][0], "MASK")
-        self.assertIn("film_tone", opt)
-        self.assertEqual(opt["film_tone"][1]["default"], "Auto (構図連動)")
-        # 削除された旧パラメータが存在しないこと
+        # 削除・断捨離された旧パラメータが存在しないこと
+        self.assertNotIn("crop_zoom", req)
+        self.assertNotIn("crop_zoom", opt)
+        self.assertNotIn("style_preset", req)
         self.assertNotIn("style_preset", opt)
+        self.assertNotIn("frame_aspect", req)
         self.assertNotIn("frame_aspect", opt)
 
     def test_node_font_choice_integration(self):
@@ -152,8 +160,8 @@ class TestInstantFilmFrameNode(unittest.TestCase):
         out_img, win_mask, card_mask, out_text = self.node.apply_frame(
             image=tensor_in,
             frame_format="Portrait (Vertical)",
-            handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-            font_choice="Yusei Magic (油性マジック)",
+            handwriting_style="Traveler Marker (Chisel Tip)",
+            font_choice="Yusei Magic (Permanent Marker)",
             caption_text="Marker Yusei Test",
         )
         self.assertEqual(out_img.shape[0], 1)

@@ -60,10 +60,9 @@ FRAME_SPECS: Dict[str, Dict[str, Any]] = {
     },
 }
 
-# クロップ位置アンカー定義 (9方向 + スマート被写体自動)
+# クロップ位置アンカー定義 (9方向アンカー)
 CROP_POSITIONS = [
     "Center",
-    "Auto (Smart Subject)",
     "Top",
     "Bottom",
     "Left",
@@ -76,8 +75,8 @@ CROP_POSITIONS = [
 
 # 独立フィルム現像トーンプロファイル
 FILM_TONES: Dict[str, Dict[str, Any]] = {
-    "Auto (構図連動)": {},
-    "Modern Clear (instax風ハイキー)": {
+    "Auto (Match Format)": {},
+    "Modern Clear (instax)": {
         "black_lift": (0.16, 0.12, 0.20),     # マゼンタ寄りのクリアな黒浮き
         "highlight_tint": (1.00, 0.94, 0.97), # 明るい人肌ハイキー
         "saturation": 1.15,
@@ -88,7 +87,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 1.8,
         "roller_unevenness": 0.04,
     },
-    "70s Warm Vintage (SX-70風濃厚暖色)": {
+    "70s Warm Vintage (SX-70)": {
         "black_lift": (0.22, 0.17, 0.26),     # クラシックな濃厚青紫黒浮き
         "highlight_tint": (1.00, 0.88, 0.72), # 濃厚な夕暮れクリームハイライト
         "saturation": 0.82,
@@ -99,7 +98,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 3.0,
         "roller_unevenness": 0.08,
     },
-    "90s Cool Snap (600風青緑スナップ)": {
+    "90s Cool Snap (Polaroid 600)": {
         "black_lift": (0.15, 0.22, 0.25),     # 90年代ポラ特有の青緑黒浮き
         "highlight_tint": (0.94, 0.98, 0.88),
         "saturation": 0.88,
@@ -110,7 +109,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 2.4,
         "roller_unevenness": 0.06,
     },
-    "Archival Sepia (几帳面な記録・セピア)": {
+    "Archival Sepia (Documentary)": {
         "black_lift": (0.26, 0.22, 0.15),     # 濃厚なセピア・アンバー黒浮き
         "highlight_tint": (0.92, 0.86, 0.72),
         "saturation": 0.60,
@@ -121,7 +120,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 2.6,
         "roller_unevenness": 0.10,
     },
-    "Cinematic Noir (クール退色シネマ)": {
+    "Cinematic Noir (Faded Film)": {
         "black_lift": (0.08, 0.14, 0.25),     # クールダーク
         "highlight_tint": (0.84, 0.90, 1.00), # 青白いシネマティックハイライト
         "saturation": 0.68,
@@ -132,7 +131,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 3.2,
         "roller_unevenness": 0.08,
     },
-    "Bypass (色調変更なし)": {
+    "Bypass (No Filter)": {
         "black_lift": (0.0, 0.0, 0.0),
         "highlight_tint": (1.0, 1.0, 1.0),
         "saturation": 1.0,
@@ -147,9 +146,9 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
 
 # 構図連動デフォルトトーン（Smart Default）
 DEFAULT_FORMAT_TONES: Dict[str, str] = {
-    "Portrait (Vertical)": "Modern Clear (instax風ハイキー)",
-    "Square (Polaroid)": "70s Warm Vintage (SX-70風濃厚暖色)",
-    "Landscape (Wide)": "90s Cool Snap (600風青緑スナップ)",
+    "Portrait (Vertical)": "Modern Clear (instax)",
+    "Square (Polaroid)": "70s Warm Vintage (SX-70)",
+    "Landscape (Wide)": "90s Cool Snap (Polaroid 600)",
 }
 
 # 構図連動デフォルト用紙
@@ -183,118 +182,118 @@ PAPER_TONES: Dict[str, Dict[str, Any]] = {
     },
 }
 
-PAPER_CHOICES = ["Auto (構図連動)"] + list(PAPER_TONES.keys())
+PAPER_CHOICES = ["Auto (Match Format)"] + list(PAPER_TONES.keys())
 
 # インク色定義 (RGB)
 INK_COLORS: Dict[str, Tuple[int, int, int]] = {
-    # 1. 定番・油性マーカー (マッキー系)
-    "Marker Black (油性マッキー黒)": (24, 25, 28),
-    "Marker Red (油性マッキー赤)": (208, 32, 40),
-    "Marker Blue (油性マッキー青)": (26, 68, 172),
-    # 2. アイドル・デコ (ポスカ顔料系)
-    "Posca Pink (アイドルピンク)": (246, 65, 142),
-    "Posca Yellow (ビビッドイエロー)": (226, 162, 8),      # 白地でも白飛びしない濃厚カナリアイエロー
-    "Posca Sky Blue (パステルスカイ)": (54, 184, 240),
-    "Posca Lime (パステルグリーン)": (52, 160, 56),        # 白地でも輪郭が立つ高視認性ライムグリーン
-    "Posca Violet (ラベンダーパープル)": (162, 86, 212),
-    "Posca Orange (ビビッドオレンジ)": (232, 88, 16),       # 白飛びを防ぎパキッと締まる高発色オレンジ
-    "Posca White (不透明ホワイト)": (252, 252, 254),
-    # 3. キラキラ・金属粉 (メタリックラメ系)
-    "Glitter Gold (ゴールドラメ)": (226, 186, 88),
-    "Metallic Silver (シルバーラメ)": (218, 222, 230),
-    # 4. クラシック・記録 (ボールペン・スタンプ系)
-    "Ballpoint Blue (青ボールペン)": (32, 64, 150),
-    "Stamp Navy (記録スタンプ紺)": (36, 60, 105),
+    # 1. Permanent Marker (Oil-based)
+    "Marker Black (Permanent)": (24, 25, 28),
+    "Marker Red (Permanent)": (208, 32, 40),
+    "Marker Blue (Permanent)": (26, 68, 172),
+    # 2. Deco & Pop (Opaque Acrylic Paint)
+    "Posca Pink (Opaque Paint)": (246, 65, 142),
+    "Posca Yellow (Opaque Paint)": (226, 162, 8),      # High saturation yellow
+    "Posca Sky Blue (Opaque Paint)": (54, 184, 240),
+    "Posca Lime (Opaque Paint)": (52, 160, 56),        # High contrast lime green
+    "Posca Violet (Opaque Paint)": (162, 86, 212),
+    "Posca Orange (Opaque Paint)": (232, 88, 16),       # High saturation orange
+    "Posca White (Opaque Paint)": (252, 252, 254),
+    # 3. Metallic Flakes (Specular Glitter)
+    "Glitter Gold (Metallic)": (226, 186, 88),
+    "Metallic Silver (Metallic)": (218, 222, 230),
+    # 4. Classic & Stamp (Ballpoint & Rubber Stamp)
+    "Ballpoint Blue (Ballpoint)": (32, 64, 150),
+    "Stamp Navy (Ink Stamp)": (36, 60, 105),
 }
 
 # 手書きスタイル枠（第1階層カテゴリ）
 HANDWRITING_STYLES = [
-    "Diary Pen (日常メモ・大人の走り書き)",
-    "Heisei Pop (チェキ・ポスカ丸文字)",
-    "Traveler Marker (太マーカー・油性マジック)",
-    "Archivist Note (万年筆・記録・古文書)",
-    "Cinema Monologue (繊細独白・英字スクリプト)",
-    "All Fonts (全書体から選択)",
+    "Diary Pen (Casual Notes)",
+    "Heisei Pop (Round Cheki)",
+    "Traveler Marker (Chisel Tip)",
+    "Archivist Note (Fountain Pen)",
+    "Cinema Monologue (Subtitles & Script)",
+    "All Fonts (Direct Access)",
 ]
 
 # 手書きスタイル枠ごとの収録フォント選択肢（第2階層バリエーション）
 STYLE_FONT_GROUPS: Dict[str, list] = {
-    "Diary Pen (日常メモ・大人の走り書き)": [
+    "Diary Pen (Casual Notes)": [
         "Auto",
-        "適当ポエム (無造作日常メモ)",
-        "適当ポエム Bold (サインペン)",
-        "Zen Kurenaido (丁寧ボールペン)",
-        "Yomogi (繊細独白)",
-        "851手書き雑 (殴り書きメモ)",
-        "無心 (脱力手書き)",
+        "Tekitou Poem (Casual Notes)",
+        "Tekitou Poem Bold (Sign Pen)",
+        "Zen Kurenaido (Ballpoint)",
+        "Yomogi (Delicate Script)",
+        "851 Tegaki Zatsu (Quick Scribble)",
+        "Mushin (Relaxed Script)",
     ],
-    "Heisei Pop (チェキ・ポスカ丸文字)": [
+    "Heisei Pop (Round Cheki)": [
         "Auto",
-        "瀬戸フォント (親しみ丸文字)",
-        "Hachi Maru Pop (昭和平成ポップ)",
-        "FZコロタ (カフェ細字)",
+        "Seto Font (Round Pop)",
+        "Hachi Maru Pop (Retro Pop)",
+        "FZ Korota (Cafe Light)",
     ],
-    "Traveler Marker (太マーカー・油性マジック)": [
+    "Traveler Marker (Chisel Tip)": [
         "Auto",
-        "適当ポエム Bold (サインペン)",
-        "Yusei Magic (油性マジック)",
-        "851マカポップ (太マーカー)",
-        "RocknRoll One (活字ポップ)",
+        "Tekitou Poem Bold (Sign Pen)",
+        "Yusei Magic (Permanent Marker)",
+        "851 MakaPop (Thick Marker)",
+        "RocknRoll One (Geometric Pop)",
     ],
-    "Archivist Note (万年筆・記録・古文書)": [
+    "Archivist Note (Fountain Pen)": [
         "Auto",
-        "Yuji Syuku (佑字 肅・万年筆)",
-        "Klee One (几帳面硬筆)",
-        "なにフォント (筆ペン)",
-        "851チカラヅヨク (感情筆致)",
+        "Yuji Syuku (Fountain Pen)",
+        "Klee One (Neat Pen)",
+        "Nani Font (Brush Pen)",
+        "851 Chikara (Emotional Brush)",
     ],
-    "Cinema Monologue (繊細独白・英字スクリプト)": [
+    "Cinema Monologue (Subtitles & Script)": [
         "Auto",
-        "しねきゃぷしょん (映画字幕)",
-        "Caveat Brush (流麗英字)",
-        "Pinyon Script (流麗カリグラフィー)",
-        "Slackside One (脱力サインペン)",
+        "Cinecaption (Cinema Subtitle)",
+        "Caveat Brush (Casual Brush)",
+        "Pinyon Script (Calligraphy)",
+        "Slackside One (Relaxed Felt)",
     ],
 }
 
 # 全フォント一覧 (全20書体)
 ALL_AVAILABLE_FONTS = [
-    # Traveler系
-    "Yusei Magic (油性マジック)",
-    "851マカポップ (太マーカー)",
-    "RocknRoll One (活字ポップ)",
-    # Diary系
-    "適当ポエム (無造作日常メモ)",
-    "適当ポエム Bold (サインペン)",
-    "Zen Kurenaido (丁寧ボールペン)",
-    "Yomogi (繊細独白)",
-    "851手書き雑 (殴り書きメモ)",
-    "無心 (脱力手書き)",
-    # Heisei系
-    "瀬戸フォント (親しみ丸文字)",
-    "Hachi Maru Pop (昭和平成ポップ)",
-    "FZコロタ (カフェ細字)",
-    # Archivist系
-    "Yuji Syuku (佑字 肅・万年筆)",
-    "Klee One (几帳面硬筆)",
-    "なにフォント (筆ペン)",
-    "851チカラヅヨク (感情筆致)",
-    # Cinema / English系
-    "しねきゃぷしょん (映画字幕)",
-    "Caveat Brush (流麗英字)",
-    "Pinyon Script (流麗カリグラフィー)",
-    "Slackside One (脱力サインペン)",
+    # Traveler
+    "Yusei Magic (Permanent Marker)",
+    "851 MakaPop (Thick Marker)",
+    "RocknRoll One (Geometric Pop)",
+    # Diary
+    "Tekitou Poem (Casual Notes)",
+    "Tekitou Poem Bold (Sign Pen)",
+    "Zen Kurenaido (Ballpoint)",
+    "Yomogi (Delicate Script)",
+    "851 Tegaki Zatsu (Quick Scribble)",
+    "Mushin (Relaxed Script)",
+    # Heisei Pop
+    "Seto Font (Round Pop)",
+    "Hachi Maru Pop (Retro Pop)",
+    "FZ Korota (Cafe Light)",
+    # Archivist
+    "Yuji Syuku (Fountain Pen)",
+    "Klee One (Neat Pen)",
+    "Nani Font (Brush Pen)",
+    "851 Chikara (Emotional Brush)",
+    # Cinema / English
+    "Cinecaption (Cinema Subtitle)",
+    "Caveat Brush (Casual Brush)",
+    "Pinyon Script (Calligraphy)",
+    "Slackside One (Relaxed Felt)",
 ]
-STYLE_FONT_GROUPS["All Fonts (全書体から選択)"] = ["Auto"] + ALL_AVAILABLE_FONTS
+STYLE_FONT_GROUPS["All Fonts (Direct Access)"] = ["Auto"] + ALL_AVAILABLE_FONTS
 
 # スタイル枠 Auto 時の推奨デフォルトフォント
 STYLE_DEFAULT_FONTS: Dict[str, str] = {
-    "Diary Pen (日常メモ・大人の走り書き)": "適当ポエム (無造作日常メモ)",
-    "Heisei Pop (チェキ・ポスカ丸文字)": "瀬戸フォント (親しみ丸文字)",
-    "Traveler Marker (太マーカー・油性マジック)": "適当ポエム Bold (サインペン)",
-    "Archivist Note (万年筆・記録・古文書)": "Yuji Syuku (佑字 肅・万年筆)",
-    "Cinema Monologue (繊細独白・英字スクリプト)": "しねきゃぷしょん (映画字幕)",
-    "All Fonts (全書体から選択)": "適当ポエム (無造作日常メモ)",
+    "Diary Pen (Casual Notes)": "Tekitou Poem (Casual Notes)",
+    "Heisei Pop (Round Cheki)": "Seto Font (Round Pop)",
+    "Traveler Marker (Chisel Tip)": "Tekitou Poem Bold (Sign Pen)",
+    "Archivist Note (Fountain Pen)": "Yuji Syuku (Fountain Pen)",
+    "Cinema Monologue (Subtitles & Script)": "Cinecaption (Cinema Subtitle)",
+    "All Fonts (Direct Access)": "Tekitou Poem (Casual Notes)",
 }
 
 # 全フォント候補（ComfyUIウィジェット用フラット一覧）
@@ -302,60 +301,60 @@ FONT_CHOICES = ["Auto"] + ALL_AVAILABLE_FONTS
 
 # 手書きフォント名 ⇄ ファイル名マッピング (全20書体)
 HANDWRITING_FONTS: Dict[str, str] = {
-    # 1. Traveler Marker系
-    "Yusei Magic (油性マジック)": "YuseiMagic-Regular.ttf",
-    "851マカポップ (太マーカー)": "851MkPOP_101.ttf",
-    "RocknRoll One (活字ポップ)": "RocknRollOne-Regular.ttf",
-    # 2. Diary Pen系
-    "適当ポエム (無造作日常メモ)": "TekitouPoem.ttf",
-    "適当ポエム Bold (サインペン)": "TekitouPoem_Bold.ttf",
-    "Zen Kurenaido (丁寧ボールペン)": "ZenKurenaido-Regular.ttf",
-    "851手書き雑 (殴り書きメモ)": "851tegaki_zatsu_normal_0883.ttf",
-    "無心 (脱力手書き)": "mushin.otf",
-    # 3. Heisei Pop系
-    "瀬戸フォント (親しみ丸文字)": "SetoFont.ttf",
-    "Hachi Maru Pop (昭和平成ポップ)": "HachiMaruPop-Regular.ttf",
-    "FZコロタ (カフェ細字)": "FZ-Korota-light.ttf",
-    # 4. Archivist Note系
-    "Yuji Syuku (佑字 肅・万年筆)": "YujiSyuku-Regular.ttf",
-    "Klee One (几帳面硬筆)": "KleeOne-Regular.ttf",
-    "なにフォント (筆ペン)": "NaniFont-Regular.ttf",
-    "851チカラヅヨク (感情筆致)": "851CHIKARA-DZUYOKU_kanaA_004.ttf",
-    # 5. Cinema Monologue / English系
-    "しねきゃぷしょん (映画字幕)": "cinecaption.ttf",
-    "Pinyon Script (流麗カリグラフィー)": "PinyonScript-Regular.ttf",
-    "Yomogi (繊細独白)": "Yomogi-Regular.ttf",
-    "Caveat Brush (流麗英字)": "CaveatBrush-Regular.ttf",
-    "Slackside One (脱力サインペン)": "SlacksideOne-Regular.ttf",
+    # 1. Traveler Marker
+    "Yusei Magic (Permanent Marker)": "YuseiMagic-Regular.ttf",
+    "851 MakaPop (Thick Marker)": "851MkPOP_101.ttf",
+    "RocknRoll One (Geometric Pop)": "RocknRollOne-Regular.ttf",
+    # 2. Diary Pen
+    "Tekitou Poem (Casual Notes)": "TekitouPoem.ttf",
+    "Tekitou Poem Bold (Sign Pen)": "TekitouPoem_Bold.ttf",
+    "Zen Kurenaido (Ballpoint)": "ZenKurenaido-Regular.ttf",
+    "851 Tegaki Zatsu (Quick Scribble)": "851tegaki_zatsu_normal_0883.ttf",
+    "Mushin (Relaxed Script)": "mushin.otf",
+    # 3. Heisei Pop
+    "Seto Font (Round Pop)": "SetoFont.ttf",
+    "Hachi Maru Pop (Retro Pop)": "HachiMaruPop-Regular.ttf",
+    "FZ Korota (Cafe Light)": "FZ-Korota-light.ttf",
+    # 4. Archivist Note
+    "Yuji Syuku (Fountain Pen)": "YujiSyuku-Regular.ttf",
+    "Klee One (Neat Pen)": "KleeOne-Regular.ttf",
+    "Nani Font (Brush Pen)": "NaniFont-Regular.ttf",
+    "851 Chikara (Emotional Brush)": "851CHIKARA-DZUYOKU_kanaA_004.ttf",
+    # 5. Cinema Monologue / English
+    "Cinecaption (Cinema Subtitle)": "cinecaption.ttf",
+    "Pinyon Script (Calligraphy)": "PinyonScript-Regular.ttf",
+    "Yomogi (Delicate Script)": "Yomogi-Regular.ttf",
+    "Caveat Brush (Casual Brush)": "CaveatBrush-Regular.ttf",
+    "Slackside One (Relaxed Felt)": "SlacksideOne-Regular.ttf",
 }
 
 # フォントごとの視覚サイズ自動正規化係数 (Visual Size Normalization)
 FONT_NORM_FACTORS: Dict[str, float] = {
-    # 1. Traveler Marker系
-    "Yusei Magic (油性マジック)": 0.98,
-    "851マカポップ (太マーカー)": 0.95,
-    "RocknRoll One (活字ポップ)": 0.95,
-    # 2. Diary Pen系
-    "適当ポエム (無造作日常メモ)": 1.05,
-    "適当ポエム Bold (サインペン)": 1.05,
-    "Zen Kurenaido (丁寧ボールペン)": 1.05,
-    "851手書き雑 (殴り書きメモ)": 1.08,
-    "無心 (脱力手書き)": 1.04,
-    # 3. Heisei Pop系
-    "瀬戸フォント (親しみ丸文字)": 1.00,
-    "Hachi Maru Pop (昭和平成ポップ)": 0.98,
-    "FZコロタ (カフェ細字)": 1.12,
-    # 4. Archivist Note系
-    "Yuji Syuku (佑字 肅・万年筆)": 1.05,
-    "Klee One (几帳面硬筆)": 1.06,
-    "なにフォント (筆ペン)": 1.00,
-    "851チカラヅヨク (感情筆致)": 1.02,
-    # 5. Cinema Monologue / English系
-    "しねきゃぷしょん (映画字幕)": 1.04,
-    "Pinyon Script (流麗カリグラフィー)": 1.25,
-    "Yomogi (繊細独白)": 1.10,
-    "Caveat Brush (流麗英字)": 1.15,
-    "Slackside One (脱力サインペン)": 1.18,
+    # 1. Traveler Marker
+    "Yusei Magic (Permanent Marker)": 0.98,
+    "851 MakaPop (Thick Marker)": 0.95,
+    "RocknRoll One (Geometric Pop)": 0.95,
+    # 2. Diary Pen
+    "Tekitou Poem (Casual Notes)": 1.05,
+    "Tekitou Poem Bold (Sign Pen)": 1.05,
+    "Zen Kurenaido (Ballpoint)": 1.05,
+    "851 Tegaki Zatsu (Quick Scribble)": 1.08,
+    "Mushin (Relaxed Script)": 1.04,
+    # 3. Heisei Pop
+    "Seto Font (Round Pop)": 1.00,
+    "Hachi Maru Pop (Retro Pop)": 0.98,
+    "FZ Korota (Cafe Light)": 1.12,
+    # 4. Archivist Note
+    "Yuji Syuku (Fountain Pen)": 1.05,
+    "Klee One (Neat Pen)": 1.06,
+    "Nani Font (Brush Pen)": 1.00,
+    "851 Chikara (Emotional Brush)": 1.02,
+    # 5. Cinema Monologue / English
+    "Cinecaption (Cinema Subtitle)": 1.04,
+    "Pinyon Script (Calligraphy)": 1.25,
+    "Yomogi (Delicate Script)": 1.10,
+    "Caveat Brush (Casual Brush)": 1.15,
+    "Slackside One (Relaxed Felt)": 1.18,
 }
 
 # 全水準漢字を網羅するフォールバックフォント（約16,100字収録）
@@ -366,7 +365,7 @@ FONT_FILE_NORM_FACTORS: Dict[str, float] = {}
 for _disp_name, _file_name in HANDWRITING_FONTS.items():
     if _disp_name in FONT_NORM_FACTORS:
         FONT_FILE_NORM_FACTORS[_file_name] = FONT_NORM_FACTORS[_disp_name]
-FONT_FILE_NORM_FACTORS[FALLBACK_FONT_FILE] = FONT_NORM_FACTORS.get("適当ポエム (無造作日常メモ)", 1.05)
+FONT_FILE_NORM_FACTORS[FALLBACK_FONT_FILE] = FONT_NORM_FACTORS.get("Tekitou Poem (Casual Notes)", 1.05)
 
 
 def get_font_norm_factor(font_key_or_file: str) -> float:
@@ -384,105 +383,105 @@ def get_font_norm_factor(font_key_or_file: str) -> float:
 
 # インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
 INK_PHYSICS: Dict[str, Dict[str, Any]] = {
-    # 1. 定番・油性マーカー (マッキー系)
-    "Marker Black (油性マッキー黒)": {
+    # 1. Permanent Marker (Oil-based)
+    "Marker Black (Permanent)": {
         "pen_type": "marker",
-        "bleed_radius": 0.65,         # フェルト芯から染み出る微小滲み
-        "unevenness": 0.12,          # インク溜まり・濃度ムラ
-        "opacity": 0.96,             # 濃厚な油性染料
+        "bleed_radius": 0.65,         # Capillary ink bleed into paper fibers
+        "unevenness": 0.12,          # Ink pooling and concentration variations
+        "opacity": 0.96,             # Dense permanent dye
         "glitter": 0.0,
     },
-    "Marker Red (油性マッキー赤)": {
+    "Marker Red (Permanent)": {
         "pen_type": "marker",
         "bleed_radius": 0.65,
         "unevenness": 0.14,
         "opacity": 0.95,
         "glitter": 0.0,
     },
-    "Marker Blue (油性マッキー青)": {
+    "Marker Blue (Permanent)": {
         "pen_type": "marker",
         "bleed_radius": 0.60,
         "unevenness": 0.14,
         "opacity": 0.95,
         "glitter": 0.0,
     },
-    # 2. アイドル・デコ (ポスカ顔料系: 高隠蔽・マット均一)
-    "Posca Pink (アイドルピンク)": {
+    # 2. Deco & Pop (Opaque Acrylic Paint)
+    "Posca Pink (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.25,
         "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Posca Yellow (ビビッドイエロー)": {
+    "Posca Yellow (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.25,
         "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Posca Sky Blue (パステルスカイ)": {
+    "Posca Sky Blue (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.25,
         "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Posca Lime (パステルグリーン)": {
+    "Posca Lime (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.25,
         "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Posca Violet (ラベンダーパープル)": {
+    "Posca Violet (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.25,
         "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Posca Orange (ビビッドオレンジ)": {
+    "Posca Orange (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.25,
         "unevenness": 0.06,
         "opacity": 0.99,
         "glitter": 0.0,
     },
-    "Posca White (不透明ホワイト)": {
+    "Posca White (Opaque Paint)": {
         "pen_type": "posca",
         "bleed_radius": 0.20,
         "unevenness": 0.04,
         "opacity": 1.00,
         "glitter": 0.0,
     },
-    # 3. キラキラ・金属粉 (メタリックラメ系: スペキュラ反射)
-    "Glitter Gold (ゴールドラメ)": {
+    # 3. Metallic Flakes (Specular Glitter)
+    "Glitter Gold (Metallic)": {
         "pen_type": "metallic",
         "bleed_radius": 0.10,
         "unevenness": 0.22,
         "opacity": 0.95,
         "glitter": 0.45,
     },
-    "Metallic Silver (シルバーラメ)": {
+    "Metallic Silver (Metallic)": {
         "pen_type": "metallic",
         "bleed_radius": 0.10,
         "unevenness": 0.25,
         "opacity": 0.92,
         "glitter": 0.40,
     },
-    # 4. クラシック・記録 (ボールペン・スタンプ系)
-    "Ballpoint Blue (青ボールペン)": {
+    # 4. Classic & Stamp (Ballpoint & Rubber Stamp)
+    "Ballpoint Blue (Ballpoint)": {
         "pen_type": "ballpoint",
         "bleed_radius": 0.20,
-        "unevenness": 0.22,          # 筆圧かすれ・高周波スクラッチ
+        "unevenness": 0.22,          # Pen pressure scratch & high frequency texture
         "opacity": 0.88,
         "glitter": 0.0,
     },
-    "Stamp Navy (記録スタンプ紺)": {
+    "Stamp Navy (Ink Stamp)": {
         "pen_type": "stamp",
         "bleed_radius": 0.50,
-        "unevenness": 0.30,          # ゴム印・万年筆のインク抜け・かすれ
+        "unevenness": 0.30,          # Rubber stamp & fountain pen shading
         "opacity": 0.89,
         "glitter": 0.0,
     },
@@ -492,10 +491,10 @@ INK_PHYSICS: Dict[str, Dict[str, Any]] = {
 def resolve_ink_key(key: str) -> str:
     """インクカラー名を検証し、未指定または不正値の場合はデフォルトを返す"""
     if not key:
-        return "Marker Black (油性マッキー黒)"
+        return "Marker Black (Permanent)"
     if key in INK_COLORS:
         return key
-    return "Marker Black (油性マッキー黒)"
+    return "Marker Black (Permanent)"
 
 
 def get_ink_color_rgb(key: str) -> Tuple[int, int, int]:
@@ -505,7 +504,7 @@ def get_ink_color_rgb(key: str) -> Tuple[int, int, int]:
 
 def get_ink_physics(key: str) -> Dict[str, Any]:
     canonical = resolve_ink_key(key)
-    return INK_PHYSICS.get(canonical, INK_PHYSICS["Marker Black (油性マッキー黒)"])
+    return INK_PHYSICS.get(canonical, INK_PHYSICS["Marker Black (Permanent)"])
 
 LAYOUT_MODES = [
     "Center Caption + Right Date",
@@ -521,32 +520,30 @@ class InstantFrameConfig:
     frame_format: str = "Portrait (Vertical)"
     # Level 2: アスペクト適合
     fit_mode: str = "Crop to Window"
+    crop_position: str = "Center"
+    pan_x: float = 0.0
+    pan_y: float = 0.0
     # Level 3: 現像エミュレーション
+    film_tone: str = "Auto (Match Format)"
     emulation_strength: int = 65  # 0 to 100
     # Level 4: 印画紙マテリアル
-    paper_tone: str = "Auto (構図連動)"
-    paper_texture: int = 50       # 0 to 100
+    paper_tone: str = "Auto (Match Format)"
+    paper_texture: int = 30       # 0 to 100
     # Level 5: 手書きタイポグラフィ
     caption_text: str = ""
     date_string: str = "today"
-    handwriting_style: str = "Diary Pen (日常メモ・大人の走り書き)"
+    handwriting_style: str = "Diary Pen (Casual Notes)"
     font_choice: str = "Auto"
-    ink_color: str = "Marker Black (油性マッキー黒)"
+    ink_color: str = "Marker Black (Permanent)"
     layout_mode: str = "Center Caption + Right Date"
     font_scale: float = 1.0
     handwriting_wobble: int = 50  # 0 to 100
-    # クロップ微調整
-    crop_position: str = "Center"
-    crop_zoom: float = 1.0
-    pan_x: float = 0.0
-    pan_y: float = 0.0
+    # System: シード
     seed: int = 0
     # スマート被写体フレーミング (SAMマスク / AIエージェント共通)
     subject_mask: Optional[Any] = None  # np.ndarray [H, W] float32
     subject_bbox: Optional[Tuple[float, float, float, float]] = None  # (x0, y0, x1, y1) in 0.0~1.0
     focus_point: Optional[Tuple[float, float]] = None  # (cx, cy) in 0.0~1.0
-    # 独立フィルム現像トーン（構図連動 Smart Default または個別指定）
-    film_tone: str = "Auto (構図連動)"
 
 
 def resolve_date_string(date_string: str, seed: int = 0) -> str:
@@ -580,22 +577,17 @@ def resolve_handwriting_font(
     スタイル枠 (style_name) とフォント選択 (font_choice) から、
     使用するフォントファイル名と視覚正規化係数を解決する。
     """
-    eff_style = style_name or "Diary Pen (日常メモ・大人の走り書き)"
+    eff_style = style_name or "Diary Pen (Casual Notes)"
     eff_choice = (font_choice or "").strip()
 
     # 1. font_choice が Auto または未指定の場合
     if not eff_choice or eff_choice == "Auto":
-        font_key = STYLE_DEFAULT_FONTS.get(eff_style, "適当ポエム (無造作日常メモ)")
+        font_key = STYLE_DEFAULT_FONTS.get(eff_style, "Tekitou Poem (Casual Notes)")
     else:
         font_key = eff_choice
 
     # 2. フォントファイル名の特定
-    font_file = HANDWRITING_FONTS.get(font_key)
-    if not font_file:
-        if font_key.endswith(".ttf") or font_key.endswith(".otf"):
-            font_file = font_key
-        else:
-            font_file = FALLBACK_FONT_FILE
+    font_file = HANDWRITING_FONTS.get(font_key, FALLBACK_FONT_FILE)
 
     # 3. 正規化係数の取得
     norm_factor = get_font_norm_factor(font_key)

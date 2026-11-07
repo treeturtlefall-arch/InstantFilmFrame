@@ -37,6 +37,9 @@
    - フォント別の視覚サイズ自動正規化、インク物理プロファイル（滲み、かすれ、ラメ反射、マット顔料等）を完備。
 7. **ComfyUI 非依存の純粋コアエンジン (`instant_frame.py`)**
    - NumPy + Pillow のみで完結する描画エンジンとして設計し、のちの `InstantFilmFrame-agent`（CLI / AIエージェントスキル）へそのまま移植・共有できる構造を維持。
+8. **英語プライマリ（English-Primary）アーキテクチャの徹底**
+   - ComfyUIのUIウィジェット選択肢、内部辞書キー、定数名をすべて国際標準の英語表記（例: `Auto (Match Format)`, `Modern Clear (instax)`, `Diary Pen (Casual Notes)`, `Marker Black (Permanent)` 等）に統一。
+   - ワークフロー共有時の文字化けリスクを完全排除し、CLIや外部スクリプトからの呼び出しやすさを最大化。未公開パッケージとしてレガシー互換レイヤーを持たず、クリーンな設計を維持。
 
 ---
 

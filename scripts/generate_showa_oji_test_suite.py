@@ -207,9 +207,9 @@ def main():
         emulation_strength=65,
         caption_text="王子駅前・昭和の夕暮れ",
         date_string="'82 10 24",
-        handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-        font_choice="適当ポエム (無造作日常メモ)",
-        ink_color="Ballpoint Blue (青ボールペン)",
+        handwriting_style="Diary Pen (Casual Notes)",
+        font_choice="Tekitou Poem (Casual Notes)",
+        ink_color="Ballpoint Blue (Ballpoint)",
         seed=42,
     )
     p = os.path.join(p1_dir, "01_Landscape_Crop.png")
@@ -223,9 +223,9 @@ def main():
         emulation_strength=65,
         caption_text="王子駅前・昭和の夕暮れ (全体収容)",
         date_string="'82 10 24",
-        handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-        font_choice="適当ポエム (無造作日常メモ)",
-        ink_color="Ballpoint Blue (青ボールペン)",
+        handwriting_style="Diary Pen (Casual Notes)",
+        font_choice="Tekitou Poem (Casual Notes)",
+        ink_color="Ballpoint Blue (Ballpoint)",
         seed=42,
     )
     p = os.path.join(p1_dir, "02_Landscape_KeepAspect.png")
@@ -239,9 +239,9 @@ def main():
         emulation_strength=65,
         caption_text="王子・都電沿いの午後",
         date_string="'79 05 18",
-        handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-        font_choice="Yusei Magic (油性マジック)",
-        ink_color="Marker Black (油性マッキー黒)",
+        handwriting_style="Traveler Marker (Chisel Tip)",
+        font_choice="Yusei Magic (Permanent Marker)",
+        ink_color="Marker Black (Permanent)",
         seed=42,
     )
     p = os.path.join(p1_dir, "03_Square_Polaroid.png")
@@ -255,9 +255,9 @@ def main():
         emulation_strength=65,
         caption_text="王子の街角",
         date_string="'84 11 03",
-        handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-        font_choice="Zen Kurenaido (丁寧ボールペン)",
-        ink_color="Ballpoint Blue (青ボールペン)",
+        handwriting_style="Diary Pen (Casual Notes)",
+        font_choice="Zen Kurenaido (Ballpoint)",
+        ink_color="Ballpoint Blue (Ballpoint)",
         seed=42,
     )
     p = os.path.join(p1_dir, "04_Portrait_From_Landscape.png")
@@ -271,9 +271,9 @@ def main():
         emulation_strength=65,
         caption_text="路地裏の静寂",
         date_string="'83 08 12",
-        handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-        font_choice="適当ポエム (無造作日常メモ)",
-        ink_color="Ballpoint Blue (青ボールペン)",
+        handwriting_style="Diary Pen (Casual Notes)",
+        font_choice="Tekitou Poem (Casual Notes)",
+        ink_color="Ballpoint Blue (Ballpoint)",
         seed=42,
     )
     p = os.path.join(p1_dir, "05_Vertical_Portrait_PerfectFit.png")
@@ -310,9 +310,9 @@ def main():
             emulation_strength=st_val,
             caption_text="昭和王子・現像強度テスト",
             date_string="'82 10 24",
-            handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-            font_choice="適当ポエム (無造作日常メモ)",
-            ink_color="Ballpoint Blue (青ボールペン)",
+            handwriting_style="Diary Pen (Casual Notes)",
+            font_choice="Tekitou Poem (Casual Notes)",
+            ink_color="Ballpoint Blue (Ballpoint)",
             seed=42,
         )
         p = os.path.join(p2_dir, f"strength_{file_suffix}.png")
@@ -334,11 +334,11 @@ def main():
     p3_dir = os.path.join(OUT_BASE, "03_フィルムトーン比較")
     p3_items = []
     tones = [
-        ("Modern Clear (instax風ハイキー)", "01_Modern_Clear", "Modern Clear: instax風ハイキー (クリア・透明感)"),
-        ("70s Warm Vintage (SX-70風濃厚暖色)", "02_70s_Warm_Vintage", "70s Warm Vintage: SX-70風濃厚暖色 (夕暮れクリーム・琥珀)"),
-        ("90s Cool Snap (600風青緑スナップ)", "03_90s_Cool_Snap", "90s Cool Snap: 600風青緑スナップ (青緑黒浮き・ストリート)"),
-        ("Archival Sepia (几帳面な記録・セピア)", "04_Archival_Sepia", "Archival Sepia: 几帳面な記録 (濃厚セピア・歴史的風合い)"),
-        ("Cinematic Noir (クール退色シネマ)", "05_Cinematic_Noir", "Cinematic Noir: クール退色シネマ (クールダーク・高コントラスト)"),
+        ("Modern Clear (instax)", "01_Modern_Clear", "Modern Clear: instax風ハイキー (クリア・透明感)"),
+        ("70s Warm Vintage (SX-70)", "02_70s_Warm_Vintage", "70s Warm Vintage: SX-70風濃厚暖色 (夕暮れクリーム・琥珀)"),
+        ("90s Cool Snap (Polaroid 600)", "03_90s_Cool_Snap", "90s Cool Snap: 600風青緑スナップ (青緑黒浮き・ストリート)"),
+        ("Archival Sepia (Documentary)", "04_Archival_Sepia", "Archival Sepia: 几帳面な記録 (濃厚セピア・歴史的風合い)"),
+        ("Cinematic Noir (Faded Film)", "05_Cinematic_Noir", "Cinematic Noir: クール退色シネマ (クールダーク・高コントラスト)"),
     ]
 
     for tone_name, file_suffix, label in tones:
@@ -349,9 +349,9 @@ def main():
             emulation_strength=70,
             caption_text="王子本町・風景トーン比較",
             date_string="'81 04 15",
-            handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-            font_choice="Yusei Magic (油性マジック)",
-            ink_color="Ballpoint Blue (青ボールペン)",
+            handwriting_style="Traveler Marker (Chisel Tip)",
+            font_choice="Yusei Magic (Permanent Marker)",
+            ink_color="Ballpoint Blue (Ballpoint)",
             seed=42,
         )
         p = os.path.join(p3_dir, f"tone_{file_suffix}.png")
@@ -374,10 +374,10 @@ def main():
     p4_items = []
 
     papers = [
-        ("Pure White", "01_Pure_White", "Pure White: 清潔な現代純白", "Ballpoint Blue (青ボールペン)"),
-        ("Warm Ivory", "02_Warm_Ivory", "Warm Ivory: ポラロイド標準アイボリー", "Marker Black (油性マッキー黒)"),
-        ("Aged Vintage", "03_Aged_Vintage", "Aged Vintage: 経年ヴィンテージ黄ばみ", "Marker Red (油性マッキー赤)"),
-        ("Matte Black", "04_Matte_Black", "Matte Black: モード黒枠 (Metallic Silver印字)", "Metallic Silver (シルバーラメ)"),
+        ("Pure White", "01_Pure_White", "Pure White: 清潔な現代純白", "Ballpoint Blue (Ballpoint)"),
+        ("Warm Ivory", "02_Warm_Ivory", "Warm Ivory: ポラロイド標準アイボリー", "Marker Black (Permanent)"),
+        ("Aged Vintage", "03_Aged_Vintage", "Aged Vintage: 経年ヴィンテージ黄ばみ", "Marker Red (Permanent)"),
+        ("Matte Black", "04_Matte_Black", "Matte Black: モード黒枠 (Metallic Silver印字)", "Metallic Silver (Metallic)"),
     ]
 
     for paper_name, file_suffix, label, ink in papers:
@@ -389,8 +389,8 @@ def main():
             emulation_strength=65,
             caption_text=f"王子・{paper_name}用紙テスト",
             date_string="'80 09 20",
-            handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-            font_choice="Yusei Magic (油性マジック)",
+            handwriting_style="Traveler Marker (Chisel Tip)",
+            font_choice="Yusei Magic (Permanent Marker)",
             ink_color=ink,
             seed=42,
         )
@@ -417,9 +417,9 @@ def main():
             emulation_strength=65,
             caption_text=f"Paper Texture: {tex_val}",
             date_string="'80 09 20",
-            handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-            font_choice="適当ポエム (無造作日常メモ)",
-            ink_color="Ballpoint Blue (青ボールペン)",
+            handwriting_style="Diary Pen (Casual Notes)",
+            font_choice="Tekitou Poem (Casual Notes)",
+            ink_color="Ballpoint Blue (Ballpoint)",
             seed=42,
         )
         p = os.path.join(p4_dir, f"texture_val_{tex_val:02d}.png")
@@ -444,23 +444,23 @@ def main():
     # 5大スタイルから代表的なフォントを精選
     key_fonts = [
         # 1. Diary Pen
-        ("Diary Pen (日常メモ・大人の走り書き)", "適当ポエム (無造作日常メモ)", "Ballpoint Blue (青ボールペン)", "日常メモ・無造作走り書き (定番)"),
-        ("Diary Pen (日常メモ・大人の走り書き)", "Zen Kurenaido (丁寧ボールペン)", "Ballpoint Blue (青ボールペン)", "丁寧な細字ボールペン"),
-        ("Diary Pen (日常メモ・大人の走り書き)", "851手書き雑 (殴り書きメモ)", "Marker Black (油性マッキー黒)", "殴り書きメモ・勢いある筆致"),
+        ("Diary Pen (Casual Notes)", "Tekitou Poem (Casual Notes)", "Ballpoint Blue (Ballpoint)", "日常メモ・無造作走り書き (定番)"),
+        ("Diary Pen (Casual Notes)", "Zen Kurenaido (Ballpoint)", "Ballpoint Blue (Ballpoint)", "丁寧な細字ボールペン"),
+        ("Diary Pen (Casual Notes)", "851 Tegaki Zatsu (Quick Scribble)", "Marker Black (Permanent)", "殴り書きメモ・勢いある筆致"),
         # 2. Heisei Pop
-        ("Heisei Pop (チェキ・ポスカ丸文字)", "瀬戸フォント (親しみ丸文字)", "Posca Pink (アイドルピンク)", "親しみやすい可愛い丸文字"),
-        ("Heisei Pop (チェキ・ポスカ丸文字)", "Hachi Maru Pop (昭和平成ポップ)", "Posca Pink (アイドルピンク)", "昭和・平成レトロポップ丸文字"),
+        ("Heisei Pop (Round Cheki)", "Seto Font (Round Pop)", "Posca Pink (Opaque Paint)", "親しみやすい可愛い丸文字"),
+        ("Heisei Pop (Round Cheki)", "Hachi Maru Pop (Retro Pop)", "Posca Pink (Opaque Paint)", "昭和・平成レトロポップ丸文字"),
         # 3. Traveler Marker
-        ("Traveler Marker (太マーカー・油性マジック)", "Yusei Magic (油性マジック)", "Marker Black (油性マッキー黒)", "油性マジック・太字の力強さ"),
-        ("Traveler Marker (太マーカー・油性マジック)", "適当ポエム Bold (サインペン)", "Ballpoint Blue (青ボールペン)", "サインペン・自然な太さ"),
-        ("Traveler Marker (太マーカー・油性マジック)", "851マカポップ (太マーカー)", "Marker Black (油性マッキー黒)", "極太マーカーPOP"),
+        ("Traveler Marker (Chisel Tip)", "Yusei Magic (Permanent Marker)", "Marker Black (Permanent)", "油性マジック・太字の力強さ"),
+        ("Traveler Marker (Chisel Tip)", "Tekitou Poem Bold (Sign Pen)", "Ballpoint Blue (Ballpoint)", "サインペン・自然な太さ"),
+        ("Traveler Marker (Chisel Tip)", "851 MakaPop (Thick Marker)", "Marker Black (Permanent)", "極太マーカーPOP"),
         # 4. Archivist Note
-        ("Archivist Note (万年筆・記録・古文書)", "Yuji Syuku (佑字 肅・万年筆)", "Stamp Navy (記録スタンプ紺)", "万年筆・格調高い記録筆致"),
-        ("Archivist Note (万年筆・記録・古文書)", "Klee One (几帳面硬筆)", "Stamp Navy (記録スタンプ紺)", "几帳面な教科書硬筆"),
-        ("Archivist Note (万年筆・記録・古文書)", "なにフォント (筆ペン)", "Stamp Navy (記録スタンプ紺)", "柔らかな筆ペン・和風"),
+        ("Archivist Note (Fountain Pen)", "Yuji Syuku (Fountain Pen)", "Stamp Navy (Ink Stamp)", "万年筆・格調高い記録筆致"),
+        ("Archivist Note (Fountain Pen)", "Klee One (Neat Pen)", "Stamp Navy (Ink Stamp)", "几帳面な教科書硬筆"),
+        ("Archivist Note (Fountain Pen)", "Nani Font (Brush Pen)", "Stamp Navy (Ink Stamp)", "柔らかな筆ペン・和風"),
         # 5. Cinema Monologue
-        ("Cinema Monologue (繊細独白・英字スクリプト)", "しねきゃぷしょん (映画字幕)", "Marker Black (油性マッキー黒)", "クラシック映画字幕フォント"),
-        ("Cinema Monologue (繊細独白・英字スクリプト)", "Pinyon Script (流麗カリグラフィー)", "Marker Black (油性マッキー黒)", "流麗な英字カリグラフィー"),
+        ("Cinema Monologue (Subtitles & Script)", "Cinecaption (Cinema Subtitle)", "Marker Black (Permanent)", "クラシック映画字幕フォント"),
+        ("Cinema Monologue (Subtitles & Script)", "Pinyon Script (Calligraphy)", "Marker Black (Permanent)", "流麗な英字カリグラフィー"),
     ]
 
     for idx, (style, font_name, ink, desc) in enumerate(key_fonts):
@@ -508,12 +508,12 @@ def main():
     p6_items = []
 
     inks = [
-        ("Ballpoint Blue (青ボールペン)", "Pure White", "01_Ballpoint_Blue", "Ballpoint Blue: 青ボールペン (筆圧ムラ・かすれ)"),
-        ("Marker Black (油性マッキー黒)", "Pure White", "02_Marker_Black", "Marker Black: 黒油性マジック (微細滲み・高濃度)"),
-        ("Marker Red (油性マッキー赤)", "Pure White", "03_Sharpie_Red", "Sharpie Red: 赤ペン (鮮烈・メモ注釈感)"),
-        ("Posca Pink (アイドルピンク)", "Pure White", "04_Posca_Pink", "Posca Pink: ポスカ桃 (均一マット顔料・チェキデコ)"),
-        ("Stamp Navy (記録スタンプ紺)", "Warm Ivory", "05_Stamp_Navy", "Stamp Navy: スタンプ紺 (ゴム印・掠れ・万年筆)"),
-        ("Metallic Silver (シルバーラメ)", "Matte Black", "06_Metallic_Silver", "Metallic Silver: 銀インク (黒枠に映える微細金属ラメ反射)"),
+        ("Ballpoint Blue (Ballpoint)", "Pure White", "01_Ballpoint_Blue", "Ballpoint Blue: 青ボールペン (筆圧ムラ・かすれ)"),
+        ("Marker Black (Permanent)", "Pure White", "02_Marker_Black", "Marker Black: 黒油性マジック (微細滲み・高濃度)"),
+        ("Marker Red (Permanent)", "Pure White", "03_Sharpie_Red", "Sharpie Red: 赤ペン (鮮烈・メモ注釈感)"),
+        ("Posca Pink (Opaque Paint)", "Pure White", "04_Posca_Pink", "Posca Pink: ポスカ桃 (均一マット顔料・チェキデコ)"),
+        ("Stamp Navy (Ink Stamp)", "Warm Ivory", "05_Stamp_Navy", "Stamp Navy: スタンプ紺 (ゴム印・掠れ・万年筆)"),
+        ("Metallic Silver (Metallic)", "Matte Black", "06_Metallic_Silver", "Metallic Silver: 銀インク (黒枠に映える微細金属ラメ反射)"),
     ]
 
     for ink_name, paper_name, file_suffix, label in inks:
@@ -524,8 +524,8 @@ def main():
             emulation_strength=65,
             caption_text="王子銀座商店街・インク質感",
             date_string="'83 07 19",
-            handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-            font_choice="Yusei Magic (油性マジック)",
+            handwriting_style="Traveler Marker (Chisel Tip)",
+            font_choice="Yusei Magic (Permanent Marker)",
             ink_color=ink_name,
             seed=42,
         )
@@ -564,15 +564,15 @@ def main():
             "cfg": InstantFrameConfig(
                 frame_format="Landscape (Wide)",
                 fit_mode="Crop to Window",
-                film_tone="70s Warm Vintage (SX-70風濃厚暖色)",
+                film_tone="70s Warm Vintage (SX-70)",
                 paper_tone="Warm Ivory",
                 paper_texture=55,
                 emulation_strength=72,
                 caption_text="王子駅前・昭和の夕暮れ",
                 date_string="'82 10 24",
-                handwriting_style="Archivist Note (万年筆・記録・古文書)",
-                font_choice="Yuji Syuku (佑字 肅・万年筆)",
-                ink_color="Stamp Navy (記録スタンプ紺)",
+                handwriting_style="Archivist Note (Fountain Pen)",
+                font_choice="Yuji Syuku (Fountain Pen)",
+                ink_color="Stamp Navy (Ink Stamp)",
                 seed=101,
             ),
             "file": "showcase_01_retro_street.png",
@@ -584,15 +584,15 @@ def main():
             "cfg": InstantFrameConfig(
                 frame_format="Square (Polaroid)",
                 fit_mode="Crop to Window",
-                film_tone="90s Cool Snap (600風青緑スナップ)",
+                film_tone="90s Cool Snap (Polaroid 600)",
                 paper_tone="Pure White",
                 paper_texture=50,
                 emulation_strength=68,
                 caption_text="都電荒川線、路地裏の記憶",
                 date_string="'91 06 14",
-                handwriting_style="Traveler Marker (太マーカー・油性マジック)",
-                font_choice="Yusei Magic (油性マジック)",
-                ink_color="Marker Black (油性マッキー黒)",
+                handwriting_style="Traveler Marker (Chisel Tip)",
+                font_choice="Yusei Magic (Permanent Marker)",
+                ink_color="Marker Black (Permanent)",
                 seed=202,
             ),
             "file": "showcase_02_polaroid_street.png",
@@ -604,15 +604,15 @@ def main():
             "cfg": InstantFrameConfig(
                 frame_format="Landscape (Wide)",
                 fit_mode="Crop to Window",
-                film_tone="Archival Sepia (几帳面な記録・セピア)",
+                film_tone="Archival Sepia (Documentary)",
                 paper_tone="Aged Vintage",
                 paper_texture=65,
                 emulation_strength=80,
                 caption_text="北区王子・街並み記録写真",
                 date_string="'76 11 08",
-                handwriting_style="Archivist Note (万年筆・記録・古文書)",
-                font_choice="Klee One (几帳面硬筆)",
-                ink_color="Marker Black (油性マッキー黒)",
+                handwriting_style="Archivist Note (Fountain Pen)",
+                font_choice="Klee One (Neat Pen)",
+                ink_color="Marker Black (Permanent)",
                 seed=303,
             ),
             "file": "showcase_03_archival_sepia.png",
@@ -624,15 +624,15 @@ def main():
             "cfg": InstantFrameConfig(
                 frame_format="Portrait (Vertical)",
                 fit_mode="Crop to Window",
-                film_tone="Modern Clear (instax風ハイキー)",
+                film_tone="Modern Clear (instax)",
                 paper_tone="Pure White",
                 paper_texture=45,
                 emulation_strength=60,
                 caption_text="王子・路地裏の光と影",
                 date_string="'84 03 21",
-                handwriting_style="Diary Pen (日常メモ・大人の走り書き)",
-                font_choice="適当ポエム (無造作日常メモ)",
-                ink_color="Ballpoint Blue (青ボールペン)",
+                handwriting_style="Diary Pen (Casual Notes)",
+                font_choice="Tekitou Poem (Casual Notes)",
+                ink_color="Ballpoint Blue (Ballpoint)",
                 seed=404,
             ),
             "file": "showcase_04_instax_portrait.png",
@@ -644,15 +644,15 @@ def main():
             "cfg": InstantFrameConfig(
                 frame_format="Landscape (Wide)",
                 fit_mode="Crop to Window",
-                film_tone="Cinematic Noir (クール退色シネマ)",
+                film_tone="Cinematic Noir (Faded Film)",
                 paper_tone="Matte Black",
                 paper_texture=50,
                 emulation_strength=75,
                 caption_text="Oji Station at Night '85",
                 date_string="'85 12 28",
-                handwriting_style="Cinema Monologue (繊細独白・英字スクリプト)",
-                font_choice="しねきゃぷしょん (映画字幕)",
-                ink_color="Metallic Silver (シルバーラメ)",
+                handwriting_style="Cinema Monologue (Subtitles & Script)",
+                font_choice="Cinecaption (Cinema Subtitle)",
+                ink_color="Metallic Silver (Metallic)",
                 seed=505,
             ),
             "file": "showcase_05_cinematic_black.png",
@@ -664,15 +664,15 @@ def main():
             "cfg": InstantFrameConfig(
                 frame_format="Square (Polaroid)",
                 fit_mode="Crop to Window",
-                film_tone="70s Warm Vintage (SX-70風濃厚暖色)",
+                film_tone="70s Warm Vintage (SX-70)",
                 paper_tone="Warm Ivory",
                 paper_texture=50,
                 emulation_strength=65,
                 caption_text="懐かしの商店街めぐり",
                 date_string="'80 04 29",
-                handwriting_style="Heisei Pop (チェキ・ポスカ丸文字)",
-                font_choice="Hachi Maru Pop (昭和平成ポップ)",
-                ink_color="Marker Red (油性マッキー赤)",
+                handwriting_style="Heisei Pop (Round Cheki)",
+                font_choice="Hachi Maru Pop (Retro Pop)",
+                ink_color="Marker Red (Permanent)",
                 seed=606,
             ),
             "file": "showcase_06_pop_retro.png",
