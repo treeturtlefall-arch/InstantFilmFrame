@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comfyui-instant-film-frame"
-version = "0.10.0"
+version = "1.4.0"
 description = "Simulates authentic instant film (Polaroid/instax style) frames, physical marker handwriting captions, and adjustable chemical film emulation (0-100) in ComfyUI."
 readme = "README.md"
 license = { text = "MIT" }
@@ -19,7 +19,7 @@ authors = [
     { name = "treeturtlefall-arch" }
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: End Users/Desktop",
     "Topic :: Multimedia :: Graphics",
     "License :: OSI Approved :: MIT License",
