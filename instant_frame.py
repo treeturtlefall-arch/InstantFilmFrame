@@ -26,6 +26,7 @@ try:
         FONTS_DIR,
         FALLBACK_FONT_FILE,
         get_font_norm_factor,
+        get_handwriting_kinematics,
         resolve_date_string,
         resolve_handwriting_font,
         resolve_ink_key,
@@ -47,6 +48,7 @@ except (ImportError, ValueError):
         FONTS_DIR,
         FALLBACK_FONT_FILE,
         get_font_norm_factor,
+        get_handwriting_kinematics,
         resolve_date_string,
         resolve_handwriting_font,
         resolve_ink_key,
@@ -887,6 +889,18 @@ def _measure_text_width(
     return total_w
 
 
+def _classify_char(ch: str) -> str:
+    """文字種を判定: 'kanji', 'kana', 'punct', 'other'"""
+    code = ord(ch)
+    if (0x4E00 <= code <= 0x9FFF) or (0x3400 <= code <= 0x4DBF):
+        return "kanji"
+    if (0x3040 <= code <= 0x309F) or (0x30A0 <= code <= 0x30FF):
+        return "kana"
+    if ch in "!?:;\"'.,~!?！？♡♥☆★♪〜・…":
+        return "punct"
+    return "other"
+
+
 def _auto_fit_font_and_text(
     text: str,
     primary_font_file: str,
@@ -895,6 +909,8 @@ def _auto_fit_font_and_text(
     max_h: float,
     fallback_font_file: str = FALLBACK_FONT_FILE,
     min_size: int = 7,
+    wobble_strength: float = 0.5,
+    font_kinematics: Optional[Dict[str, float]] = None,
 ) -> Tuple[int, str]:
     """
     指定の矩形 (max_w, max_h) に収まるよう、
@@ -907,9 +923,13 @@ def _auto_fit_font_and_text(
         return base_font_size, clean_text
 
     cur_size = base_font_size
+    w = max(0.0, min(1.0, float(wobble_strength)))
+    kin = font_kinematics or {}
+    dx_mul = kin.get("dx_mul", 1.0)
+    tilt_mul = kin.get("tilt_mul", 1.0)
 
-    # 余裕（回転・ジッター・パディング）を見込んだ推定幅
-    pad_extra = max(6, int(cur_size * 0.35))
+    # 余裕（回転・ジッター・パディング・字間）を見込んだ推定幅
+    pad_extra = max(6, int(cur_size * (0.35 + 0.12 * dx_mul * w)))
     text_w = _measure_text_width(clean_text, primary_font_file, cur_size, fallback_font_file) + pad_extra
 
     # 幅オーバー時の縮小
@@ -918,8 +938,8 @@ def _auto_fit_font_and_text(
         scale_w = max(0.05, (max_w - pad_extra) / w_without_pad)
         cur_size = max(min_size, int(cur_size * scale_w))
 
-    # 高さオーバー時の縮小
-    line_h = cur_size * 1.30
+    # 高さオーバー時の縮小（行傾斜による見込み縦膨張も考慮）
+    line_h = cur_size * (1.30 + 0.10 * tilt_mul * w)
     if line_h > max_h:
         scale_h = max(0.05, max_h / max(1.0, line_h))
         cur_size = max(min_size, int(cur_size * scale_h))
@@ -948,11 +968,12 @@ def _render_handwritten_text_layer(
     seed: int = 0,
     wobble_strength: float = 0.5,
     max_tilt_deg: Optional[float] = None,
+    is_date: bool = False,
 ) -> Optional[Image.Image]:
     """
     混植（フォールバック）対応の余白手書き文字レイヤーレンダリング。
     主フォントにグリフが無い文字（漢字など）は自動的に全水準網羅のフォールバックフォントで描画。
-    wobble_strength (0.0〜1.0) に応じて、手首アーク曲線・接線角度追従・1文字ジッター・行傾斜を変調。
+    wobble_strength (0.0〜1.0) に応じて、手首実寸ピボット曲線・AR(1)慣性ドリフト・文字種別リズム・筆記速度インク変調・行傾斜を変調。
     """
     clean_text = text.strip()
     if not clean_text:
@@ -968,6 +989,24 @@ def _render_handwritten_text_layer(
     unevenness = float(ink_profile.get("unevenness", 0.15))
     glitter = float(ink_profile.get("glitter", 0.0))
 
+    # 書体・ペン種別キネマティクスプロファイルの解決
+    kinematics = get_handwriting_kinematics(primary_font_file, pen_type=pen_type)
+    arc_mul = kinematics.get("arc_mul", 1.0)
+    rot_mul = kinematics.get("rot_mul", 1.0)
+    dy_mul = kinematics.get("dy_mul", 1.0)
+    dx_mul = kinematics.get("dx_mul", 1.0)
+    scale_mul = kinematics.get("scale_mul", 1.0)
+    tilt_mul = kinematics.get("tilt_mul", 1.0)
+
+    # 日付モード (is_date=True): 数字列の安定した記録のため、アークとジッターを上品に引き締める
+    if is_date:
+        arc_mul *= 0.25
+        rot_mul *= 0.55
+        dy_mul *= 0.55
+        dx_mul *= 0.50
+        scale_mul *= 0.40
+        tilt_mul = min(tilt_mul, 0.60)
+
     # 主フォントとフォールバックフォントの準備
     primary_chars = _get_font_supported_chars(primary_font_file)
     fallback_chars = _get_font_supported_chars(fallback_font_file)
@@ -979,10 +1018,6 @@ def _render_handwritten_text_layer(
     fb_size = max(8, int(round(font_size * (fb_norm / max(0.5, primary_norm)))))
     f_font = _get_font_by_file(fallback_font_file, fb_size)
 
-    char_images = []
-    total_w = 0
-    max_h = 0
-
     try:
         ascent, descent = p_font.getmetrics()
     except Exception:
@@ -993,54 +1028,136 @@ def _render_handwritten_text_layer(
     line_h_ref = ascent + descent + max(14, int(font_size * 0.4)) + extra_pad_y * 2
     base_y_offset = extra_pad_y + max(6, int(font_size * 0.2))
 
-    # レイヤーB: 手首ピボットアーク曲線パラメータ
-    num_chars = len(clean_text)
-    arc_amp = rng.uniform(-0.16, 0.16) * float(font_size) * w
-    wave_amp = rng.uniform(-0.06, 0.06) * float(font_size) * w
-    wave_phase = rng.uniform(0.0, math.pi * 2)
-
-    for i, char in enumerate(clean_text):
-        t = (float(i) / float(max(1, num_chars - 1))) if num_chars > 1 else 0.5
-        # アーク曲線と接線角度の計算
-        curve_dy = (arc_amp * 4.0 * t * (1.0 - t) + wave_amp * math.sin(math.pi * t + wave_phase)) if w > 0.001 else 0.0
-        d_curve_dt = (arc_amp * 4.0 * (1.0 - 2.0 * t) + wave_amp * math.pi * math.cos(math.pi * t + wave_phase)) if w > 0.001 else 0.0
-        # 推定全幅による角度正規化
-        approx_total_w = max(20.0, float(font_size * 0.7 * num_chars))
-        tangent_rad = math.atan(d_curve_dt / approx_total_w)
-        tangent_deg = math.degrees(tangent_rad)
-
-        # 混植判定: 主フォントにグリフがあるか？
+    # 1. 混植判定と送り幅の先行スキャン (物理距離計算用)
+    parsed_chars = []
+    total_advance = 0.0
+    for char in clean_text:
         c_code = ord(char)
         if primary_chars and (c_code in primary_chars):
             cur_font = p_font
         elif (not fallback_chars) or (c_code in fallback_chars):
             cur_font = f_font
         else:
-            # 主フォントにもフォールバックにもグリフが無い文字（Unicode絵文字など）
-            # 不格好な「豆腐（.notdef）」が描画されるのを防ぐため安全にスキップ
+            # 未収録文字（絵文字等）は安全にスキップ
             continue
 
         try:
-            char_advance = cur_font.getlength(char)
+            adv = float(cur_font.getlength(char))
         except Exception:
-            bbox = cur_font.getbbox(char)
-            char_advance = float(bbox[2] - bbox[0]) if bbox else float(cur_font.size * 0.5)
+            bb = cur_font.getbbox(char)
+            adv = float(bb[2] - bb[0]) if bb else float(cur_font.size * 0.5)
 
-        if char.isspace():
-            space_w = max(4, int(round(char_advance)))
+        is_sp = char.isspace()
+        bb = cur_font.getbbox(char) if not is_sp else None
+        c_type = _classify_char(char)
+        parsed_chars.append({
+            "char": char,
+            "font": cur_font,
+            "advance": adv,
+            "bbox": bb,
+            "is_space": is_sp,
+            "type": c_type,
+            "cum_x": total_advance,
+        })
+        total_advance += adv
+
+    if not parsed_chars or total_advance <= 0:
+        return None
+
+    # 2. 手首ピボット曲線パラメータ (実寸スパン & 短文減衰ゲート)
+    # 人間の手首の自然可動域: 約8.5文字分の物理横幅
+    wrist_span = max(float(font_size) * 8.5, 120.0)
+    # 2〜3文字以下の短文では手首の回転弧が生じないよう滑らかに減衰 (0.0〜1.0)
+    len_gate = max(0.0, min(1.0, (total_advance - font_size * 0.8) / max(1.0, font_size * 2.8)))
+
+    arc_amp = rng.uniform(-0.14, 0.14)
+    wave_amp = rng.uniform(-0.05, 0.05)
+    wave_phase = rng.uniform(0.0, math.pi * 2)
+
+    # 1次自己相関 (AR(1)) 運動慣性状態
+    ar_dy = 0.0
+    ar_rot = 0.0
+    ar_scale = 0.0
+
+    char_images = []
+    total_w = 0
+    max_h = 0
+
+    for item in parsed_chars:
+        char = item["char"]
+        cur_font = item["font"]
+        adv = item["advance"]
+        bbox = item["bbox"]
+        c_type = item["type"]
+        is_sp = item["is_space"]
+
+        # 空白文字: ペンが浮くため運動慣性を大幅緩和リセット
+        if is_sp:
+            ar_dy *= 0.25
+            ar_rot *= 0.25
+            ar_scale *= 0.25
+            space_w = max(4, int(round(adv)))
             char_images.append((None, space_w, 0.0))
             total_w += space_w
             continue
 
-        bbox = cur_font.getbbox(char)
         if bbox is None or bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
             space_w = max(4, int(cur_font.size * 0.32))
             char_images.append((None, space_w, 0.0))
             total_w += space_w
             continue
 
-        pad_x = max(6, int(cur_font.size * 0.25))
-        cw = max(int(round(char_advance)), bbox[2] - bbox[0]) + pad_x * 2
+        # 実寸物理スパンに基づく無次元距離 u (-0.5〜0.5 付近)
+        char_cx = item["cum_x"] + adv * 0.5
+        u = (char_cx - total_advance * 0.5) / wrist_span
+
+        # 手首アーク曲線 dy と 接線角の計算
+        if w > 0.001 and len_gate > 0.0:
+            curve_dy = (arc_amp * (u ** 2) + wave_amp * math.sin(math.pi * u * 1.5 + wave_phase)) * float(font_size) * w * arc_mul * len_gate
+            d_dy_dx = (2.0 * arc_amp * u + wave_amp * (math.pi * 1.5) * math.cos(math.pi * u * 1.5 + wave_phase)) * (float(font_size) / wrist_span) * w * arc_mul * len_gate
+            tangent_deg = math.degrees(math.atan(d_dy_dx))
+        else:
+            curve_dy = 0.0
+            tangent_deg = 0.0
+
+        # AR(1) 運動ドリフト更新 (前の文字からの慣性)
+        ar_dy = 0.55 * ar_dy + 0.45 * rng.uniform(-1.0, 1.0)
+        ar_rot = 0.45 * ar_rot + 0.55 * rng.uniform(-1.0, 1.0)
+        ar_scale = 0.50 * ar_scale + 0.50 * rng.uniform(-1.0, 1.0)
+
+        # 文字種別リズム調整
+        if c_type == "kanji":
+            rot_mod = 0.75
+            dy_mod = 0.75
+            scale_add = 0.015 * w
+        elif c_type == "kana":
+            rot_mod = 1.00
+            dy_mod = 1.00
+            scale_add = -0.015 * w
+        elif c_type == "punct":
+            rot_mod = 1.35
+            dy_mod = 1.25
+            scale_add = 0.030 * w
+        else:
+            rot_mod = 1.00
+            dy_mod = 1.00
+            scale_add = 0.0
+
+        # 最終回転角・上下オフセット・字間・字粒スケール
+        if w > 0.001:
+            char_rot = tangent_deg + ar_rot * 2.2 * rot_mod * rot_mul * w
+            char_dy = curve_dy + ar_dy * (0.035 * float(font_size)) * dy_mod * dy_mul * w
+            char_dx = rng.uniform(-0.025, 0.030) * float(font_size) * dx_mul * w
+            char_scale = max(0.85, min(1.15, 1.0 + (ar_scale * 0.035 * scale_mul + scale_add) * w))
+        else:
+            char_rot = 0.0
+            char_dy = 0.0
+            char_dx = 0.0
+            char_scale = 1.0
+
+        pad_x = max(8, int(cur_font.size * 0.40))
+        gw = bbox[2] - bbox[0]
+        cw = max(int(round(adv)), gw) + pad_x * 2
         ch = line_h_ref
 
         tmp_img = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
@@ -1049,15 +1166,24 @@ def _render_handwritten_text_layer(
         draw_y = base_y_offset
         tmp_draw.text((draw_x, draw_y), char, fill=(*ink_rgb, base_opacity), font=cur_font)
 
-        # 1文字ごとの回転・上下左右ジッター（wobble_strength に完全連動）
-        char_rot = (tangent_deg + rng.uniform(-2.0, 2.0) * w) if w > 0.001 else 0.0
-        if abs(char_rot) > 0.12:
-            tmp_img = tmp_img.rotate(char_rot, resample=Image.Resampling.BICUBIC, expand=False)
+        # グリフのベースライン中央 (glyph_cx, glyph_base_y) をピボットとして回転
+        glyph_cx = draw_x + (bbox[0] + bbox[2]) * 0.5
+        glyph_base_y = base_y_offset + ascent
 
-        char_dy = (curve_dy + rng.uniform(-1.0, 1.0) * w) if w > 0.001 else 0.0
-        char_dx = (rng.uniform(-0.5, 0.6) * w) if w > 0.001 else 0.0
+        if abs(char_rot) > 0.08:
+            tmp_img = tmp_img.rotate(char_rot, resample=Image.Resampling.BICUBIC, expand=False, center=(glyph_cx, glyph_base_y))
 
-        step_w = max(2, int(round(char_advance + char_dx)))
+        # ベースライン中心の微小字粒スケール
+        if abs(char_scale - 1.0) > 0.012:
+            new_w = max(2, int(round(cw * char_scale)))
+            new_h = max(2, int(round(ch * char_scale)))
+            resized = tmp_img.resize((new_w, new_h), resample=Image.Resampling.BICUBIC)
+            off_x = int(round((new_w - cw) * (glyph_cx / max(1.0, float(cw)))))
+            off_y = int(round((new_h - ch) * (glyph_base_y / max(1.0, float(ch)))))
+            tmp_img = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+            tmp_img.paste(resized, (-off_x, -off_y))
+
+        step_w = max(2, int(round(adv + char_dx)))
         total_w += step_w
         max_h = max(max_h, ch)
         char_images.append((tmp_img, step_w, char_dy))
@@ -1065,8 +1191,7 @@ def _render_handwritten_text_layer(
     if not char_images or total_w <= 0:
         return None
 
-    # フォントサイズとジッター/インク滲みに応じた十分な動的マージンを確保
-    # （固定値 +40 / 15px では高解像度や大きな文字サイズ時に末尾文字や上下端がクリップされるのを完全防止）
+    # フォントサイズとジッター/インク滲みに応じた十分な動的マージン
     margin_x = max(40, int(font_size * 1.5))
     margin_y = max(40, int(font_size * 1.0))
     line_w = total_w + margin_x * 2
@@ -1085,13 +1210,31 @@ def _render_handwritten_text_layer(
     alpha = arr[:, :, 3]
 
     if np.any(alpha > 0.05):
-        if unevenness > 0:
-            noise_map = np_rng.uniform(1.0 - unevenness, 1.0 + unevenness * 0.5, alpha.shape).astype(np.float32)
+        h_arr, w_arr = alpha.shape
+        # 筆記速度連動の濃度・筆圧ムラ
+        eff_unevenness = unevenness * (0.80 + 0.45 * w)
+        if eff_unevenness > 0:
+            noise_map = np_rng.uniform(1.0 - eff_unevenness, 1.0 + eff_unevenness * 0.5, alpha.shape).astype(np.float32)
             if pen_type == "ballpoint":
-                scratch = np_rng.uniform(0.75, 1.05, alpha.shape).astype(np.float32)
+                scratch_amp = 0.70 - 0.15 * w
+                scratch = np_rng.uniform(scratch_amp, 1.05, alpha.shape).astype(np.float32)
                 alpha = alpha * scratch
             for c in range(3):
                 arr[:, :, c] = np.clip(arr[:, :, c] * noise_map, 0.0, 1.0)
+
+        # 筆記速度による横方向の微細筆圧グラデーション (書き始めが濃く、書き終わりにかけてわずかに抜ける)
+        if w > 0.05 and pen_type != "stamp":
+            grad_x = np.linspace(1.02, 0.96, w_arr, dtype=np.float32)[None, :]
+            alpha = np.clip(alpha * (1.0 - 0.05 * w + 0.05 * w * grad_x), 0.0, 1.0)
+
+        # ゴム印 (stamp) の片当たり印圧ムラ (左右または上下の押しムラ)
+        if pen_type == "stamp" and w > 0.02:
+            stamp_slant_x = rng.uniform(-0.15, 0.15) * w
+            stamp_slant_y = rng.uniform(-0.12, 0.12) * w
+            gx = np.linspace(-1.0, 1.0, w_arr, dtype=np.float32)[None, :]
+            gy = np.linspace(-1.0, 1.0, h_arr, dtype=np.float32)[:, None]
+            stamp_mod = np.clip(1.0 + gx * stamp_slant_x + gy * stamp_slant_y, 0.72, 1.15)
+            alpha = np.clip(alpha * stamp_mod, 0.0, 1.0)
 
         if glitter > 0 and pen_type == "metallic":
             glitter_noise = (np_rng.uniform(0.0, 1.0, alpha.shape) > 0.88).astype(np.float32)
@@ -1109,15 +1252,15 @@ def _render_handwritten_text_layer(
 
         line_canvas = Image.fromarray((arr * 255.0).astype(np.uint8), mode="RGBA")
 
-    # 行全体の傾き（wobble_strength に連動 & 上限角度クランプ）
-    raw_tilt = rng.uniform(-2.8, 2.8) * w if w > 0.001 else 0.0
+    # 行全体の傾き（wobble_strength & tilt_mul 連動 & 上限角度クランプ）
+    raw_tilt = rng.uniform(-2.8, 2.8) * w * tilt_mul if w > 0.001 else 0.0
     if max_tilt_deg is not None:
         limit_deg = max(0.0, float(max_tilt_deg))
         line_tilt = float(np.clip(raw_tilt, -limit_deg, limit_deg))
     else:
         line_tilt = raw_tilt
 
-    if abs(line_tilt) > 0.12:
+    if abs(line_tilt) > 0.10:
         line_canvas = line_canvas.rotate(line_tilt, resample=Image.Resampling.BICUBIC, expand=True)
 
     bbox_tight = line_canvas.getbbox()
@@ -1342,6 +1485,8 @@ def render_instant_film_frame(
     w_rng = random.Random((config.seed + 104729) & 0xFFFFFFFF)
 
     font_file, font_norm = resolve_handwriting_font(handwriting_style, getattr(config, "font_choice", None))
+    kinematics = get_handwriting_kinematics(font_file, pen_type=ink_profile.get("pen_type", "marker"))
+
     base_font_size = max(14, int(round(chin_h * 0.25 * config.font_scale * font_norm)))
     date_font_size = max(11, int(round(base_font_size * 0.78)))
 
@@ -1357,7 +1502,10 @@ def render_instant_film_frame(
             max_w=max_avail_w * 0.45,
             max_h=max_avail_h * 0.60,
             min_size=9,
+            wobble_strength=wobble_strength,
+            font_kinematics=kinematics,
         )
+        max_tilt_date = min(1.6, 2.0 * kinematics.get("tilt_mul", 1.0))
         layer_date = _render_handwritten_text_layer(
             clean_date,
             font_file,
@@ -1366,6 +1514,8 @@ def render_instant_film_frame(
             ink_profile,
             seed=config.seed + 37,
             wobble_strength=wobble_strength,
+            max_tilt_deg=max_tilt_date,
+            is_date=True,
         )
         if layer_date:
             date_w = layer_date.width
@@ -1409,7 +1559,14 @@ def render_instant_film_frame(
             max_w=max_caption_w,
             max_h=max_caption_h,
             min_size=7,
+            wobble_strength=wobble_strength,
+            font_kinematics=kinematics,
         )
+        # 余白高さ予算に基づく行全体の上限傾斜角動的算出 (長文時の余白食い潰しを防止)
+        est_cap_w = max(20.0, _measure_text_width(final_caption_str, font_file, fit_cap_size))
+        avail_tilt_h = max(3.0, max_caption_h * 0.35)
+        max_tilt_cap = min(2.8, math.degrees(math.atan2(avail_tilt_h, est_cap_w)))
+
         layer_caption = _render_handwritten_text_layer(
             final_caption_str,
             font_file,
@@ -1418,6 +1575,8 @@ def render_instant_film_frame(
             ink_profile,
             seed=config.seed + 11,
             wobble_strength=wobble_strength,
+            max_tilt_deg=max_tilt_cap,
+            is_date=False,
         )
 
     rendered_text = " | ".join(filter(None, [final_caption_str, resolved_date]))
@@ -1429,11 +1588,15 @@ def render_instant_film_frame(
     pil_chin = Image.fromarray(chin_uint8, mode="RGB").convert("RGBA")
     emboss_chin = emboss_height[chin_y0:chin_y1, :]
 
-    # 4. 余白内への配置レイアウト (レイヤーA: マクロアンカー揺らぎ) & 印画紙シボ連動合成
+    # 4. 余白内への配置レイアウト (レイヤーA: 充填率連動マクロアンカー揺らぎ) & 印画紙シボ連動合成
     safe_min_x = m_side_l + safe_pad_x
     safe_max_x = canvas_w - m_side_r - safe_pad_x
     safe_min_y = safe_pad_y
     safe_max_y = chin_h - safe_pad_y
+
+    cap_fill_ratio = (float(layer_caption.width) if layer_caption else 0.0) / max(1.0, float(safe_max_x - safe_min_x))
+    # 充填率が高い長文ほどマクロジッターをダンピングし、写真窓や境界との衝突を防止
+    fill_damp = max(0.18, 1.0 - 0.70 * (min(1.0, cap_fill_ratio) ** 1.4))
 
     if layout_mode == "Center Caption + Right Date":
         date_pos = None
@@ -1452,7 +1615,7 @@ def render_instant_film_frame(
         if layer_caption:
             base_tx = (chin_w - layer_caption.width) / 2.0
             slack_x = max(0.0, float(safe_max_x - safe_min_x - layer_caption.width))
-            cap_dx_jitter = (w_rng.uniform(-0.28, 0.28) * slack_x * wobble_strength) if wobble_strength > 0 else 0.0
+            cap_dx_jitter = (w_rng.uniform(-0.25, 0.25) * slack_x * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
             tx = int(round(np.clip(base_tx + cap_dx_jitter, safe_min_x, max(safe_min_x, safe_max_x - layer_caption.width))))
 
             if date_pos is not None:
@@ -1464,25 +1627,25 @@ def render_instant_film_frame(
                     cap_max_y = max(safe_min_y, dy - layer_caption.height - max(2, int(safe_pad_y * 0.5)))
                     center_y = (available_top + cap_max_y) / 2.0
                     slack_y = max(0.0, float(cap_max_y - safe_min_y))
-                    cap_dy_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+                    cap_dy_jitter = (w_rng.uniform(-0.22, 0.22) * slack_y * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
                     ty = int(round(np.clip(center_y + cap_dy_jitter, safe_min_y, max(safe_min_y, cap_max_y))))
                 else:
                     center_y = (chin_h * 0.45) - (layer_caption.height / 2.0)
                     slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_caption.height))
-                    cap_dy_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+                    cap_dy_jitter = (w_rng.uniform(-0.22, 0.22) * slack_y * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
                     ty = int(round(np.clip(center_y + cap_dy_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_caption.height))))
             else:
                 center_y = (chin_h * 0.40) - (layer_caption.height / 2.0)
                 slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_caption.height))
-                cap_dy_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+                cap_dy_jitter = (w_rng.uniform(-0.22, 0.22) * slack_y * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
                 ty = int(round(np.clip(center_y + cap_dy_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_caption.height))))
 
             _composite_text_with_paper_grain(pil_chin, layer_caption, (tx, ty), emboss_chin, texture_strength)
 
     elif layout_mode == "Left Stacked (Caption & Date)":
         base_start_x = m_side_l + safe_pad_x
-        cap_x_jitter = (w_rng.uniform(-safe_pad_x * 0.15, safe_pad_x * 0.80) * wobble_strength) if wobble_strength > 0 else 0.0
-        cap_y_jitter = (w_rng.uniform(-chin_h * 0.04, chin_h * 0.04) * wobble_strength) if wobble_strength > 0 else 0.0
+        cap_x_jitter = (w_rng.uniform(-safe_pad_x * 0.15, safe_pad_x * 0.80) * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
+        cap_y_jitter = (w_rng.uniform(-chin_h * 0.04, chin_h * 0.04) * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
 
         tx = int(round(np.clip(base_start_x + cap_x_jitter, safe_min_x, max(safe_min_x, safe_max_x - (layer_caption.width if layer_caption else 0)))))
         curr_y = int(round(np.clip((chin_h * 0.18) + cap_y_jitter, safe_min_y, max(safe_min_y, safe_max_y - (layer_caption.height if layer_caption else 0)))))
@@ -1505,8 +1668,8 @@ def render_instant_film_frame(
             base_ty = (chin_h / 2.0) - (layer_caption.height / 2.0)
             slack_x = max(0.0, float(safe_max_x - safe_min_x - layer_caption.width))
             slack_y = max(0.0, float(safe_max_y - safe_min_y - layer_caption.height))
-            tx_jitter = (w_rng.uniform(-0.28, 0.28) * slack_x * wobble_strength) if wobble_strength > 0 else 0.0
-            ty_jitter = (w_rng.uniform(-0.28, 0.28) * slack_y * wobble_strength) if wobble_strength > 0 else 0.0
+            tx_jitter = (w_rng.uniform(-0.25, 0.25) * slack_x * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
+            ty_jitter = (w_rng.uniform(-0.25, 0.25) * slack_y * wobble_strength * fill_damp) if wobble_strength > 0 else 0.0
             tx = int(round(np.clip(base_tx + tx_jitter, safe_min_x, max(safe_min_x, safe_max_x - layer_caption.width))))
             ty = int(round(np.clip(base_ty + ty_jitter, safe_min_y, max(safe_min_y, safe_max_y - layer_caption.height))))
             _composite_text_with_paper_grain(pil_chin, layer_caption, (tx, ty), emboss_chin, texture_strength)

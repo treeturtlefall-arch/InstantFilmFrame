@@ -403,6 +403,98 @@ def get_font_norm_factor(font_key_or_file: str) -> float:
     return FONT_FILE_NORM_FACTORS.get(base, 1.0)
 
 
+# 書体別キネマティクス定義 (Handwriting Kinematics Profiles)
+# 人間の書字運動特性: 手首ピボット弧 (arc), 1文字回転 (rot), 上下ジッター (dy), 字間スラック (dx), 字粒筆勢 (scale), 行全体傾き (tilt)
+FONT_KINEMATICS: Dict[str, Dict[str, float]] = {
+    # 1. Connected Script (筆記体): リガチャー切断を防止するため字間揺らぎゼロ、回転・上下ジッターを大幅抑制
+    "Pinyon Script (Calligraphy)": {
+        "arc_mul": 0.65, "rot_mul": 0.15, "dy_mul": 0.15, "dx_mul": 0.00, "scale_mul": 0.20, "tilt_mul": 0.75,
+    },
+    "Caveat Brush (Casual Brush)": {
+        "arc_mul": 0.70, "rot_mul": 0.20, "dy_mul": 0.20, "dx_mul": 0.00, "scale_mul": 0.25, "tilt_mul": 0.80,
+    },
+    # 2. Neat / Subtitle (端正・字幕): 几帳面な大人の筆致、抑制された上品な揺らぎ
+    "Cinecaption (Cinema Subtitle)": {
+        "arc_mul": 0.55, "rot_mul": 0.50, "dy_mul": 0.50, "dx_mul": 0.45, "scale_mul": 0.35, "tilt_mul": 0.55,
+    },
+    "Klee One (Neat Pen)": {
+        "arc_mul": 0.60, "rot_mul": 0.55, "dy_mul": 0.50, "dx_mul": 0.50, "scale_mul": 0.40, "tilt_mul": 0.60,
+    },
+    "Yuji Syuku (Fountain Pen)": {
+        "arc_mul": 0.65, "rot_mul": 0.60, "dy_mul": 0.55, "dx_mul": 0.50, "scale_mul": 0.45, "tilt_mul": 0.65,
+    },
+    # 3. Heisei Pop (丸文字・チェキ): コロコロと弾む字粒感と愛らしいリズム
+    "Seto Font (Round Pop)": {
+        "arc_mul": 0.85, "rot_mul": 1.15, "dy_mul": 1.10, "dx_mul": 0.85, "scale_mul": 1.15, "tilt_mul": 0.90,
+    },
+    "Hachi Maru Pop (Retro Pop)": {
+        "arc_mul": 0.85, "rot_mul": 1.15, "dy_mul": 1.10, "dx_mul": 0.85, "scale_mul": 1.15, "tilt_mul": 0.90,
+    },
+    "FZ Korota (Cafe Light)": {
+        "arc_mul": 0.80, "rot_mul": 1.10, "dy_mul": 1.05, "dx_mul": 0.80, "scale_mul": 1.10, "tilt_mul": 0.85,
+    },
+    # 4. Quick Scribble (走り書き・筆勢): 勢いのあるラフな筆致
+    "851 Tegaki Zatsu (Quick Scribble)": {
+        "arc_mul": 1.15, "rot_mul": 1.25, "dy_mul": 1.20, "dx_mul": 1.15, "scale_mul": 1.25, "tilt_mul": 1.20,
+    },
+    "851 MakaPop (Thick Marker)": {
+        "arc_mul": 1.10, "rot_mul": 1.20, "dy_mul": 1.15, "dx_mul": 1.10, "scale_mul": 1.20, "tilt_mul": 1.15,
+    },
+    "851 Chikara (Emotional Brush)": {
+        "arc_mul": 1.20, "rot_mul": 1.30, "dy_mul": 1.25, "dx_mul": 1.20, "scale_mul": 1.30, "tilt_mul": 1.25,
+    },
+    "Slackside One (Relaxed Felt)": {
+        "arc_mul": 1.15, "rot_mul": 1.20, "dy_mul": 1.15, "dx_mul": 1.10, "scale_mul": 1.15, "tilt_mul": 1.15,
+    },
+}
+
+# ファイル名 ⇄ キネマティクス辞書
+FONT_FILE_KINEMATICS: Dict[str, Dict[str, float]] = {}
+for _disp_name, _file_name in HANDWRITING_FONTS.items():
+    if _disp_name in FONT_KINEMATICS:
+        FONT_FILE_KINEMATICS[_file_name] = FONT_KINEMATICS[_disp_name]
+
+# スタンプ（剛体）キネマティクス: 手首アークゼロ、回転・上下ジッター極小、字間ゼロ
+STAMP_KINEMATICS: Dict[str, float] = {
+    "arc_mul": 0.00,
+    "rot_mul": 0.06,
+    "dy_mul": 0.10,
+    "dx_mul": 0.04,
+    "scale_mul": 0.00,
+    "tilt_mul": 0.85,
+}
+
+DEFAULT_KINEMATICS: Dict[str, float] = {
+    "arc_mul": 1.00,
+    "rot_mul": 1.00,
+    "dy_mul": 1.00,
+    "dx_mul": 1.00,
+    "scale_mul": 1.00,
+    "tilt_mul": 1.00,
+}
+
+
+def get_handwriting_kinematics(font_key_or_file: str, pen_type: str = "marker") -> Dict[str, float]:
+    """フォント名/ファイル名およびペンの種類に応じた書字キネマティクスを取得する"""
+    if pen_type == "stamp":
+        return STAMP_KINEMATICS.copy()
+
+    if not font_key_or_file:
+        return DEFAULT_KINEMATICS.copy()
+
+    if font_key_or_file in FONT_KINEMATICS:
+        return FONT_KINEMATICS[font_key_or_file].copy()
+
+    if font_key_or_file in FONT_FILE_KINEMATICS:
+        return FONT_FILE_KINEMATICS[font_key_or_file].copy()
+
+    base = os.path.basename(font_key_or_file)
+    if base in FONT_FILE_KINEMATICS:
+        return FONT_FILE_KINEMATICS[base].copy()
+
+    return DEFAULT_KINEMATICS.copy()
+
+
 # インク種別ごとの物理質感プロファイル (Ink Physics Profiles)
 INK_PHYSICS: Dict[str, Dict[str, Any]] = {
     # 1. Permanent Marker (Oil-based)

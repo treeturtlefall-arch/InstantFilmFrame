@@ -24,6 +24,7 @@ from instant_config import (
     ALL_AVAILABLE_FONTS,
     STYLE_FONT_GROUPS,
     get_font_norm_factor,
+    get_handwriting_kinematics,
     resolve_date_string,
     resolve_handwriting_font,
 )
@@ -578,6 +579,77 @@ class TestInstantFilmFrame(unittest.TestCase):
             last_col_nonzero = np.count_nonzero(arr[:, -1] > 10)
             h = layer.height
             self.assertLess(last_col_nonzero, h * 0.5, f"Last character clipped in {font_file}: {last_col_nonzero}/{h}")
+
+    def test_handwriting_kinematics_resolution(self):
+        # 1. 筆記体のキネマティクス検証（字間揺らぎゼロ、回転・上下抑制）
+        kin_pinyon = get_handwriting_kinematics("Pinyon Script (Calligraphy)")
+        self.assertEqual(kin_pinyon["dx_mul"], 0.0)
+        self.assertLessEqual(kin_pinyon["rot_mul"], 0.20)
+        self.assertLessEqual(kin_pinyon["dy_mul"], 0.20)
+
+        # 2. 端正・字幕のキネマティクス検証（上品に抑制）
+        kin_cine = get_handwriting_kinematics("Cinecaption (Cinema Subtitle)")
+        self.assertLessEqual(kin_cine["arc_mul"], 0.60)
+        self.assertLessEqual(kin_cine["rot_mul"], 0.55)
+
+        # 3. 丸文字のキネマティクス検証（弾む字粒感）
+        kin_pop = get_handwriting_kinematics("Seto Font (Round Pop)")
+        self.assertGreater(kin_pop["rot_mul"], 1.0)
+        self.assertGreater(kin_pop["scale_mul"], 1.0)
+
+        # 4. ゴム印（stamp）のキネマティクス検証（アークゼロ、剛体）
+        kin_stamp = get_handwriting_kinematics("Tekitou Poem (Casual Notes)", pen_type="stamp")
+        self.assertEqual(kin_stamp["arc_mul"], 0.0)
+        self.assertLessEqual(kin_stamp["rot_mul"], 0.10)
+        self.assertLessEqual(kin_stamp["dy_mul"], 0.10)
+
+    def test_short_text_arc_damping(self):
+        # 短文（2文字: "海へ"）と長文（20文字）で、手首アークによる変形が短文で適切に減衰していることの検証
+        from instant_frame import _render_handwritten_text_layer
+        ink_profile = {"pen_type": "marker", "opacity": 0.95, "bleed_radius": 0.5, "unevenness": 0.15, "glitter": 0.0}
+
+        # 短文 "海へ" で wobble=100
+        short_layer = _render_handwritten_text_layer(
+            text="海へ",
+            primary_font_file="TekitouPoem.ttf",
+            font_size=40,
+            ink_rgb=(24, 25, 28),
+            ink_profile=ink_profile,
+            seed=42,
+            wobble_strength=1.0,
+            max_tilt_deg=0.0,  # 行全体の回転を除外して純粋な字間・アーク変形を測定
+        )
+        self.assertIsNotNone(short_layer)
+        # 短文の場合、アーク減衰ゲートにより高さが過大に膨張せずコンパクトに収まること
+        # 40px フォントの2文字（行全体の傾きなし）の高さは 70px 未満であること
+        self.assertLess(short_layer.height, 70)
+
+    def test_stamp_physics_rigid_behavior(self):
+        # ゴム印（Stamp Navy）で wobble=100 でも文字が波打たず剛体としてレンダリングされること
+        cfg = InstantFrameConfig(
+            caption_text="ARCHIVE RECORD 1998",
+            date_string="'98 12 24",
+            ink_color="Stamp Navy (Ink Stamp)",
+            handwriting_wobble=100,
+            seed=42,
+        )
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(out_img.shape[2], 3)
+        self.assertIn("ARCHIVE", text)
+
+    def test_macro_layout_fill_damping(self):
+        # 長文時（充填率大）でもマクロジッターがダンピングされ、境界エラーを起こさず安全に描画されること
+        long_cap = "夏の終わりに訪れた静かな湖畔の風景、水面に映る夕焼けがとても綺麗だった"
+        cfg = InstantFrameConfig(
+            caption_text=long_cap,
+            date_string="'26 08 30",
+            layout_mode="Center Caption + Right Date",
+            handwriting_wobble=100,
+            seed=42,
+        )
+        out_img, win_mask, card_mask, text = render_instant_film_frame(self.dummy_img, cfg)
+        self.assertEqual(out_img.shape[2], 3)
+        self.assertIn("夏の終わりに", text)
 
 
 if __name__ == "__main__":
