@@ -325,14 +325,22 @@ def _apply_instant_emulation(
     res *= vignette_mask[:, :, None]
     np.clip(res, 0.0, 1.0, out=res)
 
-    # Step 2.5: 輝度連動の色素雲グレイン
+    # Step 2.5: 輝度連動の色素雲グレイン（白黒は純銀塩輝度ノイズ、カラーは有機的グレイン）
     if grain_amount > 0:
         cur_luma = 0.299 * res[:, :, 0] + 0.587 * res[:, :, 1] + 0.114 * res[:, :, 2]
         luma_clamped = np.clip(cur_luma, 0.0, 1.0)
         grain_weight = (1.0 - luma_clamped ** 1.3) * (0.35 + 0.65 * np.sqrt(luma_clamped))
         grain_weight = np.clip(grain_weight, 0.0, 1.0)[:, :, None]
 
-        raw_noise = rng.normal(0.0, grain_amount * 1.4, (h, w, 3)).astype(np.float32)
+        if saturation <= 0.01:
+            # モノクロ時は純粋な銀塩輝度グレイン（カラーノイズの混入を完全防止）
+            raw_noise = rng.normal(0.0, grain_amount * 1.4, (h, w, 1)).astype(np.float32)
+        else:
+            # カラー時は有機的フィルム粒子（主たる輝度グレイン75% + 微小色素雲クロマグレイン25%）
+            l_noise = rng.normal(0.0, grain_amount * 1.2, (h, w, 1)).astype(np.float32)
+            c_noise = rng.normal(0.0, grain_amount * 0.4, (h, w, 3)).astype(np.float32)
+            raw_noise = l_noise + c_noise
+
         res += raw_noise * grain_weight
         np.clip(res, 0.0, 1.0, out=res)
 

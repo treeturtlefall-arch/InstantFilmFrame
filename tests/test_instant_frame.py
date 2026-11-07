@@ -75,12 +75,12 @@ class TestInstantFilmFrame(unittest.TestCase):
 
     def test_emulation_slider_zero_is_nondestructive(self):
         # emulation_strength == 0 の場合、元画像のピクセルが完全一致すること
-        tone_profile = FILM_TONES["70s Warm Vintage (SX-70)"]
+        tone_profile = FILM_TONES["Warm Amber (70s Vintage)"]
         emulated_zero = _apply_instant_emulation(self.dummy_img, strength=0.0, tone_profile=tone_profile)
         np.testing.assert_array_almost_equal(self.dummy_img, emulated_zero, decimal=6)
 
     def test_emulation_slider_nonzero_changes_image(self):
-        tone_profile = FILM_TONES["70s Warm Vintage (SX-70)"]
+        tone_profile = FILM_TONES["Warm Amber (70s Vintage)"]
         emulated_half = _apply_instant_emulation(self.dummy_img, strength=0.5, tone_profile=tone_profile)
         self.assertFalse(np.allclose(self.dummy_img, emulated_half))
 
@@ -376,11 +376,20 @@ class TestInstantFilmFrame(unittest.TestCase):
         # 2. 独立トーンの明示的オーバーライド検証
         cfg_override = InstantFrameConfig(
             frame_format="Portrait (Vertical)",
-            film_tone="Cinematic Noir (Faded Film)",
+            film_tone="Cinematic Teal (Moody Film)",
             seed=42,
         )
         out_ov, _, _, _ = render_instant_film_frame(self.dummy_img, cfg_override)
         self.assertFalse(np.allclose(out_p[:60, :60, :], out_ov[:60, :60, :]))
+
+    def test_classic_bw_monochrome_emulation(self):
+        # Classic B&W (Monochrome) で強度100のとき、R/G/Bのチャンネル差がほぼゼロ（純白黒）になること
+        tone_profile = FILM_TONES["Classic B&W (Monochrome)"]
+        bw_img = _apply_instant_emulation(self.dummy_img, strength=1.0, tone_profile=tone_profile)
+        # R, G, B が印画紙ハイライト/シャドウのわずかな温黒調以外でほぼ一致していることを検証
+        r, g, b = bw_img[:, :, 0], bw_img[:, :, 1], bw_img[:, :, 2]
+        self.assertLess(np.max(np.abs(r - g)), 0.05)
+        self.assertLess(np.max(np.abs(g - b)), 0.05)
 
     def test_smart_subject_framing(self):
         # 横長 120x240 画像の右上 [20:60, 180:220] に被写体が存在する場合

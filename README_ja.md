@@ -101,15 +101,15 @@
 1. ** 少女 × ビーチおにぎりチェキ (`Portrait / 3:4`)**:
    instax mini 実寸 × Modern Clear（人肌ハイキー） × Pure White × ポスカピンク × 瀬戸フォント
 2. ** 少女 × 室内自然光ポートレート (`Portrait / 3:4`)**:
-   instax mini 実寸 × Modern Clear × Pure White × 油性マッキー黒 × Zen Kurenaido（Left Stacked 2段組み）
+   instax mini 実寸 × Pastel Muted（淡色ふんわり） × Pure White × 油性マッキー黒 × Zen Kurenaido（Left Stacked 2段組み）
 3. ** 女性 × クラシックカー海辺 (`Square / 1:1`)**:
-   Polaroid 600/SX-70 実寸 × 70s Warm Vintage × Warm Ivory × マッキー黒 × RocknRoll One
+   Polaroid 600/SX-70 実寸 × Warm Amber (70s Vintage) × Warm Ivory × マッキー黒 × RocknRoll One
 4. ** 女性 × 深夜のバー (`Square / 1:1`)**:
-   Polaroid 実寸 × Cinematic Noir × Matte Black（黒枠紙） × メタリック銀ペン × しねきゃぷしょん
+   Polaroid 実寸 × Cinematic Teal (Moody Film) × Matte Black（黒枠紙） × メタリック銀ペン × しねきゃぷしょん
 5. ** 女性 × ラウンジソファ (`Landscape / 16:10`)**:
-   instax WIDE 実寸 × 90s Cool Snap × Pure White × マッキー青 × 適当ポエム
+   instax WIDE 実寸 × Cool Cyan (90s Snap) × Pure White × マッキー青 × 適当ポエム
 6. ** 少女 × 真夏のビーチ (`Portrait / 3:4`)**:
-   instax mini 実寸 × Archival Sepia × Aged Vintage（黄ばみ紙） × スタンプ紺 × Klee One
+   instax mini 実寸 × Classic B&W (Monochrome) × Aged Vintage（黄ばみ紙） × スタンプ紺 × Klee One
 
 ---
 
@@ -142,7 +142,7 @@
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | アスペクト適合方式（窓いっぱい / 自動判別 / 原画比率維持） |
 | `crop_position` | ドロップダウン (9方向) | `Center` | 構図アンカー (`Center`, `Top`, `Bottom`, `Left`, `Right`, etc.) |
 | `pan_x` / `pan_y` | FLOAT (`-1.0`〜`1.0`) | `0.0` | アンカー位置からの微調整パンオフセット |
-| `film_tone` | ドロップダウン | `Auto (Match Format)` | 独立フィルム現像トーン（構図連動 Smart Default または個別指定） |
+| `film_tone` | ドロップダウン (全9種) | `Auto (Match Format)` | 独立フィルム現像トーン（`Auto`, `Modern Clear`, `Warm Amber`, `Cool Cyan`, `Pastel Muted`, `Vivid Pop`, `Classic B&W`, `Cinematic Teal`, `Bypass`） |
 | `emulation_strength` | INT スライダー (`0`〜`100`) | `65` | `0`で非破壊バイパス、`1〜100`で化学現像エミュレート |
 | `paper_tone` | `Auto (Match Format)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (Match Format)` | 印画紙カードの用紙カラー（Autoで構図連動） |
 | `paper_texture` | INT スライダー (`0`〜`100`) | `30` | 印画紙物理スキャン質感（マテリアル感とエイジング劣化を二重分離） |

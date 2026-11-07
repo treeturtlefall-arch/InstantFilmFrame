@@ -101,15 +101,15 @@ Representative combinations of composition formats (Portrait / Square / Landscap
 1. **Girl × Beach Onigiri Snack (`Portrait / 3:4`)**:
    instax mini scale × Modern Clear (high-key skin tone) × Pure White paper × Posca Pink ink × Seto Font
 2. **Girl × Indoor Natural Window Light (`Portrait / 3:4`)**:
-   instax mini scale × Modern Clear × Pure White paper × Marker Black ink × Zen Kurenaido (Left Stacked 2-line layout)
+   instax mini scale × Pastel Muted (soft dream) × Pure White paper × Marker Black ink × Zen Kurenaido (Left Stacked 2-line layout)
 3. **Woman × Coastal Classic Car (`Square / 1:1`)**:
-   Polaroid 600/SX-70 scale × 70s Warm Vintage × Warm Ivory paper × Marker Black ink × RocknRoll One
+   Polaroid 600/SX-70 scale × Warm Amber (70s Vintage) × Warm Ivory paper × Marker Black ink × RocknRoll One
 4. **Woman × Midnight Lounge Bar (`Square / 1:1`)**:
-   Polaroid scale × Cinematic Noir × Matte Black frame × Metallic Silver glitter ink × Cinecaption
+   Polaroid scale × Cinematic Teal (Moody Film) × Matte Black frame × Metallic Silver glitter ink × Cinecaption
 5. **Woman × Lounge Sofa (`Landscape / 16:10`)**:
-   instax WIDE scale × 90s Cool Snap × Pure White paper × Marker Blue ink × Tekitou Poem
+   instax WIDE scale × Cool Cyan (90s Snap) × Pure White paper × Marker Blue ink × Tekitou Poem
 6. **Girl × Midsummer Beach (`Portrait / 3:4`)**:
-   instax mini scale × Archival Sepia × Aged Vintage paper × Stamp Navy ink × Klee One
+   instax mini scale × Classic B&W (Monochrome) × Aged Vintage paper × Stamp Navy ink × Klee One
 
 ---
 
@@ -142,7 +142,7 @@ Simulates physical permanent marker bleed into paper fibers, opaque acrylic pain
 | `fit_mode` | `Crop to Window`, `Auto Aspect`, `Keep Aspect` | `Crop to Window` | Aspect ratio fitting mode (Fill window / Auto detect / Keep source ratio) |
 | `crop_position` | Combo (9 directions) | `Center` | Composition framing anchor (`Center`, `Top`, `Bottom`, `Left`, `Right`, etc.) |
 | `pan_x` / `pan_y` | FLOAT (`-1.0` to `1.0`) | `0.0` | Fine position pan offset from the anchor |
-| `film_tone` | Combo | `Auto (Match Format)` | Standalone film development tone profile (Auto-linked to format or manual override) |
+| `film_tone` | Combo (9 profiles) | `Auto (Match Format)` | Standalone film development tone profile (`Auto`, `Modern Clear`, `Warm Amber`, `Cool Cyan`, `Pastel Muted`, `Vivid Pop`, `Classic B&W`, `Cinematic Teal`, `Bypass`) |
 | `emulation_strength` | INT Slider (`0` to `100`) | `65` | `0` = non-destructive bypass, `1-100` = photochemical film emulation |
 | `paper_tone` | `Auto (Match Format)`, `Pure White`, `Warm Ivory`, `Aged Vintage`, `Matte Black` | `Auto (Match Format)` | Instant card paper color (Smart default linked to composition) |
 | `paper_texture` | INT Slider (`0` to `100`) | `30` | Physical paper scan texture (Material tactile feel & aging separated engine) |

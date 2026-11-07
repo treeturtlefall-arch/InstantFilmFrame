@@ -87,7 +87,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 1.8,
         "roller_unevenness": 0.04,
     },
-    "70s Warm Vintage (SX-70)": {
+    "Warm Amber (70s Vintage)": {
         "black_lift": (0.22, 0.17, 0.26),     # クラシックな濃厚青紫黒浮き
         "highlight_tint": (1.00, 0.88, 0.72), # 濃厚な夕暮れクリームハイライト
         "saturation": 0.82,
@@ -98,7 +98,7 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 3.0,
         "roller_unevenness": 0.08,
     },
-    "90s Cool Snap (Polaroid 600)": {
+    "Cool Cyan (90s Snap)": {
         "black_lift": (0.15, 0.22, 0.25),     # 90年代ポラ特有の青緑黒浮き
         "highlight_tint": (0.94, 0.98, 0.88),
         "saturation": 0.88,
@@ -109,27 +109,49 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
         "chroma_aberration": 2.4,
         "roller_unevenness": 0.06,
     },
-    "Archival Sepia (Documentary)": {
-        "black_lift": (0.26, 0.22, 0.15),     # 濃厚なセピア・アンバー黒浮き
-        "highlight_tint": (0.92, 0.86, 0.72),
-        "saturation": 0.60,
-        "contrast": 1.28,
-        "vignette": 0.65,
-        "grain": 3.8,
-        "softness": 0.65,
-        "chroma_aberration": 2.6,
-        "roller_unevenness": 0.10,
+    "Pastel Muted (Soft Dream)": {
+        "black_lift": (0.18, 0.16, 0.20),     # ふんわり白浮きミルクフェード
+        "highlight_tint": (1.00, 0.98, 0.96), # やわらかな自然光ハイライト
+        "saturation": 0.90,                   # パステル調のやさしい彩度
+        "contrast": 0.96,                     # 軟調・階調重視
+        "vignette": 0.28,                     # 明るい画面を保つ控えめな減光
+        "grain": 1.4,
+        "softness": 0.65,                     # ふんわりソフトな光学質感
+        "chroma_aberration": 1.2,
+        "roller_unevenness": 0.03,
     },
-    "Cinematic Noir (Faded Film)": {
-        "black_lift": (0.08, 0.14, 0.25),     # クールダーク
-        "highlight_tint": (0.84, 0.90, 1.00), # 青白いシネマティックハイライト
-        "saturation": 0.68,
-        "contrast": 1.40,
-        "vignette": 0.78,                     # 強烈なトンネル減光
-        "grain": 2.8,
-        "softness": 0.75,
-        "chroma_aberration": 3.2,
-        "roller_unevenness": 0.08,
+    "Vivid Pop (Summer Punch)": {
+        "black_lift": (0.10, 0.08, 0.12),     # 引き締まった黒
+        "highlight_tint": (1.00, 0.96, 0.88), # ゴールデンサンシャイン
+        "saturation": 1.35,                   # 原色が弾ける高彩度
+        "contrast": 1.26,                     # トイカメラ風の高コントラスト
+        "vignette": 0.60,
+        "grain": 2.2,
+        "softness": 0.35,
+        "chroma_aberration": 2.8,             # トイレンズ風の微小色収差
+        "roller_unevenness": 0.05,
+    },
+    "Classic B&W (Monochrome)": {
+        "black_lift": (0.08, 0.08, 0.09),     # 均一な銀塩黒浮き
+        "highlight_tint": (0.98, 0.98, 0.95), # 温黒調の温かみのある印画紙白
+        "saturation": 0.0,                    # 完全脱色（スライダー連動で階調調整）
+        "contrast": 1.24,                     # 深い黒と階調
+        "vignette": 0.58,                     # クラシックレンズ周辺減光
+        "grain": 2.8,                         # 豊かな銀塩粒子
+        "softness": 0.50,
+        "chroma_aberration": 0.0,             # モノクロのため色ズレなし
+        "roller_unevenness": 0.05,
+    },
+    "Cinematic Teal (Moody Film)": {
+        "black_lift": (0.08, 0.16, 0.22),     # 深い青緑・ティール黒浮き
+        "highlight_tint": (0.92, 0.96, 1.00), # 青白いシネマティックハイライト
+        "saturation": 0.82,                   # 落ち着いた映画調彩度
+        "contrast": 1.35,                     # 重厚な陰影コントラスト
+        "vignette": 0.75,                     # トンネル減光（夜景・フラッシュ直焚き）
+        "grain": 2.6,
+        "softness": 0.60,
+        "chroma_aberration": 2.6,
+        "roller_unevenness": 0.07,
     },
     "Bypass (No Filter)": {
         "black_lift": (0.0, 0.0, 0.0),
@@ -147,8 +169,8 @@ FILM_TONES: Dict[str, Dict[str, Any]] = {
 # 構図連動デフォルトトーン（Smart Default）
 DEFAULT_FORMAT_TONES: Dict[str, str] = {
     "Portrait (Vertical)": "Modern Clear (instax)",
-    "Square (Polaroid)": "70s Warm Vintage (SX-70)",
-    "Landscape (Wide)": "90s Cool Snap (Polaroid 600)",
+    "Square (Polaroid)": "Warm Amber (70s Vintage)",
+    "Landscape (Wide)": "Cool Cyan (90s Snap)",
 }
 
 # 構図連動デフォルト用紙

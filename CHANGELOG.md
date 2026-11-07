@@ -2,6 +2,26 @@
 
 All notable changes to `InstantFilmFrame` will be documented in this file.
 
+## [1.3.0] - 2026-11-07
+### Changed & Optimized (`film_tone` の「色・質感ファースト」刷新 ＆ ラインナップ最適化)
+- **ユーザーフレンドリーな命名体系への統一**:
+  - 機種名先行から、ドロップダウンを開いた瞬間に仕上がりの色味・空気感が直感的に伝わる `[視覚的トーン] ([世界観・機種])` 規則へ再編。
+  - **新設**:
+    - `Pastel Muted (Soft Dream)`: 現代のアイドルチェキや淡色イラスト・ポートレートに最適なふんわりハイキー・ミルクフェード軟調トーン。
+    - `Vivid Pop (Summer Punch)`: 夏の海やフェス、ストリートスナップ向けの原色が鮮烈に弾ける高彩度・トイカメラ風トーン。
+    - `Classic B&W (Monochrome)`: 公式ポラロイド・チェキ白黒フィルムの階調美を再現する本格銀塩モノクロ。
+  - **洗練・改名**:
+    - `70s Warm Vintage (SX-70)` → `Warm Amber (70s Vintage)`: 夕暮れ・琥珀暖色トーン。セピアの役割も自然に包含。
+    - `90s Cool Snap (Polaroid 600)` → `Cool Cyan (90s Snap)`: 爽やかな青緑日常スナップ。
+    - `Cinematic Noir (Faded Film)` → `Cinematic Teal (Moody Film)`: 重厚な映画調ティール＆オレンジ・夜景フラッシュトンネル減光。
+  - **断捨離**:
+    - `Archival Sepia (Documentary)` を削除（`Warm Amber` と用紙質感 `Warm Ivory` / `Aged Vintage` の組み合わせでより自然に表現できるため、選択肢の重複と決定麻痺を解消）。
+- **光化学現像エミュレーションの進化（純銀塩グレイン ＆ 有機的カラー粒子）**:
+  - `instant_frame.py` の粒子生成ロジックを改良。白黒フィルム（`saturation <= 0.01`）時は完全な輝度ノイズのみを加算し、不自然なカラーノイズの混入を徹底排除。
+  - カラーフィルム時も主輝度グレイン75%＋微小色素雲クロマグレイン25%のブレンド構成に最適化し、より有機的で本物感のあるフィルム粒子へ進化。
+- **全ドキュメント・テスト完全同期**:
+  - `SPEC.md`, `README.md`, `README_ja.md`, `tests/test_instant_frame.py` を新仕様に同期し、全39件のテストが完全通過することを確認。
+
 ## [1.2.1] - 2026-11-07
 ### Changed
 - **`paper_texture` スライダーの初期値を `30` に変更**:
