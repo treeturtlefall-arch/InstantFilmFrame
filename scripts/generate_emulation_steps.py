@@ -2,6 +2,7 @@
 generate_emulation_steps.py
 InstantFilmFrame の「0〜100 化学現像エミュレーション」の連続的な変化を
 5段階（0%, 25%, 50%, 75%, 100%）で美しく可視化する比較ストリップ生成スクリプト。
+candidate-photo の 70s アメリカンダイナー (Real Square) および 夏の縁側ラムネ少女 (Anime Portrait) を使用します。
 """
 import os
 import sys
@@ -28,15 +29,17 @@ def generate_steps_strip(
     src_path,
     out_path,
     frame_format="Square (Polaroid)",
-    film_tone="70s Warm Vintage (SX-70)",
+    film_tone="Warm Amber (70s Vintage)",
     paper_tone="Warm Ivory",
-    caption="Summer road trip with '72 sedan.",
-    date_str="'72 07 02",
+    paper_texture=45,
+    caption="Classic Diner on Route 66",
+    date_str="'75 06 20",
     handwriting_style="Traveler Marker (Chisel Tip)",
-    font_choice="RocknRoll One (Geometric Pop)",
+    font_choice="Slackside One (Relaxed Felt)",
     ink_color="Marker Black (Permanent)",
-    title_text="0–100 Chemical Development Emulation Pipeline",
-    sub_text="Seamless transition from 100% untouched pixels (Bypass) to authentic instant chemistry",
+    font_scale=1.15,
+    title_text="0–100 Chemical Development Emulation Pipeline (Polaroid 600 / SX-70)",
+    sub_text="Seamless transition from 100% untouched pixels (Bypass) to authentic instant photochemical development",
 ):
     print(f"画像読み込み: {src_path}")
     src_np = load_normalized_image(src_path, max_dim=1200)
@@ -47,7 +50,7 @@ def generate_steps_strip(
         ("25%", "Subtle Tone", "Soft Toe & Micro Optical Blur"),
         ("50%", "Balanced", "Natural Shadows & Vignetting"),
         ("75%", "Vivid Instant", "Cream Roll-off & Split Tones"),
-        ("100%", "Deep Chemistry", "Dye Grain, Chemical Fall-off"),
+        ("100%", "Deep Chemistry", "Dye Grain & Chemical Fall-off"),
     ]
 
     rendered_cards = []
@@ -59,25 +62,24 @@ def generate_steps_strip(
             emulation_strength=s,
             film_tone=film_tone,
             paper_tone=paper_tone,
-            paper_texture=50,
+            paper_texture=paper_texture,
             caption_text=caption,
             date_string=date_str,
             handwriting_style=handwriting_style,
             font_choice=font_choice,
             ink_color=ink_color,
             layout_mode="Center Caption + Right Date",
-            font_scale=1.0,
+            font_scale=font_scale,
             handwriting_wobble=45,
             crop_position="Center",
-            seed=42,
+            seed=77,
         )
-        out_np, _, _, _ = render_instant_film_frame(src_np, cfg)
+        out_np, _, c_mask, _ = render_instant_film_frame(src_np, cfg)
         pil_im = Image.fromarray((out_np * 255).astype(np.uint8), mode="RGB")
-        rendered_cards.append(pil_im)
+        mask_im = Image.fromarray((np.clip(c_mask, 0.0, 1.0) * 255.0).astype(np.uint8), mode="L")
+        rendered_cards.append((pil_im, mask_im))
 
-    # 全体ストリップ画像の作成
-    card_sample = rendered_cards[0]
-    # サムネイル幅を決定 (カード幅を 440px 程度にスケーリング)
+    card_sample = rendered_cards[0][0]
     target_card_w = 440
     scale = target_card_w / card_sample.width
     target_card_h = int(card_sample.height * scale)
@@ -95,7 +97,6 @@ def generate_steps_strip(
     canvas = Image.new("RGB", (canvas_w, canvas_h), (20, 21, 24))
     draw = ImageDraw.Draw(canvas)
 
-    # フォント準備 (UIラベルには Segoe UI を使用してクリアに表示)
     ui_font_reg = "C:/Windows/Fonts/segoeui.ttf"
     ui_font_bold = "C:/Windows/Fonts/segoeuib.ttf"
     try:
@@ -107,24 +108,15 @@ def generate_steps_strip(
     except Exception:
         f_title = f_sub = f_badge_pct = f_badge_sub = f_footer = ImageFont.load_default()
 
-    # ヘッダー描画
     draw.text((padding_x, 26), title_text, fill=(255, 255, 255), font=f_title)
     draw.text((padding_x, 72), sub_text, fill=(160, 165, 178), font=f_sub)
+    draw.line([(padding_x, 114), (canvas_w - padding_x, 114)], fill=(42, 45, 52), width=1)
 
-    # ヘッダーアクセントライン
-    draw.line(
-        [(padding_x, 114), (canvas_w - padding_x, 114)],
-        fill=(42, 45, 52),
-        width=1,
-    )
-
-    # 各カード描画
-    for idx, (card, (pct, label_main, label_desc)) in enumerate(zip(rendered_cards, step_labels)):
+    for idx, ((card, c_mask), (pct, label_main, label_desc)) in enumerate(zip(rendered_cards, step_labels)):
         cx = padding_x + idx * (target_card_w + gap)
         badge_y = header_h + 10
         card_y = badge_y + badge_h
 
-        # バッジ領域 (ゆったりとした高さ 56px)
         badge_w = target_card_w
         badge_rect = [cx, badge_y, cx + badge_w, badge_y + 54]
         if pct == "0%":
@@ -148,14 +140,16 @@ def generate_steps_strip(
         draw.text((cx + 16, badge_y + 7), f"Strength: {pct}", fill=b_accent, font=f_badge_pct)
         draw.text((cx + 16, badge_y + 31), f"{label_main} — {label_desc}", fill=(185, 190, 200), font=f_badge_sub)
 
-        # カードリサイズ & ドロップシャドウ
         thumb = card.resize((target_card_w, target_card_h), Image.Resampling.LANCZOS)
+        thumb_mask = c_mask.resize((target_card_w, target_card_h), Image.Resampling.LANCZOS)
         shadow_rect = [cx - 4, card_y - 2, cx + target_card_w + 4, card_y + target_card_h + 6]
-        draw.rounded_rectangle(shadow_rect, radius=8, fill=(10, 10, 12))
+        draw.rounded_rectangle(shadow_rect, radius=10, fill=(10, 10, 12))
 
-        canvas.paste(thumb, (cx, card_y))
+        thumb_rgba = thumb.convert("RGBA")
+        thumb_rgba.putalpha(thumb_mask)
+        canvas.paste(thumb_rgba, (cx, card_y), thumb_rgba)
+        draw = ImageDraw.Draw(canvas)
 
-    # フッター解説バー
     footer_y = canvas_h - footer_h + 18
     footer_rect = [padding_x, footer_y, canvas_w - padding_x, footer_y + 44]
     draw.rounded_rectangle(footer_rect, radius=8, fill=(28, 30, 36), outline=(46, 50, 60), width=1)
@@ -173,41 +167,45 @@ def generate_steps_strip(
 
 
 if __name__ == "__main__":
-    src_dir_02 = r"C:\Users\coffe\Documents\ComfyUI\output\2026-07-02"
-    src_dir_27 = r"C:\Users\coffe\Documents\ComfyUI\output\2026-07-27"
+    real_dir = os.path.join(PROJECT_ROOT, "candidate-photo", "real")
+    anime_dir = os.path.join(PROJECT_ROOT, "candidate-photo", "anime")
 
-    # 1. 正方形ポラロイド版 (SX-70 / 70s Warm Vintage)
-    src_car = os.path.join(src_dir_02, "2026-07-02-130344_JANKUTrainedNoobaiRouwei_v69_383059654048468.png")
+    # 1. 正方形ポラロイド版 (Real Classic Diner / Warm Amber 70s Vintage)
+    src_diner = os.path.join(real_dir, "3. 【Square  正方形】クラシックダイナーの赤いソファ席（レトロアメリカン）.png")
     out_file = os.path.join(PROJECT_ROOT, "assets", "emulation_strength_steps.png")
     generate_steps_strip(
-        src_path=src_car,
+        src_path=src_diner,
         out_path=out_file,
         frame_format="Square (Polaroid)",
-        film_tone="70s Warm Vintage (SX-70)",
+        film_tone="Warm Amber (70s Vintage)",
         paper_tone="Warm Ivory",
-        caption="Summer road trip with '72 sedan.",
-        date_str="'72 07 02",
+        paper_texture=45,
+        caption="Classic Diner on Route 66",
+        date_str="'75 06 20",
         handwriting_style="Traveler Marker (Chisel Tip)",
-        font_choice="RocknRoll One (Geometric Pop)",
+        font_choice="Slackside One (Relaxed Felt)",
         ink_color="Marker Black (Permanent)",
-        title_text="0–100 Chemical Development Emulation Pipeline (Polaroid SX-70)",
-        sub_text="Seamless transition from 100% untouched pixels (Bypass) to authentic instant chemistry",
+        font_scale=1.15,
+        title_text="0–100 Chemical Development Emulation Pipeline (Polaroid 600 / Warm Amber)",
+        sub_text="Seamless transition from 100% untouched pixels (Bypass) to authentic instant photochemical development",
     )
 
-    # 2. 縦長チェキ版 (instax mini / Modern Clear)
-    src_girl = os.path.join(src_dir_27, "2026-07-27-031539_JANKUTrainedChenkinNoobai_v777_637917221586104.png")
+    # 2. 縦長チェキ版 (Anime Summer Ramune / Modern Clear)
+    src_ramune = os.path.join(anime_dir, "案1. 【Portrait  縦型】夏の縁側ラムネ少女（日常スナップ・清涼感）.png")
     out_portrait = os.path.join(PROJECT_ROOT, "assets", "emulation_strength_portrait.png")
     generate_steps_strip(
-        src_path=src_girl,
+        src_path=src_ramune,
         out_path=out_portrait,
         frame_format="Portrait (Vertical)",
         film_tone="Modern Clear (instax)",
         paper_tone="Pure White",
-        caption="やわらかな朝の光。",
-        date_str="2026.07.27",
-        handwriting_style="Diary Pen (Casual Notes)",
-        font_choice="Zen Kurenaido (Ballpoint)",
-        ink_color="Marker Black (Permanent)",
-        title_text="0–100 Emulation Pipeline (Portrait instax mini)",
-        sub_text="Clean skin tones, gentle highlight roll-off, and subtle toe lift for modern portraiture",
+        paper_texture=35,
+        caption="夏休み初日！",
+        date_str="2026.08.01",
+        handwriting_style="Heisei Pop (Round Cheki)",
+        font_choice="Seto Font (Round Pop)",
+        ink_color="Posca Pink (Opaque Paint)",
+        font_scale=1.05,
+        title_text="0–100 Emulation Pipeline (Portrait instax mini / Modern Clear)",
+        sub_text="Clean high-key skin tones, gentle highlight roll-off, and subtle toe lift for anime & portrait photography",
     )

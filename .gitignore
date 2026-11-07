@@ -1,23 +1,53 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
 *$py.class
-*.pytest_cache/
-.DS_Store
-Thumbs.db
-*.swp
-*.swo
 
-# Temporary tests, local photo candidates, and builds
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Testing & Cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Photo Candidates & Workspaces (大容量作業用素材)
 candidate/
-tests/temp_fonts/
-assets/investigation/
-assets/investigation_v2/
+candidate-photo/
+output/
+temp/
+tmp/
+*.tmp
+*.log
+
+# Unused/Temporary assets & test caches
+assets/investigation*/
 assets/demo_smart_default/
 assets/font_comparisons/
 assets/showcase_fonts/
+tests/temp_fonts/
+
+# Builds & Packaging
 build/
 dist/
 *.egg-info/
-.venv/
-
 *.bak
+
+# Editor & OS artifacts
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+
+# Environment & Secrets (誤コミット防止)
+*.env
+.env*
+*.pem
+*.key

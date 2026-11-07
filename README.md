@@ -8,15 +8,17 @@
 [![ComfyUI](https://img.shields.io/badge/ComfyUI-Custom_Node-2ea44f?style=flat-square)](https://github.com/comfyanonymous/ComfyUI)
 [![Python](https://img.shields.io/badge/python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Physics Engine](https://img.shields.io/badge/physics-Die__Cut__%26__Chemical__Dev-e04000?style=flat-square)](#-why-physical-modeling)
+[![Styles](https://img.shields.io/badge/versatility-Anime__%26__Photorealistic-ff69b4?style=flat-square)](#-showcase-gallery)
 [![License: MIT](https://img.shields.io/badge/code-MIT-blue?style=flat-square)](LICENSE)
 [![Fonts: OFL 1.1](https://img.shields.io/badge/fonts-SIL_OFL_1.1-8a2be2?style=flat-square)](fonts/LICENSE-OFL.txt)
 
 **[🇺🇸 English](README.md)** | **[🇯🇵 日本語 (Japanese)](README_ja.md)**
 
 [Why Physical Modeling?](#-why-physical-modeling) •
+[Showcase Gallery](#-showcase-gallery) •
 [0–100 Chemical Development](#-0100-photochemical-development-emulation-emulation_strength) •
 [Paper Texture Slider](#-0100-paper-texture--aging-slider-paper_texture) •
-[Showcase Gallery](#-showcase-gallery) •
+[Handwriting Wobble Slider](#-0100-organic-handwriting-wobble-slider-handwriting_wobble) •
 [Handwritten Typography](#-expressive-handwritten-typography--pen-physics) •
 [Parameters](#%EF%B8%8F-parameters) •
 [Installation](#-installation)
@@ -25,7 +27,7 @@
 
 ![InstantFilmFrame Hero Banner](assets/hero_banner.png)
 
-*Beyond pasting flat white overlays: Physical millimeter die-cut bevels, 0–100 photochemical development, and realistic capillary ink bleeding that breathes character into every snapshot.*
+*Beyond pasting flat white overlays: Physical millimeter die-cut bevels, 0–100 photochemical development, and realistic capillary ink bleeding that breathes tangible life into both anime illustrations and photorealistic snapshots.*
 
 </div>
 
@@ -33,9 +35,9 @@
 
 ## 🔬 Why Physical Modeling?
 
-Real instant photographs (such as Polaroid or instax prints) are **never just a photo with a flat white border on top** .
+Real instant photographs (such as Polaroid or instax prints) are **never just a photo with a flat white border on top**.
 
-In reality, a real print is a multi-layered mechanical assembly: photosensitive emulsion viewed through a die-cut cardboard window with **subtle die-cut rounded corners** , a **gentle inner drop shadow and edge highlight** cast by the paper thickness onto the photograph, and a bottom reservoir bulging slightly where the chemical reagent pod sits. Furthermore, handwritten margin notes are not clean digital vectors; they exhibit **capillary ink absorption into paper fibers, micro-rotation, and organic pressure variations** .
+In reality, a real print is a multi-layered mechanical assembly: photosensitive emulsion viewed through a die-cut cardboard window with **subtle die-cut rounded corners**, a **gentle inner drop shadow and edge highlight** cast by the paper thickness onto the photograph, and a bottom reservoir bulging slightly where the chemical reagent pod sits. Furthermore, handwritten margin notes are not clean digital vectors; they exhibit **capillary ink absorption into paper fibers, micro-rotation, and organic pressure variations**.
 
 Naive digital composites (such as pasting a transparent PNG or stamping uniform digital fonts) suffer from an artificial "sticker overlay" look. **InstantFilmFrame** restores authentic physical presence through a unified multi-layer optical, geometric, and ink-physics pipeline:
 
@@ -54,20 +56,80 @@ Naive digital composites (such as pasting a transparent PNG or stamping uniform 
 
 ---
 
+## 🎨 Showcase Gallery
+
+**InstantFilmFrame** is engineered to breathe organic photochemical warmth and tangible paper depth into **any visual medium** — from vibrant anime and character illustrations to delicate, grain-rich photorealistic photography.
+
+![InstantFilmFrame 10-Shot Showcase Gallery](assets/showcase_gallery/overview_gallery_10.jpg)
+
+### 📊 10-Shot Configuration Matrix (Anime & Photorealistic Pairs)
+
+| Case | Theme & Format | Film Tone (`film_tone`) | Paper Stock (`paper_tone`) | Pen Ink & Typography (`ink_color` / `font_choice`) | Handwritten Caption & Date |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| **01** | **Summer Memory**<br>`Portrait (Vertical)`<br>*instax mini (3:4)* | `Modern Clear (instax)`<br>Strength: `60%` | `Pure White`<br>Texture: `35` | **Posca Pink** *(Opaque Paint)*<br>• Anime: `Seto Font`<br>• Real: `Zen Kurenaido` | • Anime: `夏休み初日！` (`2026.08.01`)<br>• Real: `縁側のサイダー、夏の午後。` (`'26 08.01`) |
+| **02** | **Sunset Nostalgia**<br>`Portrait (Vertical)`<br>*instax mini (3:4)* | `Warm Amber (70s Vintage)`<br>Strength: `70%` | `Aged Vintage`<br>Texture: `55` | **Marker Black** *(Permanent)*<br>• Both: `Zen Kurenaido` | • Anime: `放課後、いつもの場所で。` (`17:45`)<br>• Real: `夕暮れの防波堤にて。` (`17:45`) |
+| **03** | **Retro Diner & Soda**<br>`Square (Polaroid)`<br>*Polaroid 600 (1:1)* | • Anime: `Vivid Pop` (`65%`)<br>• Real: `Warm Amber` (`65%`) | `Warm Ivory`<br>Texture: `45` | **Marker Black** *(Permanent)*<br>• Anime: `851 MakaPop`<br>• Real: `Slackside One` | • Anime: `お気に入りの純喫茶にて☆` (`'83 07 14`)<br>• Real: `Classic Diner on Route 66` (`'75 06 20`) |
+| **04** | **Midnight Noir**<br>`Square (Polaroid)`<br>*Polaroid Black (1:1)* | `Cinematic Teal (Moody Film)`<br>Strength: `75%` | `Matte Black`<br>Texture: `40` | **Metallic Silver** *(Glitter)*<br>• Both: `Cinecaption` | • Anime: `Midnight wanderer.` (`02:15 AM`)<br>• Real: `Midnight sanctuary.` (`01:45 AM`) |
+| **05** | **Coastal Roadtrip**<br>`Landscape (Wide)`<br>*instax WIDE (16:10)* | `Cool Cyan (90s Snap)`<br>Strength: `65%` | `Pure White`<br>Texture: `40` | **Marker Blue** *(Permanent)*<br>• Both: `Tekitou Poem` | • Anime: `風が気持ちいい！海沿いドライブ` (`'98 08 12`)<br>• Real: `海沿いハイウェイ、夏の午後。` (`'98 08 14`) |
+
+---
+
+### 🔍 Side-by-Side Visual Comparisons (Anime vs. Photorealistic)
+
+#### Case 01 — Summer Memory (`Portrait / instax mini 3:4`)
+*Crisp summer daylight paired with `Modern Clear (instax)` high-key skin tone preservation, `Pure White` polymer card stock, and opaque acrylic `Posca Pink` lettering.*
+
+![Case 01 Comparison](assets/showcase_gallery/01_compare_portrait_summer.png)
+
+#### Case 02 — Sunset Nostalgia (`Portrait / instax mini 3:4`)
+*Golden hour warmth enhanced by `Warm Amber (70s Vintage)` optical vignetting, oxidized `Aged Vintage` card stock (`paper_texture: 55`), and `Zen Kurenaido` ballpoint notes.*
+
+![Case 02 Comparison](assets/showcase_gallery/02_compare_portrait_sunset.png)
+
+#### Case 03 — Retro Diner & Cream Soda (`Square / Polaroid 600 1:1`)
+*Classic 1:1 Polaroid proportions on `Warm Ivory` paper, pairing Showa-era retro cafe pop (`Vivid Pop` + `851 MakaPop`) with a 1970s Route 66 diner snapshot (`Warm Amber` + `Slackside One`).*
+
+![Case 03 Comparison](assets/showcase_gallery/03_compare_square_diner_soda.png)
+
+#### Case 04 — Midnight Cinematic Noir (`Square / Polaroid Black 1:1`)
+*Moody urban night scenes developed with `Cinematic Teal (Moody Film)` (`75%`), framed in `Matte Black` card stock with specular `Metallic Silver` glitter ink and `Cinecaption` cinema subtitle typography.*
+
+![Case 04 Comparison](assets/showcase_gallery/04_compare_square_noir_bar_neon.png)
+
+#### Case 05 — Coastal Highway Roadtrip (`Landscape / instax WIDE 16:10`)
+*Expansive 16:10 wide-angle roadtrip snapshots graded with `Cool Cyan (90s Snap)` chemistry and signed with `Marker Blue (Permanent)` chisel-tip ink in `Tekitou Poem`.*
+
+![Case 05 Comparison](assets/showcase_gallery/05_compare_landscape_roadtrip.png)
+
+<details>
+<summary><b>📋 View Complete Reproducible Parameters for All 10 Showcase Shots</b></summary>
+
+<br>
+
+See [`candidate-photo/SHOWCASE_PARAMETERS.md`](candidate-photo/SHOWCASE_PARAMETERS.md) for the complete parameter reference and Python `InstantFrameConfig` definitions, or regenerate all showcase graphics directly via:
+
+```bash
+python scripts/render_candidate_photos.py
+```
+
+</details>
+
+---
+
 ## 🧪 0–100 Photochemical Development Emulation (`emulation_strength`)
 
-A continuous slider providing complete control over chemical film development. From **non-destructive bypass (`0`)** for creators grading in external nodes to **rich vintage chemistry (`100`)** :
+A continuous slider providing complete control over chemical film development. From **non-destructive bypass (`0`)** for creators grading in external nodes to **rich vintage chemistry (`100`)**:
 
 ![Emulation Strength Steps](assets/emulation_strength_steps.png)
 
 - **`0%` (Non-Destructive Bypass)**:
-  Preserves input image pixels **100% untouched** . Composes the physical card and handwritten notes while leaving all source color grading intact.
+  Preserves input image pixels **100% untouched**. Composes the physical card and handwritten notes while leaving all source color grading intact.
 - **`25%` (Subtle Tone)**:
   Gentle optical softening and contrast relaxation. Removes digital harshness while maintaining natural color tonality.
-- **`50%` (Balanced Film - Recommended Default)**:
+- **`50%` (Balanced Film - Recommended Everyday Setting)**:
   Authentic lifted blacks (toe) and plastic lens peripheral vignetting. The golden balance for everyday snapshots.
 - **`75%` (Vivid Instant)**:
-  Creamy highlight roll-off (shoulder) and distinctive cyan-purple / teal split toning characteristic of instant chemistry.
+  Creamy highlight roll-off (shoulder) and distinctive cyan-purple / warm amber split toning characteristic of instant chemistry.
 - **`100%` (Deep Chemistry)**:
   Dense luminance-weighted dye cloud grain, chemical reagent roller spread variations, and pronounced tunnel vignetting.
 
@@ -83,7 +145,7 @@ Smoothly controls the tactile card surface and temporal aging through a dual-sep
   Completely flat digital solid color with zero paper noise or texture.
 - **`25%` (Smooth Polymer)**:
   Sleek industrial polymer card feel resembling a brand-new instax print (clean die-cut bevel and subtle satin sheen).
-- **`50%` (Natural Fiber - Recommended Default)**:
+- **`50%` (Natural Fiber - Recommended Balance)**:
   Natural pulp fiber embossing, gentle card waviness, and balanced warmth of an authentic photographic print.
 - **`75%` (Mild Aging)**:
   Gentle sun tanning from album storage and delicate amber oxidation around card borders.
@@ -92,30 +154,28 @@ Smoothly controls the tactile card surface and temporal aging through a dual-sep
 
 ---
 
-## 🎨 Showcase Gallery
+## ✍️ 0–100 Organic Handwriting Wobble Slider (`handwriting_wobble`)
 
-Representative combinations of composition formats (Portrait / Square / Landscape), paper tones (4 variants), film tones, and handwritten typography:
+Controls the organic human micro-jitter, per-glyph angle rotation, and wrist pivot arcs across margin handwriting. Transforms rigid digital alignment into lively, authentic handwritten memories:
 
-![Showcase Gallery](assets/showcase_gallery/overview_grid.jpg)
+![Handwriting Wobble Steps](assets/handwriting_wobble_steps.png)
 
-1. **Girl × Beach Onigiri Snack (`Portrait / 3:4`)**:
-   instax mini scale × Modern Clear (high-key skin tone) × Pure White paper × Posca Pink ink × Seto Font
-2. **Girl × Indoor Natural Window Light (`Portrait / 3:4`)**:
-   instax mini scale × Pastel Muted (soft dream) × Pure White paper × Marker Black ink × Zen Kurenaido (Left Stacked 2-line layout)
-3. **Woman × Coastal Classic Car (`Square / 1:1`)**:
-   Polaroid 600/SX-70 scale × Warm Amber (70s Vintage) × Warm Ivory paper × Marker Black ink × RocknRoll One
-4. **Woman × Midnight Lounge Bar (`Square / 1:1`)**:
-   Polaroid scale × Cinematic Teal (Moody Film) × Matte Black frame × Metallic Silver glitter ink × Cinecaption
-5. **Woman × Lounge Sofa (`Landscape / 16:10`)**:
-   instax WIDE scale × Cool Cyan (90s Snap) × Pure White paper × Marker Blue ink × Tekitou Poem
-6. **Girl × Midsummer Beach (`Portrait / 3:4`)**:
-   instax mini scale × Classic B&W (Monochrome) × Aged Vintage paper × Stamp Navy ink × Klee One
+- **`0%` (Mechanical Alignment)**:
+  Zero per-character rotation, rigid baseline adherence, and perfectly uniform character spacing. Resembles modern precision typography or machine label prints.
+- **`25%` (Neat Penmanship)**:
+  Careful, tidy handwriting with subtle micro-jitter. Ideal for neat photo albums, formal signatures, and delicate journal entries.
+- **`50%` (Natural Hand - Recommended Default)**:
+  Authentic wrist pivot curvature, natural per-glyph tilt variations, and balanced baseline wandering found in everyday snapshots.
+- **`75%` (Casual Scribble)**:
+  Lively upward baseline inclination, dynamic letter spacing, and spirited character rhythm capturing the spontaneous thrill of travel.
+- **`100%` (Kinetic Freehand)**:
+  Pronounced slant, dramatic per-character rotation, and expressive kinetic drift reminiscent of quick scribbles on the go.
 
 ---
 
-## ✍️ Expressive Handwritten Typography & Pen Physics
+## ✒️ Expressive Handwritten Typography & Pen Physics
 
-Margin notes in instant photos are not mere text labels; they convey **who captured the memory and wrote the note** .
+Margin notes in instant photos are not mere text labels; they convey **who captured the memory and wrote the note**.
 
 ### 1. 2-Tier Smart Selector (`handwriting_style` ⇄ `font_choice`)
 Select a style category (Tier 1) to automatically load curated signature fonts (Tier 2):
@@ -127,7 +187,7 @@ Select a style category (Tier 1) to automatically load curated signature fonts (
 - **`All Fonts (Direct Access)`**: Flat direct selection across all 20 bundled typefaces.
 
 ### 2. Zero-Missing-Glyph Pipeline (~16,100 Kanji Auto-Fallback)
-Even when inputting Japanese kanji into Latin or kana-focused typefaces, no broken missing glyph boxes (□) will appear. The engine automatically routes unmapped characters to **`Tekitou Poem` (~16,100 glyphs covering full JIS Levels 1–4)** .
+Even when inputting Japanese kanji into Latin or kana-focused typefaces, no broken missing glyph boxes (□) will appear. The engine automatically routes unmapped characters to **`Tekitou Poem` (~16,100 glyphs covering full JIS Levels 1–4)**.
 
 ### 3. Authentic Pen Ink Physics (14 Color Profiles)
 Simulates physical permanent marker bleed into paper fibers, opaque acrylic paint buildup (Posca), specular metallic glitter flakes (Silver pen), fountain pen shading, and rubber stamp gradations.

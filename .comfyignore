@@ -3,6 +3,7 @@
 tests
 scripts
 candidate
+candidate-photo
 __pycache__
 *.py[cod]
 .venv
