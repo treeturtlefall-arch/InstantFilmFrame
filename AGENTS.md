@@ -47,7 +47,8 @@
 
 - `__init__.py` — ComfyUI カスタムノードのエントリーポイント。
 - `nodes.py` — ComfyUI ノード定義層（PyTorch `Tensor` ⇄ `PIL.Image` / `NumPy`、バッチ処理）。
-- `instant_frame.py` — コア描画・現像エミュレーションエンジン（Pillow / NumPy ベース、ComfyUI非依存）。
+- `instant_frame.py` — コア描画・現像エミュレーションエンジンの公開ファサード（`render_instant_film_frame` および互換 re-export）。
+- `engine/` — ComfyUI 非依存の責務別内部エンジンサブパッケージ（`framing.py` 構図クロップ / `emulation.py` 化学現像 / `paper.py` 印画紙物理テクスチャ / `typography.py` フォント・手書き・インク物理 / `layout.py` フレーム幾何・余白レイアウト）。
 - `instant_config.py` — 設定データクラス、幾何学仕様、トーンプロファイル、フォント定義、日付パーサー。
 - `fonts/` — 同梱手書き・スタンプ用フォント（SIL OFL 1.1 ライセンス等、自己完結）。
 - `web/js/` — ComfyUI フロントエンド拡張スクリプト（ウィジェット連動等）。
